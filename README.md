@@ -2,12 +2,12 @@
 
 Um deck para jogar o [PokeIdle.io](https://pokeidle.io/app) em várias contas, numa janela só (Windows), compartilhado com a guilda. Projeto de fã, não oficial.
 
-> **Versão 0.3.0 BETA (pré-lançamento).** Ainda em teste: pode ter erros. Se achar um, use ⋯ → Reportar bug / sugestão.
+> **Versão 0.3.1 BETA (pré-lançamento).** Ainda em teste: pode ter erros. Se achar um, use ⋯ → Reportar bug / sugestão.
 
 ## Baixar
 
-- **[Baixar o PokeDeck.exe (0.3.0 beta)](https://github.com/amfsizzy/PokeDeck/releases/download/v0.3.0/PokeDeck.exe)**
-- [Código-fonte (zip)](https://github.com/amfsizzy/PokeDeck/archive/refs/tags/v0.3.0.zip)
+- **[Baixar o PokeDeck.exe (0.3.1 beta)](https://github.com/amfsizzy/PokeDeck/releases/download/v0.3.1/PokeDeck.exe)**
+- [Código-fonte (zip)](https://github.com/amfsizzy/PokeDeck/archive/refs/tags/v0.3.1.zip)
 - [Todas as versões](https://github.com/amfsizzy/PokeDeck/releases)
 
 ## Como usar
@@ -28,37 +28,30 @@ Para compilar você mesmo: .NET 8 SDK e, dentro de `PokeIdleMulti`:
 
 ## O que tem
 
-- Várias contas lado a lado, cada uma com o seu perfil de navegador.
-- Lives da Twitch e da Kick (sem vídeo) para o bônus de XP, com resgate de pontos e baú.
-- Recompra, fila de PvP e voto no IdleHub.io.
-- Extensões e diagnóstico.
-
-## Novidades deste deck
-
-- HUD roxa, com menus que abrem para baixo (Lives, Auto Market, PvP, Economia) e atalhos de Mercado e PvP.
-- Menu de Lives com um cartão por canal (streamer, plataforma, status e pontos). Clicar no nome troca a live; clicar no
-  cartão abre o resgate, com os bônus e as durações que o canal vende e o preço.
-- Ranking de pontos (só texto, por plataforma) e resgate automático com bônus e duração por site.
+- Várias contas lado a lado, cada uma com o seu perfil de navegador, e uma HUD roxa com menus que abrem para baixo
+  (Lives, Auto Market, PvP, Economia) e atalhos de Mercado e PvP.
+- Lives da Twitch e da Kick sem vídeo, para o bônus de XP, com resgate de pontos e baú. O menu de Lives tem um cartão
+  por canal (streamer, plataforma, status e pontos): clicar no nome troca a live; clicar no cartão abre o resgate, com
+  os bônus e as durações que o canal vende e o preço. Ranking de pontos por plataforma e resgate automático com bônus
+  e duração por site.
 - AutoHunt por conta (Desligado, o padrão, ou Ligado): lê a extensão /hunt e respeita o filtro dela. Se a /hunt estiver
   desligada ou o filtro mudar, ele para e avisa.
-- Auto Market com escolha do revive e controles do Rotom Sniper no menu.
+- Recompra, Auto Market (com escolha do revive e controles do Rotom Sniper), fila de PvP e voto no IdleHub.io.
+- Extensões, diagnóstico e importação das contas de uma instalação do PokeMulti (é cópia; a original não muda).
 - Bandeja do Windows: o X pergunta sempre ("Ir pra bandeja" ou "Desligar contas e sair") e dá para continuar farmando.
-- Resumo da noite (⋯ → Resumo): o que aconteceu enquanto você estava fora.
+  Resumo da noite (⋯ → Resumo): o que aconteceu enquanto você estava fora.
 - Área Versão (⋯ → Versão): procura atualização ao abrir e a cada 6 h, atualiza com um clique (só se o SHA-256 bater) e
   volta para a versão anterior. O aviso aparece uma vez por versão.
 - Relato de bug ou sugestão dentro do app, com prévia antes de enviar.
-- Importar as contas de uma instalação do PokeMulti (é cópia; a original não muda).
 - Modo assistente (**Avançado**, opcional, desligado por padrão): só leitura, sem nenhuma ação no jogo.
 
 ## Foco em memória
 
-O deck tenta gastar pouca memória, para rodar bem em PCs mais simples:
-
-- as lives rodam sem vídeo;
-- contas paradas voltam ao modo leve;
-- economia por conta (modo leve, animações, zoom e anúncios) e um menu de uso com a memória de cada uma e **Nova sessão**;
-- a tela de login parada é descarregada depois de alguns minutos;
-- gráfico com a memória das últimas 2 horas.
+O deck tenta gastar pouca memória, para rodar bem em PCs mais simples: contas paradas voltam ao modo leve; cada conta tem
+economia própria (modo leve, animações, zoom e anúncios); a tela de login parada é descarregada depois de alguns minutos.
+O menu de uso mostra a memória de cada conta e tem o botão **Nova sessão**, que fecha de verdade o navegador daquela conta
+e abre outro (o login fica), avisando quanto de memória voltou. O gráfico de RAM das últimas 2 horas mostra o valor de
+agora, o máximo, o mínimo e os acontecimentos (baú, Nova sessão, conta aberta).
 
 ## Onde ficam os dados (privacidade)
 
@@ -80,7 +73,7 @@ envios para ele (contagem e relato) têm interruptor ou só saem quando você ap
 ### 0) Checagem de atualização (API pública do GitHub; sem enviar dados)
 
 O deck consulta a lista pública de releases do GitHub (`github.com/amfsizzy/PokeDeck`), sem login e **sem enviar nenhum
-dado seu**: só o nome do programa e a versão (`PokeDeck/0.3.0`) no cabeçalho do pedido, como qualquer navegador faria.
+dado seu**: só o nome do programa e a versão (`PokeDeck/0.3.1`) no cabeçalho do pedido, como qualquer navegador faria.
 Roda 1 vez ao abrir e a cada 6 h com o app aberto (também na bandeja), e quando você clica em **Procurar atualização**. Achou versão nova, avisa uma vez por versão (aviso roxo "Versão nova disponível" no deck, e um aviso na bandeja se o deck estiver lá); sem rede, fica quieto. Só avisa, nunca instala sozinha. O exe só é
 baixado quando você clica em **Atualizar**, só desse repositório, e só é usado se o SHA-256 publicado bater.
 
@@ -91,10 +84,10 @@ Só **uma vez por dia**, ao abrir o app. O corpo do pedido tem exatamente **2 ca
 | Campo | O que é |
 |---|---|
 | `id` | código aleatório de 128 bits, gerado nesta instalação pelo sistema (não vem do PC, do Windows, do usuário nem das contas). Apagar o `deck.json` gera outro. |
-| `versao` | o número da versão do app, por exemplo `0.3.0` |
+| `versao` | o número da versão do app, por exemplo `0.3.1` |
 
 **Não vai:** nome, e-mail, contas, nicks, pontos, caminhos, nome do PC ou do usuário, configurações, lista de lives, nada do jogo.
-O pedido de rede, como qualquer pedido, chega ao servidor com o seu IP e um cabeçalho `User-Agent` (`PokeDeck/0.3.0`): o
+O pedido de rede, como qualquer pedido, chega ao servidor com o seu IP e um cabeçalho `User-Agent` (`PokeDeck/0.3.1`): o
 servidor **não grava nenhum dos dois** (veja abaixo).
 
 **O que o servidor guarda por aviso:** uma única entrada com a **data (dia, sem hora)**, um **hash** (SHA-256 de
@@ -172,7 +165,7 @@ responsabilidade do PokeDeck.
 
 ## English summary
 
-**Version 0.3.0 BETA (pre-release).** PokeDeck is an unofficial fan project, **based on PokeIdle Multi by Artur Bruno (MIT)**, in a separate repository: a Windows
+**Version 0.3.1 BETA (pre-release).** PokeDeck is an unofficial fan project, **based on PokeIdle Multi by Artur Bruno (MIT)**, in a separate repository: a Windows
 app to play PokeIdle.io on several accounts in one window (separate WebView2 profiles), with video-less Twitch/Kick lives
 for the XP bonus, auto-restock, PvP queue and its own HUD. All data stays on your PC. Besides an update check against GitHub's public releases API on start and every 6 h while the app is open (no data sent; it only announces a new version, once per version), the only network calls the project
 itself makes are an optional anonymous once-a-day usage ping (random per-install id + version, can be turned off) and an

@@ -569,10 +569,12 @@ internal sealed partial class DeckForm
                         BeginInvoke(async () =>
                         {
                             MarkUse(idx);
-                            bool ok = await _panes[idx].NewSessionAsync();
-                            if (ok)
-                                MemLog($"Nova sessão (manual): conta {idx + 1}");
-                            _memBase[idx] = null;
+                            if (ContaOcupada(idx))
+                            {
+                                HudToast($"{_config.AccountNames[idx]}: tem um resgate ou ação em andamento. Tente de novo em instantes.");
+                                return;
+                            }
+                            bool ok = await NovaSessaoAsync(idx, "manual");
                             HudToast(ok ? $"{_config.AccountNames[idx]}: sessão nova aberta (o login ficou)."
                                         : $"{_config.AccountNames[idx]}: nada a reiniciar (conta desligada ou login descarregado: use Entrar).");
                         });

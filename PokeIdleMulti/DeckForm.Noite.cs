@@ -97,6 +97,7 @@ internal sealed partial class DeckForm
             semUso = Math.Round(resumo.SemUsoSeg),
             chart = Noite.Serie(recs, now).Select(s => new[] { Ms(s.At), s.Mb }).ToList(),
             marks = Noite.Marcas(recs, now).Select(m => new object[] { Ms(m.At), m.Mb, m.Evento }).ToList(),
+            events = Noite.Eventos(recs, now).Select(m => new object[] { Ms(m.At), m.Mb, m.Evento }).ToList(),
             tray = _config.TrayClose,
         };
     }

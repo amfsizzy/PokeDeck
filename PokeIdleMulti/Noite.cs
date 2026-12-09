@@ -222,4 +222,39 @@ internal sealed class Noite
         }
         return marks;
     }
+
+    /// <summary>
+    /// Os acontecimentos do gráfico de RAM (as bolinhas): baú, Nova sessão (manual ou renovação automática) e conta aberta nas
+    /// últimas <paramref name="hours"/> horas, cada um na altura da RAM daquele minuto. No máximo os 14 mais recentes.
+    /// </summary>
+    public static List<(DateTime At, double Mb, string Evento)> Eventos(IEnumerable<Rec> recs, DateTime now, double hours = 2)
+    {
+        var list = recs.ToList();
+        var serie = Serie(list, now, hours);
+        var result = new List<(DateTime, double, string)>();
+        if (serie.Count == 0)
+            return result;
+        foreach (var r in list.Where(r => r.At >= now.AddHours(-hours) && r.At <= now).OrderBy(r => r.At))
+        {
+            string? text = null;
+            if (r.K == "bau")
+                text = string.IsNullOrWhiteSpace(r.A) ? "Baú aberto" : $"Baú aberto, {r.A}";
+            else if (r.K == "ev")
+            {
+                var conta = System.Text.RegularExpressions.Regex.Match(r.B, @"conta (\d)");
+                string n = conta.Success ? $", conta {conta.Groups[1].Value}" : "";
+                if (r.B.StartsWith("Nova sessão (automática", StringComparison.Ordinal))
+                    text = "Renovação automática" + n;
+                else if (r.B.StartsWith("Nova sessão", StringComparison.Ordinal))
+                    text = "Nova sessão" + n;
+                else if (r.B.StartsWith("abriu conta", StringComparison.Ordinal))
+                    text = conta.Success ? $"Conta {conta.Groups[1].Value} aberta" : "Conta aberta";
+            }
+            if (text is null)
+                continue;
+            var near = serie.OrderBy(s => Math.Abs((s.At - r.At).TotalSeconds)).First();
+            result.Add((r.At, near.Mb, text));
+        }
+        return result.Count <= 14 ? result : result.Skip(result.Count - 14).ToList();
+    }
 }

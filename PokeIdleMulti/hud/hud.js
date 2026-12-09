@@ -502,17 +502,45 @@ function renderNoite() {
   $('#menu-noite').innerHTML = `<div class="m-title">Resumo da noite</div>${lines}
    <div class="m-sep"></div><div class="row"><div class="grow"></div><button type="button" class="u-btn" data-act="noiteSeen">Marcar como visto</button><button type="button" class="u-btn" data-act="noiteClose">Fechar</button></div>`;
 }
-/* O gráfico de RAM das últimas 2 h (um ponto por minuto) com as marcas dos acontecimentos nos 3 maiores picos. */
+/* O gráfico de RAM das últimas 2 h (opção A aprovada): 3 números grandes (agora, máximo, mínimo), uma linha fina roxa e os
+   acontecimentos (baú, Nova sessão, conta aberta, renovação) como bolinhas; o texto de cada um só aparece ao passar o mouse,
+   tocar ou usar Tab, embaixo da bolinha (nunca em cima dos números). */
+const gbTxt = v => (v / 1024).toFixed(1).replace('.', ',');
+const hhmm = t => new Date(t).toTimeString().slice(0, 5);
 function ramChart() {
-  const c = (S.noite && S.noite.chart) || [], mk = (S.noite && S.noite.marks) || [];
+  const c = (S.noite && S.noite.chart) || [], ev = (S.noite && S.noite.events) || [];
   if (c.length < 2) return '<div class="m-hint">Gráfico de RAM (2 h): juntando medições…</div>';
-  const W = 600, H = 70, t0 = c[0][0], t1 = c[c.length - 1][0], lo = Math.min(...c.map(p => p[1])), hi = Math.max(...c.map(p => p[1])), span = Math.max(1, hi - lo);
-  const x = t => 4 + (t - t0) / Math.max(1, t1 - t0) * (W - 8), y = v => H - 6 - (v - lo) / span * (H - 16);
+  const W = 600, H = 64, padT = 8, padB = 6, t0 = c[0][0], t1 = c[c.length - 1][0];
+  const lo = Math.min(...c.map(p => p[1])), hi = Math.max(...c.map(p => p[1])), cur = c[c.length - 1][1], span = Math.max(1, hi - lo);
+  const x = t => 4 + (t - t0) / Math.max(1, t1 - t0) * (W - 8), y = v => H - padB - (v - lo) / span * (H - padT - padB);
   const pts = c.map(p => x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1)).join(' ');
-  const dots = mk.map(m => `<circle cx="${x(m[0]).toFixed(1)}" cy="${y(m[1]).toFixed(1)}" r="4" fill="var(--warn,#facc15)"><title>${esc(new Date(m[0]).toTimeString().slice(0, 5) + ' · ' + (m[1] / 1024).toFixed(1) + ' GB · ' + m[2])}</title></circle>`).join('');
-  const list = mk.map(m => `<div class="sub">${esc(new Date(m[0]).toTimeString().slice(0, 5))} · ${(m[1] / 1024).toFixed(1)} GB: ${esc(m[2])}</div>`).join('');
-  return `<div class="m-title" style="margin-top:8px">RAM das últimas 2 h <span class="sub">(${(lo / 1024).toFixed(1)} a ${(hi / 1024).toFixed(1)} GB)</span></div>
-   <svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="RAM total das últimas 2 horas" style="display:block"><polyline points="${pts}" fill="none" stroke="var(--acc,#a78bfa)" stroke-width="1.6"/>${dots}</svg>${list}`;
+  const dots = ev.map((m, i) => {
+    const left = (x(m[0]) / W * 100).toFixed(2), top = (y(m[1]) / H * 100).toFixed(2), label = hhmm(m[0]) + ' · ' + gbTxt(m[1]) + ' GB · ' + m[2];
+    return `<button type="button" class="rc-ev" data-i="${i}" style="left:${left}%;top:${top}%" aria-label="${esc(label)}" data-tip="${esc(label)}"></button>`;
+  }).join('');
+  return `<div class="rc"><div class="rc-head"><span class="t">RAM das últimas 2 h</span></div>
+   <div class="rc-big">
+    <div class="rc-stat rc-now"><div class="n">${gbTxt(cur)}<small>GB</small></div><div class="l">agora</div></div>
+    <div class="rc-stat rc-max"><div class="n">${gbTxt(hi)}<small>GB</small></div><div class="l">máximo</div></div>
+    <div class="rc-stat rc-min"><div class="n">${gbTxt(lo)}<small>GB</small></div><div class="l">mínimo</div></div>
+   </div>
+   <div class="rc-plot"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="RAM total das últimas 2 horas, de ${gbTxt(lo)} a ${gbTxt(hi)} GB"><polyline points="${pts}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>${dots}<div class="rc-tip" hidden></div></div>
+   <div class="rc-axis"><span>há 2 h</span><span>1 h</span><span>agora</span></div>
+   <div class="rc-hint">${ev.length ? 'Bolinhas: baú, Nova sessão, conta aberta, renovação. Passe o mouse para ver.' : 'Sem baú, Nova sessão nem conta aberta nas últimas 2 h.'}</div></div>`;
+}
+/* A dica acompanha o mouse, o toque e o Tab nas bolinhas; o menu redesenha de tempos em tempos, então a bolinha ativa é lembrada. */
+function ramTipShow(i) { ui.ramTip = i; const b = document.querySelector('#menu-ram .rc-ev[data-i="' + i + '"]'); if (b) ramTip(b, true); }
+function ramTipHide() { ui.ramTip = null; const t = document.querySelector('#menu-ram .rc-tip'); if (t) t.hidden = true; }
+if (typeof document !== 'undefined') for (const [type, fn] of [['mouseover', true], ['focusin', true], ['click', true], ['mouseout', false], ['focusout', false]])
+  document.addEventListener(type, e => { const b = e.target && e.target.closest && e.target.closest('.rc-ev'); if (!b) return; fn ? ramTipShow(+b.dataset.i) : ramTipHide(); });
+/* A dica da bolinha: embaixo dela, dentro do gráfico, sem passar das bordas (os 3 números ficam livres). */
+function ramTip(btn, on) {
+  const plot = btn.parentElement, tip = plot && plot.querySelector('.rc-tip'); if (!tip) return;
+  if (!on) { tip.hidden = true; return; }
+  tip.textContent = btn.dataset.tip; tip.hidden = false;
+  const pw = plot.clientWidth, w = tip.offsetWidth, cx = btn.offsetLeft;
+  tip.style.left = Math.max(0, Math.min(pw - w, cx - w / 2)) + 'px';
+  tip.style.top = (btn.offsetTop + 24) + 'px';
 }
 /* ================= menu de USO (sobe do rodapé): memória e CPU por conta, sessão e Nova sessão ================= */
 const RAM_WARN_MB = 600;
@@ -546,6 +574,7 @@ function renderRam() {
   $('#menu-ram').innerHTML = `<div class="m-title">Uso por conta</div>${rows}<div class="m-sep"></div>${ramChart()}<div class="m-sep"></div>
    <div class="u-sum">${part('Lives (todas)', f.lives, 'seg-lives')}${part('Total do deck', f.total, 'seg-game')}</div>
    <div class="m-hint" style="padding-top:6px">Memória privada do jogo de cada conta, CPU em % do PC e há quanto tempo a sessão está aberta. “Nova sessão” reinicia só aquela conta; o login e as lives ficam. CPU total: ${f.cpu}. Jogo ${mb(f.game)} · Web ${mb(f.web)} (placa de vídeo ${mb(f.webGpu)} · navegador ${mb(f.webNav)} · barra e menus ${mb(f.webBar)}). A memória da /hunt já está dentro de “Jogo”.</div>`;
+  if (ui.ramTip != null) ramTipShow(ui.ramTip);
 }
 /* Nova sessão pede confirmação curta: o primeiro clique arma o botão por 4 s, o segundo confirma. */
 function askNewSession(i) {

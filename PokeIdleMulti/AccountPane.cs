@@ -187,7 +187,9 @@ internal sealed class AccountPane : UserControl
     public int Index { get; }
     public string ProfileName => $"conta{Index + 1}";
     public string AccountName { get; set; } = "";
-    public WebView2 WebView { get; } = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Theme.Back };
+    public WebView2 WebView { get; private set; } = NewView();
+
+    private static WebView2 NewView() => new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Theme.Back };
     public CoreWebView2? Core => WebView.CoreWebView2;
     public CoreWebView2Profile? Profile => WebView.CoreWebView2?.Profile;
     public PaneStatus Status => _status;
@@ -203,6 +205,12 @@ internal sealed class AccountPane : UserControl
     public async Task InitializeAsync(CoreWebView2Environment env, string url, double zoom, bool muted, Action<CoreWebView2>? setup,
         Func<CoreWebView2, Task>? prepare = null)
     {
+        // Guardados para a sessão nova, que cria o navegador da conta de novo do mesmo jeito (sem duplicar esta rotina).
+        _env = env;
+        _setup = setup;
+        _prepare = prepare;
+        _autoHuntScriptId = null;
+        _assistenteScriptId = null;
         var options = env.CreateCoreWebView2ControllerOptions();
         options.ProfileName = ProfileName;
         _ = WebView.Handle;
@@ -273,7 +281,12 @@ internal sealed class AccountPane : UserControl
                 VoteLinkRequested(this, e.Uri);
                 return;
             }
-            PopupWindow.HandleNewWindow(env, ProfileName, FindForm(), e);
+            PopupWindow.HandleNewWindow(env, ProfileName, FindForm(), e, popup =>
+            {
+                // A sessão nova fecha estas janelas (elas pertencem à página que vai sair).
+                _popups.RemoveAll(w => w.IsDisposed);
+                _popups.Add(popup);
+            });
         };
         core.WebMessageReceived += (_, e) =>
         {
@@ -439,18 +452,44 @@ internal sealed class AccountPane : UserControl
     /// <summary>Quantas vezes a conta abriu uma sessão nova (menu de uso), para o autoteste.</summary>
     public int NewSessions { get; private set; }
 
+    private CoreWebView2Environment? _env;
+    private Action<CoreWebView2>? _setup;
+    private Func<CoreWebView2, Task>? _prepare;
+    private readonly List<PopupWindow> _popups = new();
+
     /// <summary>
-    /// Sessão nova (menu de uso): descarta a página e o processo do jogo desta conta e abre o jogo do zero, para baixar a
-    /// memória de uma sessão longa. Sai para about:blank (o navegador larga o processo do jogo, como no login
-    /// descarregado), esvazia a memória de JavaScript e volta ao endereço do jogo. O login (localStorage), os cookies e as
-    /// extensões ficam, porque o perfil da conta não é tocado. Só esta conta: as outras e as lives não são mexidas.
-    /// Conta desligada ou com o login descarregado (já fora da memória, com o botão Entrar): não faz nada.
+    /// A sessão nova vai fechar o navegador da conta: o deck fecha antes as janelas filhas dela (popup de extensão,
+    /// voto) e, depois que o navegador novo abre, o deck liga de novo o que depende dele (botões das extensões).
+    /// </summary>
+    public event Action<AccountPane>? NewSessionStarting;
+
+    /// <summary>O processo do jogo desta conta (o do quadro principal), para medir a sessão nova; 0 sem conta aberta.</summary>
+    public uint MainFrameId
+    {
+        get
+        {
+            try { return Core?.FrameId ?? 0; }
+            catch (Exception e) when (e is InvalidOperationException or System.Runtime.InteropServices.COMException or ObjectDisposedException) { return 0; }
+        }
+    }
+
+    /// <summary>
+    /// Sessão nova (menu de uso): fecha DE VERDADE o navegador desta conta (o controle do WebView2 inteiro, com o processo do
+    /// jogo) e cria outro no mesmo perfil, pela mesma rotina que abriu a conta (scripts, eventos, extensões, zoom e som
+    /// voltam iguais). Navegar para about:blank não bastava: o processo do jogo ficava (~270 MB do navegador e 650 a 880 MB da
+    /// placa de vídeo são divididos pelas contas, e a sessão nova ainda tirava a conta do nível baixo de memória). O login
+    /// (localStorage), os cookies e as extensões ficam, porque o perfil da conta não é tocado. Só esta conta: as outras e
+    /// as lives não são mexidas. Se a conta estava parada (memória baixa), volta a ela. Conta desligada ou com o login
+    /// descarregado (já fora da memória, com o botão Entrar): não faz nada.
     /// </summary>
     public async Task<bool> NewSessionAsync()
     {
-        if (Core is not CoreWebView2 core || _url is null || Off || _parked || _wiping)
+        if (Core is not CoreWebView2 core || _url is null || _env is null || Off || _parked || _wiping)
             return false;
-        Diag?.Write("sessão nova (menu de uso): descarta a página e abre o jogo do zero");
+        Diag?.Write("sessão nova (menu de uso): fecha o navegador da conta e abre outro, do zero");
+        bool wasLow = MemoryLow;
+        bool muted = Muted;
+        double zoom = WebView.ZoomFactor;
         StartedAt = null;
         StuckReloads = 0;
         _openSince = _failedSince = null;
@@ -458,46 +497,75 @@ internal sealed class AccountPane : UserControl
         try
         {
             SetStatus(PaneStatus.Loading, "abrindo uma sessão nova…");
+            try
+            {
+                NewSessionStarting?.Invoke(this);
+                foreach (var popup in _popups.Where(w => !w.IsDisposed).ToList())
+                    popup.Close();
+                _popups.Clear();
+            }
+            catch (Exception ex)
+            {
+                Diag?.Write("não consegui fechar as janelas da conta: " + ex.Message);
+            }
+            // Sai do jogo antes de fechar (ele grava o login ao sair da página, não ao ser fechado de repente).
             var blank = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             void Left(object? sender, CoreWebView2NavigationCompletedEventArgs e) => blank.TrySetResult();
             core.NavigationCompleted += Left;
             core.Navigate("about:blank");
             await Task.WhenAny(blank.Task, Task.Delay(TimeSpan.FromSeconds(10)));
             core.NavigationCompleted -= Left;
-            try
-            {
-                // Só o about:blank mantém o processo do jogo vivo (o navegador reaproveita o mesmo). Ir para uma página de outra
-                // origem (data:) troca o processo; depois o histórico é zerado para o jogo antigo não ficar em cache de voltar.
-                var other = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                void Moved(object? sender, CoreWebView2NavigationCompletedEventArgs e) => other.TrySetResult();
-                core.NavigationCompleted += Moved;
-                core.Navigate("data:text/html,<title>.</title>");
-                await Task.WhenAny(other.Task, Task.Delay(TimeSpan.FromSeconds(10)));
-                core.NavigationCompleted -= Moved;
-                await core.CallDevToolsProtocolMethodAsync("Page.resetNavigationHistory", "{}");
-            }
-            catch (Exception ex)
-            {
-                Diag?.Write("não consegui trocar o processo da página: " + ex.Message);
-            }
-            try
-            {
-                await core.CallDevToolsProtocolMethodAsync("Memory.forciblyPurgeJavaScriptMemory", "{}");
-            }
-            catch (Exception ex)
-            {
-                Diag?.Write("não consegui esvaziar a memória do JavaScript: " + ex.Message);
-            }
+
+            var old = WebView;
+            int at = Controls.GetChildIndex(old);
+            Controls.Remove(old);
+            old.Dispose();
+            var view = NewView();
+            view.Visible = !Off;
+            Controls.Add(view);
+            Controls.SetChildIndex(view, at);
+            WebView = view;
             // Dá tempo de o processo antigo fechar antes de o novo abrir (senão os dois somam por um instante).
             await Task.Delay(1500);
         }
-        finally
+        catch (Exception ex)
         {
             _wiping = false;
+            Diag?.Write("não consegui fechar o navegador da conta: " + ex.Message);
+            SetStatus(PaneStatus.Failed, "a sessão nova não abriu (use ⟳ ou desligue e ligue a conta)");
+            return false;
         }
+        _wiping = false;
         NewSessions++;
-        SetStatus(PaneStatus.Loading, null);
-        core.Navigate(_url);
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await InitializeAsync(_env, _url, zoom, muted, _setup, _prepare);
+                break;
+            }
+            catch (Exception ex) when (attempt < 2)
+            {
+                Diag?.Write("a sessão nova não abriu na 1ª tentativa: " + ex.Message);
+                var broken = WebView;
+                int at = Controls.GetChildIndex(broken);
+                Controls.Remove(broken);
+                broken.Dispose();
+                var view = NewView();
+                Controls.Add(view);
+                Controls.SetChildIndex(view, at);
+                WebView = view;
+                await Task.Delay(2000);
+            }
+            catch (Exception ex)
+            {
+                Diag?.Write("a sessão nova não abriu: " + ex.Message);
+                SetStatus(PaneStatus.Failed, "a sessão nova não abriu (use ⟳ ou desligue e ligue a conta)");
+                return false;
+            }
+        }
+        if (wasLow)
+            MemoryLow = true;
         return true;
     }
 

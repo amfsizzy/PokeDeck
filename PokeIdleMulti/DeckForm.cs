@@ -179,7 +179,11 @@ internal sealed partial class DeckForm : Form
                 PvpScreen = _config.PvpScreen[i], PvpSpeed = _config.PvpSpeed[i],
                 // O jogo-teste não conecta: o autoteste liga o vigia só no teste dele.
                 LoadTimeout = selfTest ? null : TimeSpan.FromSeconds(60),
+                #if TESTE
                 ParkLoginAfter = selfTest ? null : double.TryParse(Environment.GetEnvironmentVariable("POKEDECK_PARK_MIN"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var parkMin) ? (parkMin <= 0 ? null : TimeSpan.FromMinutes(parkMin)) : TimeSpan.FromMinutes(2),
+#else
+                ParkLoginAfter = selfTest ? null : TimeSpan.FromMinutes(2),
+#endif
             };
             pane.Diag = new PaneDiag(Diag.Folder, pane.ProfileName, () => pane.AccountName);
             pane.GameStuck += (p, text) => LogOpening(p, text);
@@ -189,6 +193,7 @@ internal sealed partial class DeckForm : Form
             pane.PvpMenuRequested += p => ShowPvpMenu(p.Index);
             pane.FocusRequested += p => ToggleFocus(p.Index);
             pane.ReloadRequested += p => _ = p.ReloadCleanAsync();
+            pane.NewSessionStarting += p => CloseAccountChildWindows(p.Index);
             pane.FullscreenRequested += _ => ToggleFullscreen();
             pane.SettingsChanged += OnPaneSettingsChanged;
             pane.Clicked += (p, click) =>
@@ -356,7 +361,7 @@ internal sealed partial class DeckForm : Form
         _status.Items.Add(_diagStatus);
         // A assinatura, no fim da barra de baixo.
         _status.Items.Add(new ToolStripStatusLabel("·") { ForeColor = Theme.Muted });
-        _status.Items.Add(new ToolStripStatusLabel("PokeDeck 0.3.0 BETA") { ForeColor = Theme.Muted });
+        _status.Items.Add(new ToolStripStatusLabel("PokeDeck 0.3.1 BETA") { ForeColor = Theme.Muted });
         _status.Items.Add(new ToolStripStatusLabel("base: artbruno (PokeIdle Multi)") { ForeColor = Theme.Muted });
     }
 
@@ -4406,6 +4411,31 @@ internal sealed partial class DeckForm : Form
             Check("⟳ recarregar limpo: apaga o Cache Storage do site e recarrega, e o login (localStorage) fica",
                 cachesBefore.Contains("deck-teste") && reloadedClean && cachesAfter == "\"\"" && sessionAfter == "\"fica\"" && cleanPane.CleanReloads == 1,
                 $"antes={cachesBefore} recarregou={reloadedClean} depois={cachesAfter} login={sessionAfter} limpos={cleanPane.CleanReloads}");
+
+            // Nova sessão de verdade: o navegador da conta fecha e outro abre (processo do jogo novo), e tudo volta igual.
+            var nsPane = _panes[2];
+            await Eval(nsPane, "localStorage.setItem('sessao-teste', 'fica'); 1");
+            nsPane.MemoryLow = true;
+            nsPane.SetMuted(true);
+            var nsBefore = await MedirContaAsync(2);
+            var nsOldCore = nsPane.Core;
+            int nsLoadsBefore = nsPane.Loads;
+            NovaSessaoMedirApos = TimeSpan.FromSeconds(2);
+            UltimoRelatoSessao = null;
+            bool nsOk = await NovaSessaoAsync(2, "autoteste");
+            bool nsLoaded = await WaitFor(() => nsPane.Loads > nsLoadsBefore && nsPane.Status == PaneStatus.Ok, 15);
+            await Task.Delay(800);
+            var nsAfter = await MedirContaAsync(2);
+            string nsLogin = await Eval(nsPane, "localStorage.getItem('sessao-teste')");
+            string nsBonus = await Eval(nsPane, "typeof window.__deckBonus");
+            bool nsReport = await WaitFor(() => UltimoRelatoSessao is not null, 10);
+            Check("Nova sessão: fecha o navegador da conta e abre outro (processo novo do jogo), com o login, os scripts, o som, o zoom e o modo de memória baixa de volta",
+                nsOk && nsLoaded && !ReferenceEquals(nsOldCore, nsPane.Core) && nsPane.NewSessions == 1 && nsLogin == "\"fica\"" && nsBonus == "\"object\""
+                && nsPane.Muted && nsPane.MemoryLow && nsReport && nsBefore.Pid != 0 && nsAfter.Pid != 0 && nsBefore.Pid != nsAfter.Pid,
+                $"ok={nsOk} carregou={nsLoaded} login={nsLogin} bonus={nsBonus} mudo={nsPane.Muted} baixa={nsPane.MemoryLow} processo {nsBefore.Pid} para {nsAfter.Pid} relato='{UltimoRelatoSessao}'");
+            await Eval(nsPane, "localStorage.removeItem('sessao-teste'); 1");
+            nsPane.SetMuted(false);
+            nsPane.MemoryLow = false;
 
             SetLayout(DeckLayout.Grid);
             await Task.Delay(500);

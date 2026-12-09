@@ -10,7 +10,7 @@
     <RootNamespace>PokeIdleMulti</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <Product>PokeDeck</Product>
-    <Version>0.3.0</Version>
+    <Version>0.3.1</Version>
     <Company>PokeDeck</Company>
     <Authors>PokeDeck</Authors>
     <!-- Privacidade do exe: sem o caminho da pasta de quem compilou (o nome de usuario do Windows iria dentro do exe, na referencia ao .pdb)

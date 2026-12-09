@@ -163,9 +163,10 @@ internal sealed partial class DeckForm
             return;
         if (MemoriaLeve.MotivoRenovar(bytes - start.Bytes, up, _config.RenovarMb, _config.RenovarHoras) is not string reason)
             return;
-        MemLog($"Nova sessão (automática): conta {i + 1}, {reason}; parada há {idle.TotalMinutes:0} min");
+        if (ContaOcupada(i))
+            return;
         _renewedAt[i] = now;
-        bool ok = await pane.NewSessionAsync();
+        bool ok = await NovaSessaoAsync(i, $"automática, {reason}; parada há {idle.TotalMinutes:0} min");
         _memBase[i] = null;
         if (!ok)
             MemLog($"conta {i + 1}: a nova sessão automática não abriu (conta desligada ou login descarregado)");
@@ -176,4 +177,109 @@ internal sealed partial class DeckForm
     private TimeSpan _memRenewAfter = MemoriaLeve.RenovarParadaDepois;
     private TimeSpan _memBaseAfter = MemoriaLeve.BaseDepois;
     private bool _memTest;
+
+    // ---------- Nova sessão: fecha o navegador da conta e mede o que devolveu ----------
+
+    /// <summary>A memória medida da conta e do deck num instante (para o "liberou X MB" da Nova sessão).</summary>
+    internal sealed record MedidaSessao(int Pid, long Jogo, long Total, long Gpu);
+
+    /// <summary>Quanto esperar depois da Nova sessão para medir de novo (o jogo novo precisa abrir e assentar; o autoteste encurta).</summary>
+    internal TimeSpan NovaSessaoMedirApos { get; set; } = TimeSpan.FromSeconds(20);
+
+    /// <summary>Último relato de uma Nova sessão (para o autoteste e a prova).</summary>
+    internal string? UltimoRelatoSessao { get; private set; }
+
+    /// <summary>Mede o processo do jogo da conta (o do quadro principal), o total do deck e a placa de vídeo.</summary>
+    internal async Task<MedidaSessao> MedirContaAsync(int index)
+    {
+        int pid = 0;
+        long game = 0, total = 0, gpu = 0;
+        try
+        {
+            if (_env is not null)
+            {
+                uint frame = _panes[index].MainFrameId;
+                foreach (var info in await _env.GetProcessExtendedInfosAsync())
+                {
+                    try
+                    {
+                        using var process = System.Diagnostics.Process.GetProcessById(info.ProcessInfo.ProcessId);
+                        long bytes = process.PrivateMemorySize64;
+                        total += bytes;
+                        if (info.ProcessInfo.Kind == CoreWebView2ProcessKind.Gpu)
+                            gpu += bytes;
+                        else if (frame != 0 && PartOf(info) == "jogo" && info.AssociatedFrameInfos.Any(f => f.FrameId == frame))
+                        {
+                            pid = process.Id;
+                            game = bytes;
+                        }
+                    }
+                    catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
+                }
+            }
+            using var self = System.Diagnostics.Process.GetCurrentProcess();
+            total += self.PrivateMemorySize64;
+        }
+        catch (Exception e) when (e is InvalidOperationException or System.Runtime.InteropServices.COMException or ObjectDisposedException) { }
+        return new MedidaSessao(pid, game, total, gpu);
+    }
+
+    /// <summary>Tem algo da conta em andamento (resgate, voto, recompra, PvP) que a Nova sessão não pode interromper?</summary>
+    internal bool ContaOcupada(int index) =>
+        _guard.SlotOf(index, LiveSite.Kick).Busy || _guard.SlotOf(index, LiveSite.Twitch).Busy
+        || _restockBusy[index] || _pvpBusy[index] || _voteBusy[index];
+
+    /// <summary>Fecha as janelas filhas da conta (popups de extensão e voto) que pertencem ao navegador que vai sair.</summary>
+    private void CloseAccountChildWindows(int index)
+    {
+        foreach (var (key, window) in _extensionWindows.Where(w => w.Key.Pane == index).ToList())
+        {
+            try { window.Close(); } catch (Exception e) when (e is InvalidOperationException or ObjectDisposedException) { }
+            _extensionWindows.Remove(key);
+        }
+        try { _voteWindows[index]?.Close(); } catch (Exception e) when (e is InvalidOperationException or ObjectDisposedException) { }
+        _votes[index] = null;
+    }
+
+    /// <summary>
+    /// Nova sessão da conta de verdade (novo navegador, processo novo do jogo) e, depois de uns 20 s, o aviso do que liberou.
+    /// A memória, o PID do jogo antes e depois e o total do deck vão para o registro (consumo.log).
+    /// </summary>
+    internal async Task<bool> NovaSessaoAsync(int index, string origem)
+    {
+        var pane = _panes[index];
+        if (pane.Off)
+            return false;
+        var antes = await MedirContaAsync(index);
+        bool ok = await pane.NewSessionAsync();
+        if (!ok)
+            return false;
+        _memBase[index] = null;
+        try { await RefreshExtensionButtonsAsync(); }
+        catch (Exception e) when (e is InvalidOperationException or System.Runtime.InteropServices.COMException or ObjectDisposedException) { }
+        MemLog($"Nova sessão ({origem}): conta {index + 1}; jogo antes: processo {antes.Pid}, {antes.Jogo / 1048576} MB; total do deck {antes.Total / 1048576} MB (placa de vídeo {antes.Gpu / 1048576} MB)");
+        _ = RelatarSessaoAsync(index, antes);
+        return true;
+    }
+
+    private async Task RelatarSessaoAsync(int index, MedidaSessao antes)
+    {
+        try
+        {
+            await Task.Delay(NovaSessaoMedirApos);
+            if (IsDisposed || _exiting)
+                return;
+            var depois = await MedirContaAsync(index);
+            long ganho = (antes.Jogo - depois.Jogo) / 1048576;
+            string aviso = ganho >= 20 ? $"Conta {index + 1}: liberou {ganho} MB" : $"Conta {index + 1}: sem ganho agora";
+            string detalhe = $"{aviso}; jogo: processo {antes.Pid} ({antes.Jogo / 1048576} MB) para {depois.Pid} ({depois.Jogo / 1048576} MB); total do deck {antes.Total / 1048576} para {depois.Total / 1048576} MB; placa de vídeo {antes.Gpu / 1048576} para {depois.Gpu / 1048576} MB";
+            UltimoRelatoSessao = detalhe;
+            MemLog("Nova sessão, depois de " + NovaSessaoMedirApos.TotalSeconds.ToString("0") + " s: " + detalhe);
+            HudToast(aviso);
+        }
+        catch (Exception e) when (e is InvalidOperationException or System.Runtime.InteropServices.COMException or ObjectDisposedException)
+        {
+            // O deck está fechando ou a conta foi recriada: sem relato.
+        }
+    }
 }

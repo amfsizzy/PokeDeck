@@ -57,8 +57,12 @@ internal sealed partial class DeckForm
         public int Slots = 2;
     }
 
+#if TESTE
     private Dictionary<LiveSite, FakeSite>? _testLives = Environment.GetCommandLineArgs().Contains("--test-lives")
         ? new Dictionary<LiveSite, FakeSite>() : null;
+#else
+    private Dictionary<LiveSite, FakeSite>? _testLives = null;
+#endif
 
     private readonly List<string> _testLog = new();
 

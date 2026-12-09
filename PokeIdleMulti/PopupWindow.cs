@@ -53,7 +53,8 @@ internal sealed class PopupWindow : Form
     /// para o login por popup (Discord, Google, Twitch) devolver a sessão para quem abriu.
     /// </summary>
     public static async void HandleNewWindow(
-        CoreWebView2Environment env, string profile, Form? owner, CoreWebView2NewWindowRequestedEventArgs e)
+        CoreWebView2Environment env, string profile, Form? owner, CoreWebView2NewWindowRequestedEventArgs e,
+        Action<PopupWindow>? created = null)
     {
         var deferral = e.GetDeferral();
         try
@@ -68,6 +69,7 @@ internal sealed class PopupWindow : Form
             e.NewWindow = popup.WebView.CoreWebView2;
             e.Handled = true;
             popup.Show(owner);
+            created?.Invoke(popup);
         }
         catch
         {
