@@ -1,0 +1,11 @@
+{
+ "_aviso": "EXEMPLO FICTICIO: todos os valores abaixo foram inventados.",
+ "total": 2,
+ "gravados": 2,
+ "truncado": false,
+ "completo": true,
+ "pokemons": [
+  { "id": 1, "nome": "Exemplomon", "tipos": ["NORMAL"], "level": 50, "shiny": false, "slot": 0 },
+  { "id": 2, "nome": "Teste", "tipos": ["WATER"], "level": 10, "shiny": true, "slot": 1 }
+ ]
+}

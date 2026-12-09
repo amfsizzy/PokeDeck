@@ -1,0 +1,117 @@
+/* PokeDeck: o que a HUD real tem a mais que o mockup */
+html,body{background:var(--back)}
+.slots2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px;align-items:start}.slots2 .slot{margin:0 0 6px}
+.mrow{width:100%;text-align:left;background:transparent;border:none;height:auto}
+.mrow:hover{background:var(--button-hover)}
+.seg button[aria-pressed=true]{background:var(--active);color:#fff}
+.stat.off{background:var(--line3);color:var(--faint)}
+.tab-detail:empty{display:none}
+#meter-cpu{cursor:default}
+
+/* Etapa 6: selo "maior saldo", aviso das lives numa linha e aviso do baú */
+.slot .why{flex-shrink:0;font-size:10.5px;font-weight:650;padding:1px 7px;border-radius:999px;background:var(--brand-bg);border:1px solid var(--brand-line);color:var(--brand);white-space:nowrap}
+.warnrow.one{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}.warnrow.one svg{flex-shrink:0}.warnrow.one i{font-style:normal;opacity:.6}
+.warnrow.one .wn{overflow:hidden;text-overflow:ellipsis;cursor:help}
+#bau{position:fixed;right:14px;bottom:46px;z-index:var(--z-toast);display:flex;align-items:center;gap:7px;background:var(--active);color:#fff;border-radius:10px;padding:7px 12px;font-size:12px;font-weight:600;box-shadow:var(--shadow);max-width:60vw;pointer-events:none}
+#bau[hidden]{display:none}#bau span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.gline{display:flex;gap:6px;margin:2px 0 6px;flex-wrap:nowrap;overflow:hidden}.gchip{display:flex;align-items:center;gap:4px;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:4px 8px;border-radius:8px;font-size:12px;border:1px solid;cursor:help}.gchip svg{flex-shrink:0;width:13px;height:13px}
+.gchip.ok{background:var(--ok-bg);border-color:var(--ok-line);color:var(--ok-text)}.gchip.warn{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn-text)}.gchip.bad{background:var(--danger-bg);border-color:var(--danger);color:var(--danger)}
+
+/* Menu de uso por conta */
+.u-row{display:grid;grid-template-columns:110px 1fr auto;align-items:center;gap:2px 12px;padding:6px 8px;border-radius:8px}
+.u-row:hover{background:var(--button-hover)}
+.u-name{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.u-nums{display:flex;gap:14px;align-items:baseline;font-size:12.5px}.u-nums .u-cpu,.u-nums .u-age{color:var(--faint)}.u-off{color:var(--faint)}
+.u-warn{color:var(--warn-text)}
+.u-btns{display:flex;gap:6px}
+.u-btn{height:26px;padding:0 10px;border-radius:7px;border:1px solid var(--line3);background:var(--chip);color:inherit;font:inherit;font-size:12px;cursor:pointer}
+.u-btn:hover:not(:disabled){background:var(--button-hover)}.u-btn:disabled{opacity:.4;cursor:default}
+.u-confirm{background:var(--active);color:#fff;border-color:var(--active)}
+.u-tip{grid-column:1 / 4;color:var(--warn-text);font-size:11.5px;padding-left:122px}
+.u-sum .mem-row{padding:3px 8px}
+#menu-ram{padding:12px 14px}
+/* Maiores saldos (menu Lives): até 3 por site, compacto; "+N no ar" quando há mais canais no ar */
+.rk{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.rk-col{min-width:0}.rk-col .m-title{padding:2px 4px 3px}
+.rk-row{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto auto;align-items:center;gap:6px;padding:3px 6px;border-radius:8px;font-size:12px}
+.rk-row.down .rk-n{color:var(--soft)}
+.rk-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.rk-p{font-size:12.5px;text-align:right;min-width:34px}
+.rk-go{height:22px;font-size:11px;padding:0 8px;border-radius:7px}
+.rk-more{font-size:11px;color:var(--faint);padding:1px 6px 0}
+.live-note{font-size:11px;line-height:1.35;color:var(--faint);padding:6px 4px 0}
+.rk-go.ask{background:var(--brand-bg);border-color:var(--brand-line);color:var(--brand)}
+.lp-opt.nb{opacity:.5}.lp-opt.nb .lp-n{text-decoration:line-through;text-decoration-thickness:1px}.lp-s.nbtag{font-size:10px}
+
+.gdet{font-size:11px;color:var(--mut,#a99bc9);margin:0 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gdet b{color:inherit;opacity:.85;margin-right:4px}
+.ahalert{display:inline-flex;align-items:center;max-width:300px;padding:3px 9px;border-radius:999px;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:rgba(250,204,21,.16);border:1px solid rgba(250,204,21,.55);color:#fde68a}.ahalert[hidden]{display:none}
+
+/* Cafézinho (Pix) no canto de baixo à direita; contagem de lives no botão Lives */
+.pill-live{font-size:12px;font-weight:650;color:var(--muted);white-space:nowrap}
+#btn-lives.on .pill-live{color:var(--brand)}
+#btn-lives[aria-expanded=true] .pill-live,.pill[aria-expanded=true] .pill-live{color:#fff}
+.pill[aria-expanded=true]:hover:not(:disabled){background:var(--active);border-color:var(--active);color:#fff}
+.veralert{display:inline-flex;align-items:center;gap:6px;padding:2px 4px 2px 10px;border-radius:999px;font-size:11.5px;font-weight:650;white-space:nowrap;background:var(--brand-bg);border:1px solid var(--brand-line);color:var(--brand)}.veralert[hidden]{display:none}
+.veralert .u-btn{height:22px;padding:0 9px;font-size:11.5px;border-color:var(--brand-line)}
+.ver-x{width:20px;height:20px;border:none;border-radius:50%;background:transparent;color:var(--brand);cursor:pointer;font:inherit;font-size:11px}.ver-x:hover{background:var(--button-hover)}
+.cafe{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;border:1px solid var(--brand-line);background:var(--brand-bg);color:var(--brand);font:inherit;font-size:12px;font-weight:650;cursor:pointer;white-space:nowrap}
+.cafe:hover,.cafe[aria-expanded=true]{background:var(--active);border-color:var(--active);color:#fff}
+.cafe-short{display:none}
+@media (max-width:1000px){.cafe-long{display:none}.cafe-short{display:inline}}
+#menu-cafe{padding:14px 16px}
+.cafe-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cafe-x{width:24px;height:24px;border-radius:7px;border:none;background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center}
+.cafe-x:hover{background:var(--button-hover);color:var(--text)}
+.cafe-txt{margin:6px 0 10px;font-size:12.5px;line-height:1.45;color:var(--muted)}
+.cafe-qr{width:200px;height:200px;margin:0 auto 10px;border-radius:10px;overflow:hidden;background:#fff;border:6px solid #fff;box-sizing:content-box}
+.cafe-qr svg{display:block;width:100%;height:100%}
+.cafe-key{display:flex;flex-direction:column;gap:2px;margin-bottom:10px;font-size:11.5px;color:var(--faint)}
+.cafe-key code{font-family:Consolas,monospace;font-size:11.5px;color:var(--text);word-break:break-all;user-select:all}
+.cafe-btns{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.rk-why{font-size:11px;color:var(--faint);padding:2px 4px}.rk-h{height:22px;font-size:11px;padding:0 2px;border-radius:7px;max-width:52px}.row.flash{outline:2px solid var(--brand-line);border-radius:8px}
+/* Menu Lives novo: contas, bônus, abas Lives/Ranking, seções que abrem e fecham, um cartão por canal. */
+#menu-lives{--mw:460px}
+.lv-bonus{margin:6px 0 4px}.lv-bonus .gline{margin:0}.lv-bonus .gchip{padding:7px 10px;font-size:12.5px;font-weight:600;border-radius:10px;cursor:default}
+.lv-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line2);margin:6px 0 10px}
+.lv-tab{height:36px;padding:0 14px;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--muted);font-weight:650}
+.lv-tab[aria-selected=true]{color:var(--brand);border-bottom-color:var(--brand)}
+.lv-sec{margin-bottom:8px}
+.lv-sh{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:40px;padding:0 12px;background:var(--brand-bg);border:1px solid var(--line2);border-radius:10px;color:var(--brand);font-weight:700}
+.lv-sh:hover{border-color:var(--brand-line)}
+.lv-chev{font-size:10px;color:var(--muted);transition:transform .15s var(--ease);flex-shrink:0}
+.lv-sec.open>.lv-sh .lv-chev,.lv-card.open>.lv-row .lv-chev{transform:rotate(180deg)}
+.lv-sb{margin-top:8px}
+.lv-cards{display:flex;flex-direction:column;gap:8px}
+.lv-card{background:var(--raise);border:1px solid var(--line2);border-radius:12px;padding:6px 10px}
+.lv-card:hover{border-color:var(--brand-line)}.lv-card.open{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-bg)}
+.lv-row{display:flex;align-items:center;gap:8px;min-height:38px;cursor:pointer}.lv-card.free .lv-row{cursor:default}
+.lv-plat{width:24px;height:24px;border-radius:7px;color:#fff;font-weight:700;display:grid;place-items:center;font-size:12px;flex:none}
+.lv-plat.t{background:#7c3aed}.lv-plat.k{background:#16a34a}
+.lv-name{min-width:0;flex:0 1 150px}.lv-name .lp-btn{height:32px;font-size:13px;font-weight:700;border-radius:8px}
+.lv-st{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.lv-st i{width:7px;height:7px;border-radius:50%;background:var(--faint);display:inline-block}.lv-st.on{color:var(--ok-text)}.lv-st.on i{background:var(--ok)}
+.lv-pts{margin-left:auto;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+.lv-x{width:26px;height:26px;padding:0;display:grid;place-items:center;border-color:var(--border)}
+.lv-meta{margin-left:auto;font-size:11.5px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.lv-meta2{font-size:11px;color:var(--faint);padding:6px 0 2px}
+.lv-opts{margin-top:6px;padding-top:8px;border-top:1px dashed var(--line2);cursor:default}
+.lv-grp{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.lv-chip{min-height:34px;padding:0 14px;border:1px solid var(--line2);background:var(--raise);border-radius:999px;color:var(--text)}
+.lv-chip:hover{border-color:var(--brand-line)}.lv-chip[aria-pressed=true]{background:var(--brand-bg);border-color:var(--brand);color:var(--brand);font-weight:700}
+.lv-wait{align-self:center;font-size:11.5px;color:var(--muted)}
+.lv-act{display:flex;align-items:center;gap:8px}.lv-price{font-weight:700}.lv-price span{color:var(--muted);font-weight:400}
+.lv-go{margin-left:auto;min-height:38px;padding:0 18px;border-radius:10px;border:1px solid var(--active);background:var(--active);color:#fff;font-weight:700}
+.lv-go:hover{filter:brightness(1.1)}
+.lv-msg{margin-top:8px;font-size:12px;color:var(--brand);font-weight:600}
+.lv-fail{padding:8px 10px;border-radius:10px;background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-text);font-size:12px}
+.lv-set{background:var(--raise);border:1px solid var(--line2);border-radius:12px;padding:6px 10px}
+.lv-asite{padding:4px 0 6px;display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}.lv-asite+.lv-asite{border-top:1px solid var(--line3);padding-top:8px}
+.lv-asite.flash{outline:2px solid var(--brand-line);border-radius:8px}.lv-asite .rk-why{flex-basis:100%}
+.lv-alab{font-weight:650;min-width:56px}.lv-hint{font-size:11px;color:var(--faint);padding:4px 0 2px}
+.lv-log{padding:2px 0 4px}.lv-regbar{padding:2px 0 4px}.lv-regbar button{height:30px;font-size:12px;display:inline-flex;align-items:center;gap:6px;padding:0 10px}
+.lv-rank{display:grid;grid-template-columns:1fr 1fr;gap:16px}.lv-rkcol h4{margin:0 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.lv-rkcol ol{margin:0;padding:0;list-style:none;font-size:12px}
+.lv-rkcol li{display:flex;gap:6px;padding:3px 4px;border-bottom:1px solid var(--line3);border-radius:4px}.lv-rkcol li .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv-rkn{color:var(--faint);min-width:16px}.lv-rkcol li b{font-variant-numeric:tabular-nums}.lv-rkcol li.flash{background:var(--brand-bg)}
+@media (prefers-reduced-motion:reduce){.lv-chev{transition:none}}

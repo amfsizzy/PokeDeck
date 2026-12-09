@@ -1,0 +1,20 @@
+# Builds: o exe vai nas Releases. Os dados das contas (logins) nunca entram no repositório.
+bin/
+obj/
+publish/
+.vs/
+*.user
+*.exe
+*.zip
+*.log
+*.png
+*.jpg
+*.jpeg
+*.csv
+teste-dados/
+*-dados/
+deck.json
+assistente/
+tudo-dados/
+tudo-*.txt
+tudo-amostras/

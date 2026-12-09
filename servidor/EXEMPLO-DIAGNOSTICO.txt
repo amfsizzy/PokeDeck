@@ -1,0 +1,13 @@
+== Diagnóstico anônimo do PokeDeck ==
+Versão do app: 0.1.0
+Windows: Windows 10 Pro 22H2 build 19045.3693 (64 bits)
+.NET: .NET 8.0.34
+WebView2: 158.0.4370.61
+Contas ligadas: 3 de 4
+RAM do PokeDeck: ~1520 MB; CPU ?
+Recursos: ULTRA desligado, Menos animações ligado, AutoHunt desligado
+-- últimas linhas do deck.log (limpas, até 100) --
+05/12/26 19:44:29  deck aberto: %USER%\…\PokeDeck.exe · WebView2 158.0.4370.61
+[linha removida: fala de conta ou credencial]
+[linha removida: fala de conta ou credencial]
+05/12/26 19:47:00  erro numa tarefa: System.InvalidOperationException: Sequence contains no elements

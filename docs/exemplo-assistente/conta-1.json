@@ -1,0 +1,30 @@
+{
+ "_aviso": "EXEMPLO FICTICIO: todos os valores abaixo foram inventados.",
+ "conta": 1,
+ "nomeNoDeck": "Conta 1",
+ "ligada": true,
+ "quadro": "ok",
+ "gravadoEm": "2030-01-01T12:00:00-03:00",
+ "jogo": {
+  "conectado": true,
+  "estadoCompleto": true,
+  "estado": {
+   "nick": "NickDaConta",
+   "level": 100,
+   "xp": 1000000,
+   "gold": 1234567,
+   "diamonds": 10,
+   "orbs": 5,
+   "huntSlug": "exemplo_regiao"
+  },
+  "mercado": {},
+  "pokemonsNoDeposito": 2
+ },
+ "autohunt": { "modo": "desligado" },
+ "pvp": { "fila": false },
+ "autoMarketRecompra": { "config": { "ligada": false } },
+ "rotomSniper": { "instalado": false },
+ "bonusDasLives": { "twitch": null, "kick": null },
+ "lives": { "vagas": [] },
+ "recursos": { "ramMB": 400, "cpuNucleos": 0.1 }
+}

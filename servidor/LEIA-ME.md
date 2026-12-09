@@ -1,0 +1,49 @@
+# Servidor do PokeDeck (contador anônimo + relatos)
+
+Um Cloudflare Worker pequeno, **ainda não implantado**. Faz só duas coisas:
+
+1. `POST /ping`: conta quantas instalações abriram o PokeDeck em cada dia. Guarda só um hash de `segredo + dia + id aleatório` e a versão (nunca o id, nunca IP, nunca `User-Agent`, nunca hora exata, nome, conta ou cookie). Como o dia entra no hash, **não dá para ligar um dia ao outro**: não existe "únicos da semana", só a soma de instalação-dias.
+2. `POST /relato`: cria uma issue no GitHub do repositório com o relato (bug ou sugestão), usando um token que só existe no Worker. Se o GitHub falhar, responde **502** ao app (que avisa a pessoa) e guarda o relato numa **fila de 7 dias** que o agendador (cron de 30 em 30 min) reenvia sozinho.
+3. `GET /stats`: devolve as contagens, protegido por uma chave (cabeçalho `Authorization: Bearer <chave>`).
+
+Sem CORS liberado e só aceita `Content-Type: application/json`: uma página qualquer na internet não consegue mandar nada.
+
+O app só envia algo se o endereço do servidor estiver preenchido em `Contador.cs` (`Servidor.UrlPadrao`). Vazio, o app não envia nada e não dá erro.
+
+## Arquivos
+
+- `worker.js`: o Worker. Sem segredos no código.
+- `wrangler.toml`: exemplo (sem ids nem segredos reais).
+- `teste/`: testes (`node --test servidor/teste/worker.test.mjs`) e o servidor falso local usado para provar o app sem internet.
+- `EXEMPLO-DIAGNOSTICO.txt`: exemplo do diagnóstico limpo que vai no relato de bug.
+
+## Implantar (só quando você autorizar)
+
+Pré-requisitos: conta gratuita no Cloudflare, Node 18+ e um repositório no GitHub onde as issues vão cair.
+
+1. **Token do GitHub (o único com poder de criar issues).** GitHub → Settings → Developer settings → Fine-grained personal access tokens → Generate. Em *Repository access* escolha **"Only select repositories"** e **só o repositório do PokeDeck**, validade de até 1 ano e **uma única permissão**: *Issues: Read and write* (nenhuma outra; *Metadata: read* vem junto sozinha). Guarde o valor, ele aparece uma vez.
+2. **Issues e rótulos.** No repositório: Settings → General → Features → marque **Issues**. Depois Issues → Labels: crie os rótulos `bug` e `sugestão`. Sem eles o GitHub cria a issue sem rótulo.
+2b. **Ser avisada de cada relato.** Com a conta dona do repositório: no repositório, botão **Watch → Custom → marque "Issues"** (ou "All activity"); em github.com/settings/notifications confira que as notificações de *Watching* chegam por e-mail e/ou no app do GitHub. Cada relato vira uma issue nova e o GitHub notifica a dona sozinho. **Cuidado:** o token faz a issue "como se fosse a dona" da conta que o gerou, e o GitHub, por padrão, **não notifica alguém sobre uma ação feita pela própria pessoa**. Duas saídas: (a) gerar o token numa **segunda conta do GitHub** (convidada como colaboradora do repositório com acesso mínimo para abrir issues) e deixar a conta principal só como "Watching"; ou (b) em github.com/settings/notifications ligar **"Include your own updates"** nas notificações por e-mail. Escolha uma e **confirme no teste do passo 9** (relato de teste → chegou aviso?). Sem aviso, olhe a aba Issues e o sino do GitHub.
+3. **Entrar no Cloudflare:** `npx wrangler login`.
+4. **Preparar a pasta:** copie `wrangler.toml` para a pasta do Worker (ela já está em `servidor\`), troque `GITHUB_REPO` por `seu-usuario/seu-repositorio`.
+5. **Criar o armazenamento:** `npx wrangler kv namespace create USO`. Cole o `id` que o comando mostrar em `wrangler.toml` (no lugar de `COLE-AQUI-O-ID-DO-KV`).
+6. **Segredos (digitados na hora, nunca em arquivo):**
+   - `npx wrangler secret put GITHUB_TOKEN` (cole o token do passo 1)
+   - `npx wrangler secret put STATS_KEY` (invente uma chave longa; é a senha do /stats)
+   - opcional: `npx wrangler secret put PEPPER` (qualquer texto longo aleatório; deixa os hashes impossíveis de refazer de fora)
+7. **Publicar:** `npx wrangler deploy`. O comando mostra o endereço, algo como `https://pokedeck-contador.<seu-subdominio>.workers.dev`.
+8. **Ligar o app:** em `PokeIdleMulti\Contador.cs`, coloque esse endereço em `Servidor.UrlPadrao`, gere a nova versão e teste (abrir o app, conferir o /stats e mandar um relato de teste).
+9. **Ver os números:**
+   `curl -H "Authorization: Bearer SUA_CHAVE" https://pokedeck-contador.<seu-subdominio>.workers.dev/stats`
+   Devolve `hoje`, `ontem`, `soma_7_dias`, `soma_30_dias` (instalação-dias, não pessoas únicas), `por_dia` (30 dias) e `versoes_hoje`.
+
+## Antes de ligar, vale conferir
+
+- O repositório das issues é **público**? Então todo relato (e o diagnóstico anexado, que já vem limpo) fica visível a todos. O app avisa isso na janela de relato.
+- Os testes do Worker passam: `node --test servidor/teste/worker.test.mjs` (17 de 17).
+- Limites do Worker: relato até 4000 caracteres, diagnóstico até 12000, 3 relatos por IP a cada 10 min, no máximo 50 relatos por dia no total (`MAX_RELATOS_DIA`). O IP só serve para o limite, fica na memória do Worker (como hash com sal que muda) e nunca vai para o disco.
+
+## Desligar ou desfazer
+
+- Parar tudo: `npx wrangler delete` (apaga o Worker). Apagar o KV: `npx wrangler kv namespace delete --namespace-id <id>`.
+- Revogar o token no GitHub (Settings → Developer settings) corta a criação de issues na hora.

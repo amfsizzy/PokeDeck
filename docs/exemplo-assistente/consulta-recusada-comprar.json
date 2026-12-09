@@ -1,0 +1,9 @@
+{
+ "pedido": "comprar conta=1 id=5",
+ "conta": null,
+ "pediuEm": "2026-12-07T01:09:12.7180629-03:00",
+ "somenteLeitura": true,
+ "ok": false,
+ "recusado": "consulta não permitida: comprar",
+ "terminouEm": "2026-12-07T01:09:12.7180860-03:00"
+}

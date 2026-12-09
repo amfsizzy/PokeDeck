@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>PokeDeck</AssemblyName>
+    <RootNamespace>PokeIdleMulti</RootNamespace>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Product>PokeDeck</Product>
+    <Version>0.3.0</Version>
+    <Company>PokeDeck</Company>
+    <Authors>PokeDeck</Authors>
+    <!-- Privacidade do exe: sem o caminho da pasta de quem compilou (o nome de usuario do Windows iria dentro do exe, na referencia ao .pdb)
+         e sem o hash do commit na versao. -->
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <PathMap>$(MSBuildProjectDirectory)=/src</PathMap>
+    <!-- O exe vai sozinho para a pasta do deck: a WebView2Loader.dll precisa ir dentro dele. -->
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- O ícone do exe (Explorer, atalho, barra de tarefas); embutido também, para as janelas. -->
+    <ApplicationIcon>deck.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <!-- Build de teste (porta de depuração, POKEDECK_TEST_EXT): dotnet build -p:Teste=true. O Release público NÃO define TESTE. -->
+  <PropertyGroup Condition="'$(Teste)' == 'true'">
+    <DefineConstants>$(DefineConstants);TESTE</DefineConstants>
+  </PropertyGroup>
+  <!-- Os testes da limpeza do diagnóstico moram em TesteDiagLimpo.cs (fora do export público, tem nomes de mentira de usuário): só entram se o arquivo existir. -->
+  <PropertyGroup Condition="'$(Teste)' == 'true' And Exists('TesteDiagLimpo.cs')">
+    <DefineConstants>$(DefineConstants);TESTE_DIAG</DefineConstants>
+  </PropertyGroup>
+
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+    <EmbeddedResource Include="deck.ico" LogicalName="deck.ico" />
+    <EmbeddedResource Include="recompra.js" LogicalName="recompra.js" />
+    <EmbeddedResource Include="pvp.js" LogicalName="pvp.js" />
+    <EmbeddedResource Include="bonus.js" LogicalName="bonus.js" />
+    <EmbeddedResource Include="autohunt.js" LogicalName="autohunt.js" />
+    <EmbeddedResource Include="assistente.js" LogicalName="assistente.js" />
+    <EmbeddedResource Include="hud.html" LogicalName="hud.html" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,24 @@
+# EXEMPLO: nada aqui é real. Copie para wrangler.toml de verdade só quando for implantar (veja LEIA-ME.md).
+# Nenhum segredo vai neste arquivo: GITHUB_TOKEN e STATS_KEY (e, se quiser, PEPPER) entram com `wrangler secret put`.
+name = "pokedeck-contador"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# Sem registro de requisições (nada de IP em log do Cloudflare por este Worker).
+[observability]
+enabled = false
+
+# Tenta de novo, a cada 30 minutos, os relatos que o GitHub não aceitou na hora.
+[triggers]
+crons = ["*/30 * * * *"]
+
+# O repositório onde as issues serão abertas, no formato "dono/repositorio" (não é segredo).
+[vars]
+GITHUB_REPO = "SEU-USUARIO/SEU-REPOSITORIO"
+MAX_RELATOS_DIA = "50"
+
+# Guarda só os hashes diários (o id da instalação nunca é gravado) e a fila curta de relatos. Crie com
+# `wrangler kv namespace create USO` e cole o id que o comando mostrar no lugar do texto abaixo.
+[[kv_namespaces]]
+binding = "USO"
+id = "COLE-AQUI-O-ID-DO-KV"

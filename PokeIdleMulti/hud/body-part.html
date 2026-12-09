@@ -1,0 +1,53 @@
+</style>
+</head>
+<body>
+<header id="top">
+  <div class="layouts" role="group" aria-label="Layout das contas">
+    <button type="button" data-layout="grid" aria-label="Grade" title="Grade" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button>
+    <button type="button" data-layout="columns" aria-label="Colunas" title="Colunas" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></svg></button>
+    <button type="button" data-layout="focus" aria-label="Uma ampliada" title="Uma ampliada" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/></svg></button>
+  </div>
+  <nav id="tabs" aria-label="Contas"></nav>
+  <span class="spacer"></span>
+  <button type="button" id="btn-pvp" class="pill" aria-haspopup="true" aria-expanded="false" aria-controls="menu-pvp" aria-label="PvP" title="PvP"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6M16 16l4 4M19 21l2-2"/><path d="m14.5 6.5 3-3H21V7l-3 3"/><path d="M5 14l4 4M7 17l-3 3M3 19l2 2"/></svg><svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+  <span id="ah-alert" class="ahalert" role="status" hidden></span>
+  <span id="ver-alert" class="veralert" role="status" hidden><span id="ver-txt"></span><button type="button" class="u-btn" data-act="verUpdate" data-testid="versao-aviso-atualizar">Atualizar</button><button type="button" class="ver-x" data-act="verSeen" data-testid="versao-aviso-fechar" aria-label="Dispensar" title="Dispensar">✕</button></span>
+  <button type="button" id="btn-ah" class="pill" aria-haspopup="true" aria-expanded="false" aria-controls="menu-ah" aria-label="AutoHunt" title="AutoHunt"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+  <span class="divider"></span>
+  <button type="button" id="btn-lives" class="pill" aria-haspopup="true" aria-expanded="false" aria-controls="menu-lives" aria-label="Lives" title="Lives"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="15" rx="2"/><path d="m17 2-5 5-5-5"/></svg><span class="pill-badge" id="lives-badge" title="Contas com as lives ligadas">0</span><span class="pill-live" id="lives-n" title="Lives no ar agora">Lives 0</span><svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+  <button type="button" id="btn-auto" class="pill" aria-haspopup="true" aria-expanded="false" aria-controls="menu-auto" aria-label="Auto Market" title="Auto Market"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-1.5-5h-15z"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/></svg><svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+  <button type="button" id="btn-eco" class="pill" aria-haspopup="true" aria-expanded="false" aria-controls="menu-eco" aria-label="Economia" title="Economia"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+  <span class="divider"></span>
+  <div class="zoom" role="group" aria-label="Zoom da conta da aba"><button type="button" id="zoom-out" aria-label="Diminuir o zoom" title="Diminuir o zoom">−</button><span id="zoom-val">100%</span><button type="button" id="zoom-in" aria-label="Aumentar o zoom" title="Aumentar o zoom">+</button></div>
+  <button type="button" id="btn-more" class="square" aria-haspopup="true" aria-expanded="false" aria-controls="menu-more" aria-label="Mais" title="Mais"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+</header>
+
+<footer id="bottom">
+  <span id="summary"></span>
+  <span class="divider"></span>
+  <span class="meter" id="meter-cpu" title="CPU do deck inteiro (em % do PC)"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>CPU <strong id="cpu-val">…</strong></span>
+  <button type="button" id="meter-ram" class="meter" aria-haspopup="true" aria-expanded="false" aria-controls="menu-ram" title="Uso do deck: clique para ver memória, CPU e sessão de cada conta">
+    <span>RAM <strong id="ram-total">…</strong></span>
+    <span class="stack" id="ram-stack"></span>
+    <span class="legend"><i class="seg-game"></i>Jogo <strong id="ram-game"></strong></span>
+    <span class="legend"><i class="seg-lives"></i>Lives <strong id="ram-lives"></strong></span>
+    <span class="legend"><i class="seg-web"></i>Web <strong id="ram-web"></strong></span>
+  </button>
+  <span class="spacer"></span>
+  <button type="button" id="btn-cafe" class="cafe" aria-haspopup="true" aria-expanded="false" aria-controls="menu-cafe" title="Quer me pagar um cafézinho?"><span class="cafe-ic" aria-hidden="true">☕</span><span class="cafe-long">Quer me pagar um cafézinho?</span><span class="cafe-short">Cafézinho</span></button>
+</footer>
+
+<div id="menu-lives" class="menu" role="dialog" aria-label="Lives" hidden></div>
+<div id="menu-pvp" class="menu" role="dialog" aria-label="PvP" hidden></div>
+<div id="menu-ah" class="menu" role="dialog" aria-label="AutoHunt" hidden></div>
+<div id="menu-auto" class="menu" role="dialog" aria-label="Auto Market" hidden></div>
+<div id="menu-eco" class="menu" role="dialog" aria-label="Economia" hidden></div>
+<div id="menu-more" class="menu" role="dialog" aria-label="Mais" hidden style="--mw:340px"></div>
+<div id="menu-noite" class="menu" role="dialog" aria-label="Resumo da noite" hidden style="--mw:440px"></div>
+<div id="menu-cafe" class="menu up" role="dialog" aria-label="Cafézinho" hidden style="--mw:340px"></div>
+<div id="menu-ram" class="menu up" role="dialog" aria-label="Uso por conta" hidden style="--mw:640px"></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<div id="bau" role="status" aria-live="polite" hidden></div>
+<script src="hud.js"></script>
+</body>
+</html>

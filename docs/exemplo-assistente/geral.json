@@ -1,0 +1,14 @@
+{
+ "_aviso": "EXEMPLO FICTICIO: todos os valores abaixo foram inventados.",
+ "app": "PokeDeck",
+ "versao": "0.0.0",
+ "gravadoEm": "2030-01-01T12:00:00-03:00",
+ "somenteLeitura": true,
+ "contasLigadas": [1],
+ "streamersOficiais": {
+  "twitch": { "pct": 15, "minutos": 60, "oficiais": [{ "nome": "CanalExemplo", "aoVivo": false }] },
+  "kick": { "oficiais": [{ "slug": "canal-exemplo", "aoVivo": false }] }
+ },
+ "deckLog": [],
+ "resgates": []
+}
