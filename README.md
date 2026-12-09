@@ -1,19 +1,30 @@
 # PokeDeck
 
-> **Baseado no [PokeIdle Multi](https://github.com/artbruno35/PokeIdleMulti), de Artur Bruno (licença MIT).**
-
-Um deck para jogar o [PokeIdle.io](https://pokeidle.io/app) em várias contas, numa janela só (Windows). Compartilhado com a guilda.
+Um deck para jogar o [PokeIdle.io](https://pokeidle.io/app) em várias contas, numa janela só (Windows), compartilhado com a guilda. Projeto de fã, não oficial.
 
 > **Versão 0.3.0 BETA (pré-lançamento).** Ainda em teste: pode ter erros. Se achar um, use ⋯ → Reportar bug / sugestão.
 
-> **Projeto de fã, não oficial.** Sem ligação com o pokeidle.io, a Twitch, a Kick, a Nintendo, a Creatures ou a Game Freak.
+## Baixar
 
-## Crédito
+- **[Baixar o PokeDeck.exe (0.3.0 beta)](https://github.com/amfsizzy/PokeDeck/releases/download/v0.3.0/PokeDeck.exe)**
+- [Código-fonte (zip)](https://github.com/amfsizzy/PokeDeck/archive/refs/tags/v0.3.0.zip)
+- [Todas as versões](https://github.com/amfsizzy/PokeDeck/releases)
 
-Este é um projeto **independente (repositório separado)**, **baseado no PokeIdle Deck / PokeIdle Multi de Artur Bruno**
-([artbruno35/PokeIdleMulti](https://github.com/artbruno35/PokeIdleMulti), licença MIT, versão 2026.11.20). A base é dele; as
-modificações estão por cima. Veja [NOTICE.md](NOTICE.md) e [LICENSE](LICENSE): o copyright original foi mantido e acrescentei
-só a linha do PokeDeck.
+## Como usar
+
+1. Coloque o `PokeDeck.exe` numa pasta qualquer, menos em Arquivos de Programas (o **Atualizar** troca o exe no lugar, e lá o Windows não deixa).
+2. Abra. Não precisa instalar. Precisa do WebView2 Runtime da Microsoft (já vem no Windows 10/11 atualizado).
+3. **Aviso do Windows (SmartScreen).** O PokeDeck não tem certificado de assinatura (é caro e este é um projeto de fã), então
+   o Windows mostra "O Windows protegeu o computador". Clique em **Mais informações** e depois em **Executar assim mesmo**.
+   Se preferir não confiar no exe, compile você mesmo (veja abaixo), pois o código-fonte está aqui.
+4. O login, as configurações e os registros ficam em `%LOCALAPPDATA%\PokeDeck`. **Nunca compartilhe essa pasta.**
+   Ao lado do exe o app não guarda nada, exceto na hora de atualizar: o arquivo `PokeDeck.exe.novo` aparece por instantes e
+   logo é movido por cima do exe.
+
+Depois, as atualizações chegam pelo próprio app (menu ⋯ → Versão). O SHA-256 do exe vem numa linha no fim do texto do release, e o **Atualizar** do deck o confere sozinho.
+
+Para compilar você mesmo: .NET 8 SDK e, dentro de `PokeIdleMulti`:
+`dotnet publish PokeIdleMulti.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true`
 
 ## O que tem
 
@@ -48,23 +59,6 @@ O deck tenta gastar pouca memória, para rodar bem em PCs mais simples:
 - economia por conta (modo leve, animações, zoom e anúncios) e um menu de uso com a memória de cada uma e **Nova sessão**;
 - a tela de login parada é descarregada depois de alguns minutos;
 - gráfico com a memória das últimas 2 horas.
-
-## Como usar
-
-A entrega de cada versão é só o `PokeDeck.exe` (o código-fonte é o zip que o GitHub gera sozinho em cada release). O SHA-256
-do exe vem numa linha no fim do texto do release, e o **Atualizar** do deck o confere sozinho.
-
-1. Em **Releases**, baixe o `PokeDeck.exe` da versão mais nova e coloque numa pasta qualquer, menos em Arquivos de
-   Programas (o **Atualizar** troca o exe no lugar, e lá o Windows não deixa).
-2. Abra. Não precisa instalar. Precisa do WebView2 Runtime da Microsoft (já vem no Windows 10/11 atualizado).
-3. **Aviso do Windows (SmartScreen).** O PokeDeck não tem certificado de assinatura (é caro e este é um projeto de fã), então
-   o Windows mostra "O Windows protegeu o computador". Clique em **Mais informações** e depois em **Executar assim mesmo**.
-   Se preferir não confiar no exe, compile você mesmo (passo 5), pois o código-fonte está aqui.
-4. O login, as configurações e os registros ficam em `%LOCALAPPDATA%\PokeDeck`. **Nunca compartilhe essa pasta.**
-   Ao lado do exe o app não guarda nada, exceto na hora de atualizar: o arquivo `PokeDeck.exe.novo` aparece por instantes e
-   logo é movido por cima do exe.
-5. Para compilar você mesmo: .NET 8 SDK e, dentro de `PokeIdleMulti`:
-   `dotnet publish PokeIdleMulti.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true`
 
 ## Onde ficam os dados (privacidade)
 
@@ -187,6 +181,13 @@ Automations may violate the rules of the game/platforms: use at your own risk. T
 Sniper, Auto Hunt) are not included. The optional "Assistant mode" (off by default, Advanced) only writes read-only files;
 it never buys, sells or clicks in the game. See NOTICE.md and LICENSE.
 
-## Licença
+## Créditos e licença
+
+> **Baseado no [PokeIdle Multi](https://github.com/artbruno35/PokeIdleMulti), de Artur Bruno (licença MIT).**
+
+Este é um projeto **independente (repositório separado)**, **baseado no PokeIdle Deck / PokeIdle Multi de Artur Bruno**
+([artbruno35/PokeIdleMulti](https://github.com/artbruno35/PokeIdleMulti), licença MIT, versão 2026.11.20). A base é dele; as
+modificações estão por cima. Veja [NOTICE.md](NOTICE.md) e [LICENSE](LICENSE): o copyright original foi mantido e acrescentei
+só a linha do PokeDeck.
 
 [MIT](LICENSE): Copyright (c) 2026 Artur Bruno; Copyright (c) 2026 PokeDeck (modificações).
