@@ -175,7 +175,7 @@ internal sealed partial class DeckForm : Form
             var pane = new AccountPane(i)
             {
                 AccountName = _config.AccountNames[i], ReduceMotion = _config.ReduceMotionBy![i], Ultra = _config.UltraBy![i], GameFps = _config.GameFpsBy![i], SpriteMs = _config.SpriteMsBy![i],
-                RestockConfig = _config.Restock[i], PvpOn = _config.Pvp[i], AutoHuntOn = _config.AutoHunt[i], AssistenteOn = _config.Assistente,
+                RestockConfig = _config.Restock[i], PvpOn = _config.Pvp[i], AutoHuntOn = _config.AutoHunt[i], AssistenteOn = _config.Assistente, LeituraOn = _config.Assistente && _config.Leitura,
                 PvpScreen = _config.PvpScreen[i], PvpSpeed = _config.PvpSpeed[i],
                 // O jogo-teste não conecta: o autoteste liga o vigia só no teste dele.
                 LoadTimeout = selfTest ? null : TimeSpan.FromSeconds(60),
@@ -361,7 +361,7 @@ internal sealed partial class DeckForm : Form
         _status.Items.Add(_diagStatus);
         // A assinatura, no fim da barra de baixo.
         _status.Items.Add(new ToolStripStatusLabel("·") { ForeColor = Theme.Muted });
-        _status.Items.Add(new ToolStripStatusLabel("PokeDeck 0.3.1 BETA") { ForeColor = Theme.Muted });
+        _status.Items.Add(new ToolStripStatusLabel("PokeDeck 0.3.2 BETA") { ForeColor = Theme.Muted });
         _status.Items.Add(new ToolStripStatusLabel("base: artbruno (PokeIdle Multi)") { ForeColor = Theme.Muted });
     }
 
@@ -1683,6 +1683,15 @@ internal sealed partial class DeckForm : Form
     private async Task SetPaneOffAsync(int index, bool off)
     {
         var pane = _panes[index];
+        if (pane.NewSessionBusy)
+        {
+            // Nova sessão rodando: ligar ou desligar agora a deixaria pela metade (navegador criado duas vezes ou jogo abrindo numa conta desligada).
+            pane.Note("Nova sessão em andamento: espere uns segundos para ligar ou desligar");
+            UpdateBar();
+            if (_useHud)
+                PushHud(); // a HUD volta ao estado real da conta (o botão já tinha mudado na tela)
+            return;
+        }
         _config.Off[index] = off;
         SaveConfig();
         if (off)
@@ -4437,6 +4446,24 @@ internal sealed partial class DeckForm : Form
             nsPane.SetMuted(false);
             nsPane.MemoryLow = false;
 
+            // Corrida da Nova sessão: ligar/desligar a conta e pedir outra sessão no meio de uma sessão nova são recusados, e a conta termina inteira.
+            await Eval(nsPane, "localStorage.setItem('sessao-teste', 'fica'); 1");
+            int raceLoads = nsPane.Loads;
+            var raceTask = NovaSessaoAsync(2, "autoteste corrida");
+            await Task.Delay(300);
+            bool raceBusy = nsPane.NewSessionBusy;
+            await SetPaneOffAsync(2, true);          // desligar no meio: recusado
+            bool raceStillOn = !nsPane.Off && !_config.Off[2];
+            await SetPaneOffAsync(2, false);         // ligar no meio: recusado (não cria o navegador de novo)
+            bool raceSecond = await NovaSessaoAsync(2, "autoteste corrida 2"); // outra sessão no meio: recusada
+            bool raceOk = await raceTask;
+            bool raceLoaded = await WaitFor(() => nsPane.Loads > raceLoads && nsPane.Status == PaneStatus.Ok, 15);
+            string raceLogin = await Eval(nsPane, "localStorage.getItem('sessao-teste')");
+            await Eval(nsPane, "localStorage.removeItem('sessao-teste'); 1");
+            Check("Nova sessão sem corrida: ligar/desligar a conta e pedir outra sessão no meio são recusados, e a sessão termina com o jogo aberto e o login",
+                raceBusy && raceStillOn && !raceSecond && raceOk && raceLoaded && !nsPane.NewSessionBusy && !nsPane.Off && raceLogin == "\"fica\"",
+                $"busy={raceBusy} seguiuLigada={raceStillOn} segunda={raceSecond} ok={raceOk} carregou={raceLoaded} login={raceLogin}");
+
             SetLayout(DeckLayout.Grid);
             await Task.Delay(500);
             Check("grade 2x2", Shape(2, 2), Detail());
@@ -5729,6 +5756,24 @@ internal sealed partial class DeckForm : Form
             // deck.json: o de antes (um resgate para todas as contas) vira o mesmo bônus em cada conta; um número fora
             // da lista vira o XP; de fábrica nenhuma conta resgata.
             var redeemPath = Path.Combine(_root, "deck-resgate.json");
+            // Leitura total do assistente: desligada de fábrica e num deck.json de antes (sem o campo); o verbo `tela` só passa com a pílula ligada e ação da lista.
+            File.WriteAllText(redeemPath, "{ \"Assistente\": true }");
+            var leituraAntiga = DeckConfig.Load(redeemPath);
+            Check("leitura total: desligada de fábrica e num deck.json antigo; `tela` recusado desligada, e ligada só aceita ação da lista (abrir/ler/fechar sim; comprar/clicar/vender não)",
+                !new DeckConfig().Leitura && !leituraAntiga.Leitura && leituraAntiga.Assistente
+                && Assistente.ParseQuery("tela conta=1 acao=ler", Accounts).Refusal is string off && off.Contains("desligada")
+                && Assistente.ParseQuery("tela conta=1 acao=ler", Accounts, true) is ("tela", 1, null)
+                && Assistente.ParseQuery("tela conta=1 acao=abrir alvo=mercado", Accounts, true) is ("tela", 1, null)
+                && Assistente.ParseQuery("tela conta=1 acao=comprar", Accounts, true).Refusal is string r1 && r1.Contains("não permitida")
+                && Assistente.ParseQuery("tela conta=1 acao=clicar sel=.mk-acao", Accounts, true).Refusal is not null
+                && Assistente.ParseQuery("tela acao=ler", Accounts, true).Refusal is not null
+                && Assistente.ParseQuery("tela conta=9 acao=ler", Accounts, true).Refusal is not null
+                && Assistente.ParseQuery("tela conta=1 acao=ler acao=comprar", Accounts, true).Refusal is string dup && dup.Contains("repetida")
+                && Assistente.ParseQuery("tela conta=1 conta=2 acao=ler", Accounts, true).Refusal is not null
+                && Assistente.ParseQuery("tela conta=1 acao=ficha nome=\"a b\" n=2", Accounts, true) is ("tela", 1, null)
+                && Assistente.ParseQuery("tela conta=1 nome=\"x conta=2 acao=comprar\" acao=ler", Accounts, true) is ("tela", 1, null)
+                && Leitura.Script.Contains("__deckLeitura") && !Assistente.Script.Contains("__deckLeitura"),
+                $"antigo={leituraAntiga.Leitura}");
             File.WriteAllText(redeemPath, "{ \"KickRedeem\": true, \"KickReward\": \"Lure\" }");
             var redeemConfig = DeckConfig.Load(redeemPath);
             redeemConfig.Save(redeemPath);

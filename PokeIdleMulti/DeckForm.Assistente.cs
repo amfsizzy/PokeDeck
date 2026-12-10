@@ -17,9 +17,17 @@ internal sealed partial class DeckForm
     private async Task SetAssistenteAsync(bool on)
     {
         _config.Assistente = on;
+        // A Leitura total só existe com o Modo assistente ligado: desligar o modo desliga a pílula também.
+        bool leituraCai = !on && _config.Leitura;
+        if (leituraCai)
+            _config.Leitura = false;
         SaveConfig();
         foreach (var pane in _panes)
+        {
+            if (leituraCai)
+                await pane.SetLeituraAsync(false);
             await pane.SetAssistenteAsync(on);
+        }
         if (on)
         {
             StartAssistenteWatcher();
@@ -30,6 +38,22 @@ internal sealed partial class DeckForm
             _assistWatcher = null;
             Assistente.DeleteFolder();
         }
+        PushHud();
+    }
+
+    /// <summary>Pílula "Leitura": liga ou desliga a leitura total (só navegar e ler). Só vale com o Modo assistente ligado; desligar fecha o que a leitura abriu.</summary>
+    private async Task SetLeituraAsync(bool on)
+    {
+        if (on && !_config.Assistente)
+        {
+            PushHud();
+            return;
+        }
+        _config.Leitura = on;
+        SaveConfig();
+        foreach (var pane in _panes)
+            await pane.SetLeituraAsync(on);
+        Diag.Write("Modo assistente: leitura total " + (on ? "ligada" : "desligada"));
         PushHud();
     }
 
@@ -99,12 +123,28 @@ internal sealed partial class DeckForm
                 if (queries.Count == 0)
                     await WriteAssistenteSnapshotsAsync();
                 else
+                {
+                    var telaIniciadas = new HashSet<int>(); // a primeira linha `tela` de CADA conta no pedido limpa um Parar anterior daquela conta
+                    string? telaFalhou = null; // falhou um passo de tela: os seguintes não rodam e a tela é fechada
                     foreach (string line in queries)
                     {
                         if (!_config.Assistente)
                             break;
-                        await RunConsultaAsync(line);
+                        bool ehTela = line.TrimStart().StartsWith("tela", StringComparison.OrdinalIgnoreCase);
+                        int telaConta = ehTela && int.TryParse(System.Text.RegularExpressions.Regex.Match(System.Text.RegularExpressions.Regex.Replace(line, "\"[^\"]*\"", "\"\""), @"(?:^|\s)conta=(\d+)(?:\s|$)").Groups[1].Value, out int tc) ? tc : 0;
+                        string r = await RunConsultaAsync(line, ehTela && !telaIniciadas.Contains(telaConta), ehTela ? telaFalhou : null);
+                        if (ehTela)
+                        {
+                            if (r == "OK")
+                                telaIniciadas.Add(telaConta);
+                            if (r != "OK" && telaFalhou is null)
+                            {
+                                telaFalhou = "pedido interrompido: um passo anterior de tela não deu certo";
+                                await FecharTelaAsync(line);
+                            }
+                        }
                     }
+                }
                 try
                 {
                     // Pedido novo escrito enquanto atendia: não apaga (atende no próximo giro).
@@ -152,10 +192,12 @@ internal sealed partial class DeckForm
     /// Atende UMA linha de consulta (só leitura): confere verbo e conta, respeita 1 a cada 3 s e 120 por hora por conta, pede à página
     /// da conta (que manda só a mensagem permitida ao jogo) e grava consulta-&lt;verbo&gt;-&lt;busca&gt;-&lt;hora&gt;.json (resposta ou recusa).
     /// </summary>
-    private async Task RunConsultaAsync(string line)
+    private async Task<string> RunConsultaAsync(string line, bool telaInicio = false, string? forcedRefusal = null)
     {
         var started = DateTime.Now;
-        var (verb, account, refusal) = Assistente.ParseQuery(line, Accounts);
+        var (verb, account, refusal) = Assistente.ParseQuery(line, Accounts, _config.Assistente && _config.Leitura);
+        if (refusal is null && forcedRefusal is not null)
+            refusal = forcedRefusal;
         var record = new JsonObject { ["pedido"] = line, ["conta"] = account == 0 ? null : account, ["pediuEm"] = started.ToString("o"), ["somenteLeitura"] = true };
         string result = "RECUSADO";
         string? note = refusal;
@@ -179,7 +221,7 @@ internal sealed partial class DeckForm
             {
                 if (wait > TimeSpan.Zero)
                     await Task.Delay(wait);
-                string? raw = await pane.ConsultaAsync(line);
+                string? raw = verb == "tela" ? await pane.TelaAsync(line, telaInicio) : await pane.ConsultaAsync(line);
                 if (raw is null)
                     note = pane.Off ? "conta desligada" : "a página da conta não está pronta (carregando, ou o modo assistente foi ligado agora: recarregue a conta)";
                 else
@@ -221,11 +263,29 @@ internal sealed partial class DeckForm
             Assistente.WriteAtomic(Path.Combine(Assistente.Folder, name), Assistente.ToText(Assistente.Clean(record)!));
             Assistente.LogQuery(result, line, note);
             Assistente.PruneQueryFiles();
-            Diag.Write($"Modo assistente: consulta {result} conta {account}: {verb}" + (note is null ? "" : " (" + note + ")"));
+            string rotulo = verb == "tela" ? "tela " + (System.Text.RegularExpressions.Regex.Match(line, @"acao=([A-Za-z]+)").Groups[1].Value.ToLowerInvariant()) + " " + (System.Text.RegularExpressions.Regex.Match(line, @"(?:^|\s)(?:alvo|nome|lado|o|n)=(\S+)").Groups[1].Value) : verb;
+            Diag.Write($"Modo assistente: {(verb == "tela" ? "leitura" : "consulta")} {result} conta {account}: {rotulo.Trim()}" + (note is null ? "" : " (" + note + ")"));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Diag.Write("Modo assistente: não consegui gravar a consulta: " + ex.Message);
+        }
+        return result;
+    }
+
+    /// <summary>Depois de uma falha, recusa ou Parar num passo de tela: fecha o que a Leitura abriu (sem esperar o limite de ritmo, é só fechar).</summary>
+    private async Task FecharTelaAsync(string line)
+    {
+        var (verb, account, refusal) = Assistente.ParseQuery(line, Accounts, _config.Assistente && _config.Leitura);
+        if (verb != "tela" || refusal is not null || account < 1)
+            return;
+        try
+        {
+            await _panes[account - 1].TelaAsync($"tela conta={account} acao=fechar alvo=tudo", false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Diag.Write("Modo assistente: não consegui fechar a tela da leitura: " + ex.Message);
         }
     }
 

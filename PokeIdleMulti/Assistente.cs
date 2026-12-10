@@ -91,6 +91,9 @@ internal static class Assistente
     public static readonly string[] QueryVerbs = { "mercado", "precos", "ranking", "perfil", "guilda",
         "ginasios", "torneio", "casas", "bosses", "torre", "pvp", "pokedex", "loja", "mapa", "wiki", "inventario", "passe", "resumo" };
 
+    /// <summary>As únicas ações do verbo `tela` (Leitura total): navegar e ler. Nenhuma compra, venda, anúncio ou confirmação existe aqui.</summary>
+    public static readonly string[] TelaActions = { "abrir", "aba", "rolar", "pagina", "ler", "ofertas", "ficha", "comparar", "fechar", "buscar", "capturar" };
+
     public const string QueryLogFile = "consultas.log";
     public const int QueryGapSeconds = 3;
     public const int QueryHourMax = 120;
@@ -113,9 +116,29 @@ internal static class Assistente
     }
 
     /// <summary>Verbo, conta (1..4) e motivo da recusa (null se está tudo certo) de uma linha de consulta.</summary>
-    public static (string Verb, int Account, string? Refusal) ParseQuery(string line, int accounts)
+    public static (string Verb, int Account, string? Refusal) ParseQuery(string line, int accounts, bool leitura = false)
     {
         string verb = line.Split(' ', 2)[0].ToLowerInvariant();
+        if (verb == "tela")
+        {
+            // Leitura total: só com a pílula ligada; a ação precisa estar na lista fechada (a segunda camada, com os seletores e o veto, é o leitura.js).
+            if (!leitura)
+                return (verb, 0, "leitura total desligada (ligue a pílula Leitura no menu, ao lado do Modo assistente)");
+            // Chave repetida (ex.: acao=ler acao=comprar): o C# validaria a primeira e o leitura.js usaria a última. Recusa nos dois lados.
+            // Valores entre aspas não contam como chaves: `nome="x conta=2"` não pode mudar a conta nem a ação.
+            string semAspas = Regex.Replace(line, "\"[^\"]*\"", "\"\"");
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (Match kv in Regex.Matches(line, @"([A-Za-z]+)=(?:""[^""]*""|\S*)"))
+                if (!seen.Add(kv.Groups[1].Value))
+                    return (verb, 0, "chave repetida no pedido: " + Short(kv.Groups[1].Value, 20) + "= (use cada campo uma vez só)");
+            var a = Regex.Match(semAspas, @"(?:^|\s)acao=([A-Za-z]+)(?:\s|$)", RegexOptions.IgnoreCase);
+            if (!a.Success || !TelaActions.Contains(a.Groups[1].Value.ToLowerInvariant()))
+                return (verb, 0, "ação de tela não permitida: " + Short(a.Success ? a.Groups[1].Value : "(faltou acao=)", 20));
+            var c = Regex.Match(semAspas, @"(?:^|\s)conta=(\d+)(?:\s|$)", RegexOptions.IgnoreCase);
+            if (!c.Success || !int.TryParse(c.Groups[1].Value, out int acc) || acc < 1 || acc > accounts)
+                return (verb, 0, "falta conta=N (1 a " + accounts + ")");
+            return (verb, acc, null);
+        }
         if (!QueryVerbs.Contains(verb))
             return (verb, 0, "consulta não permitida: " + Short(verb, 30));
         // O resumo da noite é do próprio deck (lê o diário local, não fala com o jogo): não pede conta.
@@ -163,7 +186,7 @@ internal static class Assistente
     public static string QueryFileName(string verb, string line, DateTime now)
     {
         string key = "";
-        foreach (string name in new[] { "busca", "especie", "vendedor", "nick", "nome", "aba", "tipo", "raridade", "id", "pagina", "conta" })
+        foreach (string name in new[] { "busca", "especie", "vendedor", "nick", "nome", "aba", "tipo", "raridade", "id", "pagina", "alvo", "acao", "conta" })
         {
             var m = Regex.Match(line, @"(?:^|\s)" + name + @"=(?:""([^""]*)""|(\S*))", RegexOptions.IgnoreCase);
             if (m.Success && (m.Groups[1].Value + m.Groups[2].Value).Length > 0)

@@ -16,7 +16,8 @@
     'automation', 'loja', 'bonus', 'mapa', 'map', 'local', 'area', 'regiao', 'hunt', 'cacada', 'caca', 'rota', 'pvp', 'vip',
     'servidorAgora', 'shinies', 'dex', 'pokedex', 'equipe', 'time', 'party', 'time_ids', 'stats', 'estatisticas', 'dinheiro',
     'fragmentos', 'fragments', 'ticket', 'tickets', 'boost', 'xpBoost', 'pokemonsMax', 'caixaMax', 'depositoMax',
-    // Nomes vistos no estado real do jogo (gemas = diamonds): gravados como vieram.
+    // Nomes vistos no estado real do jogo, gravados como vieram: `diamonds` = Diamante (a gema AZUL, comprada com Pix/cartão, moeda da Loja),
+    // `orbs` = Gema do mercado (a gema VERMELHA, RMT, vira USDT). Conferido na wiki do jogo; sem conversão entre elas.
     'passe', 'diamonds', 'orbs', 'caixas', 'pastas', 'vitrine', 'huntSlug', 'outlandTier', 'bonusXp', 'xpShare', 'xpNivel', 'xpProximo',
     'chocadeira', 'pkCoroa', 'pkMedalha', 'boss', 'safari', 'torre', 'evento', 'topCatch',
   ]);
@@ -124,7 +125,7 @@
         for (const [k, v] of Object.entries(m)) {
           if (k === 't' || k === 'estado') continue;
           if (k === 'itensNossos') continue; // o catálogo de itens do jogo (grande, não é preço)
-          // A vitrine de gemas do jogo: só o que ajuda a comparar preços (a lista inteira passa de 80 KB).
+          // A vitrine da Loja do jogo (preços em diamante, a gema azul): só o que ajuda a comparar preços (a lista inteira passa de 80 KB).
           if (k === 'lojaProdutos' && Array.isArray(v)) {
             welcomeExtra[k] = v.map((x) => sanitize({ id: x?.id, cat: x?.cat, grupo: x?.grupo, nome: x?.nome, preco: x?.preco, desconto: x?.desconto, limiteDias: x?.limiteDias }));
           } else if (MARKET_KEY.test(k) || k === 'catalogoBolas') welcomeExtra[k] = sanitize(v);

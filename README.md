@@ -2,12 +2,12 @@
 
 Um deck para jogar o [PokeIdle.io](https://pokeidle.io/app) em várias contas, numa janela só (Windows), compartilhado com a guilda. Projeto de fã, não oficial.
 
-> **Versão 0.3.1 BETA (pré-lançamento).** Ainda em teste: pode ter erros. Se achar um, use ⋯ → Reportar bug / sugestão.
+> **Versão 0.3.2 BETA (pré-lançamento).** Ainda em teste: pode ter erros. Se achar um, use ⋯ → Reportar bug / sugestão.
 
 ## Baixar
 
-- **[Baixar o PokeDeck.exe (0.3.1 beta)](https://github.com/amfsizzy/PokeDeck/releases/download/v0.3.1/PokeDeck.exe)**
-- [Código-fonte (zip)](https://github.com/amfsizzy/PokeDeck/archive/refs/tags/v0.3.1.zip)
+- **[Baixar o PokeDeck.exe (0.3.2 beta)](https://github.com/amfsizzy/PokeDeck/releases/download/v0.3.2/PokeDeck.exe)**
+- [Código-fonte (zip)](https://github.com/amfsizzy/PokeDeck/archive/refs/tags/v0.3.2.zip)
 - [Todas as versões](https://github.com/amfsizzy/PokeDeck/releases)
 
 ## Como usar
@@ -73,7 +73,7 @@ envios para ele (contagem e relato) têm interruptor ou só saem quando você ap
 ### 0) Checagem de atualização (API pública do GitHub; sem enviar dados)
 
 O deck consulta a lista pública de releases do GitHub (`github.com/amfsizzy/PokeDeck`), sem login e **sem enviar nenhum
-dado seu**: só o nome do programa e a versão (`PokeDeck/0.3.1`) no cabeçalho do pedido, como qualquer navegador faria.
+dado seu**: só o nome do programa e a versão (`PokeDeck/0.3.2`) no cabeçalho do pedido, como qualquer navegador faria.
 Roda 1 vez ao abrir e a cada 6 h com o app aberto (também na bandeja), e quando você clica em **Procurar atualização**. Achou versão nova, avisa uma vez por versão (aviso roxo "Versão nova disponível" no deck, e um aviso na bandeja se o deck estiver lá); sem rede, fica quieto. Só avisa, nunca instala sozinha. O exe só é
 baixado quando você clica em **Atualizar**, só desse repositório, e só é usado se o SHA-256 publicado bater.
 
@@ -84,10 +84,10 @@ Só **uma vez por dia**, ao abrir o app. O corpo do pedido tem exatamente **2 ca
 | Campo | O que é |
 |---|---|
 | `id` | código aleatório de 128 bits, gerado nesta instalação pelo sistema (não vem do PC, do Windows, do usuário nem das contas). Apagar o `deck.json` gera outro. |
-| `versao` | o número da versão do app, por exemplo `0.3.1` |
+| `versao` | o número da versão do app, por exemplo `0.3.2` |
 
 **Não vai:** nome, e-mail, contas, nicks, pontos, caminhos, nome do PC ou do usuário, configurações, lista de lives, nada do jogo.
-O pedido de rede, como qualquer pedido, chega ao servidor com o seu IP e um cabeçalho `User-Agent` (`PokeDeck/0.3.1`): o
+O pedido de rede, como qualquer pedido, chega ao servidor com o seu IP e um cabeçalho `User-Agent` (`PokeDeck/0.3.2`): o
 servidor **não grava nenhum dos dois** (veja abaixo).
 
 **O que o servidor guarda por aviso:** uma única entrada com a **data (dia, sem hora)**, um **hash** (SHA-256 de
@@ -160,12 +160,19 @@ e apaga o pedido. Desligar apaga a pasta. Os arquivos passam por um filtro que r
 afins, mas **mostram os dados reais da sua conta** (nick, nível, ouro): quem tiver acesso à pasta vê isso.
 Detalhes em [docs/MODO-ASSISTENTE.md](docs/MODO-ASSISTENTE.md) e exemplos fictícios em `docs/exemplo-assistente`.
 
+**Leitura (opcional, desligada por padrão).** Ao lado do rótulo do Modo assistente há uma pílula pequena, "Leitura". Ligada, a
+IA pode pedir ao app para **abrir telas do jogo só para olhar** (mercado, Market, mochila, ficha de pokémon, o "Comparar" do
+próprio jogo), trocar de aba, rolar, ler e fechar. Continua sem comprar, vender, anunciar, confirmar, mover pokémon ou
+trocar a caçada: cada clique vem de uma lista fechada e os botões de ação do jogo são vetados antes de qualquer clique. Uma
+faixa roxa mostra "Assistente lendo, só olhando" com o botão **Parar**; se você mexer na tela, ele para e fecha o que
+abriu. No máximo 20 cliques por minuto. Só vale com o Modo assistente ligado. Detalhes em [docs/LEITURA-TOTAL.md](docs/LEITURA-TOTAL.md).
+
 **Os riscos são de quem ligar.** Se a sua IA tiver outras ferramentas além deste modo, o que ela fizer com elas não é
 responsabilidade do PokeDeck.
 
 ## English summary
 
-**Version 0.3.1 BETA (pre-release).** PokeDeck is an unofficial fan project, **based on PokeIdle Multi by Artur Bruno (MIT)**, in a separate repository: a Windows
+**Version 0.3.2 BETA (pre-release).** PokeDeck is an unofficial fan project, **based on PokeIdle Multi by Artur Bruno (MIT)**, in a separate repository: a Windows
 app to play PokeIdle.io on several accounts in one window (separate WebView2 profiles), with video-less Twitch/Kick lives
 for the XP bonus, auto-restock, PvP queue and its own HUD. All data stays on your PC. Besides an update check against GitHub's public releases API on start and every 6 h while the app is open (no data sent; it only announces a new version, once per version), the only network calls the project
 itself makes are an optional anonymous once-a-day usage ping (random per-install id + version, can be turned off) and an

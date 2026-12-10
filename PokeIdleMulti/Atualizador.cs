@@ -50,7 +50,7 @@ internal static class Atualizador
 #endif
     }
 
-    /// <summary>A versão deste programa, "0.3.1" (vem do .csproj).</summary>
+    /// <summary>A versão deste programa, "0.3.2" (vem do .csproj).</summary>
     public static string Atual
     {
         get
@@ -60,7 +60,7 @@ internal static class Atualizador
         }
     }
 
-    /// <summary>"0.3.1 beta": o projeto todo é beta.</summary>
+    /// <summary>"0.3.2 beta": o projeto todo é beta.</summary>
     public static string Rotulo => Atual + " beta";
 
     private static readonly HttpClient Http = CriarHttp();

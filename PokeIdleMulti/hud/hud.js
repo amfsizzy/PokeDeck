@@ -477,7 +477,7 @@ function renderMore() {
   $('#menu-more').innerHTML = `<div class="m-title">PokeDeck</div>
    ${row('more:extensions', 'Extensões', 'instalar e gerenciar em cada conta')}
    <div class="row"><div class="grow"><div class="lbl">Eco</div><div class="sub">um clique numa conta se repete nas outras</div></div>${sw('echo', S.echo, 'Eco')}</div>
-   <div class="row"><div class="grow"><div class="lbl">Modo assistente (Avançado)</div><div class="sub">opcional, desligado por padrão, para usuários avançados. A IA NÃO compra, vende, move pokémon nem clica: o app só grava arquivos de leitura e faz consultas de leitura. Por sua conta e risco; veja o README (Modo assistente).</div></div>${sw('assist', S.assist, 'Modo assistente')}</div>
+   <div class="row"><div class="grow"><div class="lbl">Modo assistente (Avançado) <button type="button" class="u-btn leitura-pil${S.assist && S.leitura ? ' on' : ''}" data-act="leitura" data-testid="leitura-pilula" aria-pressed="${S.assist && S.leitura ? 'true' : 'false'}"${S.assist ? '' : ' disabled'} title="Leitura: deixa a IA abrir telas do jogo só para LER (mercado, bag, ficha, comparar). Nunca compra, vende nem confirma. Desligada por padrão; precisa do Modo assistente ligado.">Leitura</button></div><div class="sub">opcional, desligado por padrão, para usuários avançados. A IA NÃO compra, vende nem move pokémon: o app só grava arquivos de leitura e faz consultas de leitura. Com a pílula Leitura ligada, ela também pode abrir telas do jogo só para olhar (sem agir). Por sua conta e risco; veja o README (Modo assistente).</div></div>${sw('assist', S.assist, 'Modo assistente')}</div>
    <div class="row"><div class="grow"><div class="lbl">Enviar contagem anônima de uso</div><div class="sub">1 aviso por dia, só para saber quantas pessoas usam. Sem contas, sem dados</div></div>${sw('usage', S.usage !== false, 'Enviar contagem anônima de uso')}</div>
    ${row('more:fullscreen', S.fullscreen ? 'Sair da tela cheia' : 'Tela cheia', 'F11')}
    <div class="m-sep"></div>
@@ -681,7 +681,8 @@ document.addEventListener('click', e => {
     case 'trayMode': { const next = { '': 'tray', tray: 'exit', exit: '' }[(S.noite && S.noite.tray) || '']; S.noite.tray = next; post({ a: 'trayMode', v: next }); rerender(); break; }
     case 'noiteSeen': post({ a: 'noiteSeen' }); closeMenu(true); break;
     case 'noiteClose': closeMenu(true); break;
-    case 'assist': S.assist = !S.assist; post({ a: 'assist', on: S.assist }); rerender(); break;
+    case 'assist': S.assist = !S.assist; if (!S.assist) S.leitura = false; post({ a: 'assist', on: S.assist }); rerender(); break;
+    case 'leitura': if (!S.assist) break; S.leitura = !S.leitura; post({ a: 'leitura', on: S.leitura }); rerender(); break;
     case 'usage': S.usage = !(S.usage !== false); post({ a: 'usage', on: S.usage }); rerender(); break;
     default:
       if (act.startsWith('more:')) { post({ a: act }); closeMenu(true); }

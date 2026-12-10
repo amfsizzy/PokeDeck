@@ -131,6 +131,9 @@ internal sealed class DeckConfig
     /// <summary>Modo assistente (SÓ LEITURA, desligado por padrão): com ele ligado, o deck grava o estado das contas em assistente\ quando existe o pedido assistente\pedido.txt.</summary>
     public bool Assistente { get; set; }
 
+    /// <summary>Leitura total do assistente (pílula "Leitura", desligada por padrão): deixa a IA só NAVEGAR e LER as telas do jogo (abrir, aba, rolar, ler, fechar). Só vale com o Modo assistente ligado; deck.json antigo sem o campo abre com falso.</summary>
+    public bool Leitura { get; set; }
+
     /// <summary>Contador anônimo de uso (menu ⋯): 1 aviso por dia ao abrir, só com o id aleatório abaixo e a versão. Ligado por padrão.</summary>
     public bool UsageCount { get; set; } = true;
 

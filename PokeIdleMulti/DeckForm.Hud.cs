@@ -283,6 +283,7 @@ internal sealed partial class DeckForm
             fullscreen = _fullscreen,
             echo = _echo,
             assist = _config.Assistente,
+            leitura = _config.Assistente && _config.Leitura,
             usage = _config.UsageCount,
             chest = _config.ClaimTwitchBonus,
             memoria = new { leve = _config.LeveFora, renovar = _config.RenovarParadas, mb = _config.RenovarMb, horas = _config.RenovarHoras },
@@ -711,6 +712,9 @@ internal sealed partial class DeckForm
                     break;
                 case "assist":
                     _ = SetAssistenteAsync(m.GetProperty("on").GetBoolean());
+                    break;
+                case "leitura":
+                    _ = SetLeituraAsync(m.GetProperty("on").GetBoolean());
                     break;
                 case "verCheck":
                     _ = ProcurarVersaoAsync(true);

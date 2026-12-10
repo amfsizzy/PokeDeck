@@ -317,6 +317,9 @@ internal sealed class AccountPane : UserControl
         // Só com o Modo assistente ligado: desligado, nada é injetado.
         if (AssistenteOn)
             _assistenteScriptId = await core.AddScriptToExecuteOnDocumentCreatedAsync(Assistente.Script);
+        // Só com a Leitura total ligada (e o Modo assistente): desligada, o leitura.js nem entra na página.
+        if (AssistenteOn && LeituraOn)
+            _leituraScriptId = await core.AddScriptToExecuteOnDocumentCreatedAsync(Leitura.Script);
         await core.AddScriptToExecuteOnDocumentCreatedAsync(FrameLimitScript);
         await core.AddScriptToExecuteOnDocumentCreatedAsync(SpriteLimitScript);
         _fpsScript = null;
@@ -484,6 +487,20 @@ internal sealed class AccountPane : UserControl
     /// </summary>
     public async Task<bool> NewSessionAsync()
     {
+        // Uma sessão nova por vez por conta, e o deck não deixa ligar nem desligar a conta no meio (SetPaneOffAsync olha NewSessionBusy):
+        // religar no meio criava o navegador duas vezes, e desligar no meio deixava o jogo abrindo numa conta "desligada".
+        if (NewSessionBusy)
+            return false;
+        NewSessionBusy = true;
+        try { return await NewSessionCoreAsync(); }
+        finally { NewSessionBusy = false; }
+    }
+
+    /// <summary>Verdadeiro enquanto a Nova sessão desta conta roda (do fechar do navegador até o jogo novo abrir).</summary>
+    public bool NewSessionBusy { get; private set; }
+
+    private async Task<bool> NewSessionCoreAsync()
+    {
         if (Core is not CoreWebView2 core || _url is null || _env is null || Off || _parked || _wiping)
             return false;
         Diag?.Write("sessão nova (menu de uso): fecha o navegador da conta e abre outro, do zero");
@@ -527,6 +544,13 @@ internal sealed class AccountPane : UserControl
             WebView = view;
             // Dá tempo de o processo antigo fechar antes de o novo abrir (senão os dois somam por um instante).
             await Task.Delay(1500);
+            if (Off)
+            {
+                // Desligaram a conta por um caminho que não passou pelo deck: não abre o jogo numa conta desligada.
+                _wiping = false;
+                Diag?.Write("sessão nova cancelada: a conta foi desligada no meio");
+                return false;
+            }
         }
         catch (Exception ex)
         {
@@ -1019,6 +1043,66 @@ internal sealed class AccountPane : UserControl
         catch
         {
             // A página está fechando: a próxima carga ajusta.
+        }
+    }
+
+    /// <summary>Leitura total ligada (o leitura.js fica na página; só navega e lê).</summary>
+    public bool LeituraOn { get; set; }
+
+    private string? _leituraScriptId;
+
+    /// <summary>Liga ou desliga o leitura.js desta conta: ligar registra o script e o roda na página aberta; desligar fecha o que ele abriu, para e tira o registro.</summary>
+    public async Task SetLeituraAsync(bool on)
+    {
+        LeituraOn = on;
+        if (Core is not CoreWebView2 core)
+            return;
+        try
+        {
+            if (on)
+            {
+                _leituraScriptId ??= await core.AddScriptToExecuteOnDocumentCreatedAsync(Leitura.Script);
+                if (!Off && OnGame)
+                    await WebView.ExecuteScriptAsync(Leitura.Script);
+            }
+            else
+            {
+                if (!Off && OnGame)
+                    await core.CallDevToolsProtocolMethodAsync("Runtime.evaluate",
+                        JsonSerializer.Serialize(new { expression = "window.__deckLeitura ? window.__deckLeitura.stop() : null", awaitPromise = true, returnByValue = true }));
+                if (_leituraScriptId is not null)
+                {
+                    core.RemoveScriptToExecuteOnDocumentCreated(_leituraScriptId);
+                    _leituraScriptId = null;
+                }
+            }
+        }
+        catch
+        {
+            // A página está fechando: a próxima carga ajusta.
+        }
+    }
+
+    /// <summary>Um passo da Leitura total (`tela conta=N acao=...`): entrega a linha ao leitura.js da página e devolve o JSON em texto, ou null se a página não está pronta.</summary>
+    public async Task<string?> TelaAsync(string line, bool inicio)
+    {
+        if (!AssistenteOn || !LeituraOn || Off || !OnGame || Core is not CoreWebView2 core)
+            return null;
+        try
+        {
+            string expression = "(window.__deckLeitura && window.__deckLeitura.executar) ? window.__deckLeitura.executar(" + JsonSerializer.Serialize(line) + ", " + (inicio ? "true" : "false") + ") : null";
+            string reply = await core.CallDevToolsProtocolMethodAsync("Runtime.evaluate",
+                JsonSerializer.Serialize(new { expression, awaitPromise = true, returnByValue = true }));
+            using var doc = JsonDocument.Parse(reply);
+            if (doc.RootElement.TryGetProperty("exceptionDetails", out _))
+                return "{\"ok\":false,\"erro\":\"erro no script da página (leitura.js)\"}";
+            if (doc.RootElement.TryGetProperty("result", out var result) && result.TryGetProperty("value", out var value) && value.ValueKind == JsonValueKind.String)
+                return value.GetString();
+            return null;
+        }
+        catch
+        {
+            return null;
         }
     }
 
