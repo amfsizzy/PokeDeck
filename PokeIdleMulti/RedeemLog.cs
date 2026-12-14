@@ -62,6 +62,11 @@ internal sealed class RedeemLog
 
     public IReadOnlyList<string> LinesOf(int account) => _byAccount[account];
 
+    private int _version;
+
+    /// <summary>Sobe a cada linha que entra ou sai (quem guarda um resumo das linhas só refaz quando muda).</summary>
+    public int Version => Volatile.Read(ref _version);
+
     public int Accounts => _byAccount.Length;
 
     /// <summary>Entrou uma linha nova: conta, site e o texto (sem a hora); em qualquer thread.</summary>
@@ -76,6 +81,7 @@ internal sealed class RedeemLog
         var lines = _byAccount[account];
         lines.Add(line);
         _all.Add(line);
+        Interlocked.Increment(ref _version);
         try
         {
             if (lines.Count > Keep * 2)
@@ -113,6 +119,7 @@ internal sealed class RedeemLog
             _byAccount[i].Clear();
             ToRecycleBin(FileOf(i));
         }
+        Interlocked.Increment(ref _version);
         Changed?.Invoke();
     }
 

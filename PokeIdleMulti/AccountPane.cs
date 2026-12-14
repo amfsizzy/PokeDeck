@@ -14,8 +14,10 @@ internal enum PaneStatus { Starting, Loading, Ok, Failed }
 internal sealed class AccountPane : UserControl
 {
     // F11 dentro da página não chega na janela do deck; o script avisa por mensagem.
-    private const string KeyScript =
-        "addEventListener('keydown', e => { if (e.key === 'F11') { e.preventDefault(); chrome.webview.postMessage('F11'); } }, true);";
+    private static string KeyScript => Seguranca.AplicaTeste(KeyModelo);
+
+    private const string KeyModelo =
+        "if (location.hostname === 'pokeidle.io' || location.hostname.endsWith('.pokeidle.io')" + Seguranca.MarcaTeste + ") addEventListener('keydown', e => { if (e.key === 'F11') { e.preventDefault(); chrome.webview.postMessage('F11'); } }, true);";
 
     private readonly ToolStrip _header = new ClickThroughToolStrip();
     private readonly ToolStripLabel _dot = new("●");
@@ -201,6 +203,9 @@ internal sealed class AccountPane : UserControl
     /// <summary>O diagnóstico da carga desta conta (diagnostico\contaN.log; o deck cria, null: sem log).</summary>
     public PaneDiag? Diag { get; set; }
 
+    /// <summary>A abertura do navegador falhou: a conta aparece como "falhou" em vez de ficar parada como se estivesse abrindo.</summary>
+    public void MarcarFalhaAbertura() => SetStatus(PaneStatus.Failed, "o navegador da conta não abriu (veja o registro; feche e abra o deck)");
+
     /// <summary>Cria o navegador da conta e abre o jogo; <paramref name="prepare"/> roda antes de abrir (o conserto das extensões).</summary>
     public async Task InitializeAsync(CoreWebView2Environment env, string url, double zoom, bool muted, Action<CoreWebView2>? setup,
         Func<CoreWebView2, Task>? prepare = null)
@@ -290,6 +295,9 @@ internal sealed class AccountPane : UserControl
         };
         core.WebMessageReceived += (_, e) =>
         {
+            // Só a página do jogo fala com o deck: um iframe ou site de fora não pode mandar tecla, clique nem diagnóstico.
+            if (!Seguranca.PaginaDoJogo(e.Source))
+                return;
             string? message;
             try
             {
@@ -330,6 +338,8 @@ internal sealed class AccountPane : UserControl
         if (prepare is not null)
             await prepare(core);
         _url = url;
+        if (Off)
+            return; // desligada enquanto o navegador abria: o jogo não abre (ligar de novo navega)
         core.Navigate(url);
     }
 
@@ -1660,13 +1670,21 @@ internal sealed class AccountPane : UserControl
     /// <summary>A etiqueta do cabeçalho (ULTRA, normal, desligada); o deck põe a cada segundo.</summary>
     public string Tag { get; set; } = "";
 
+    private static void SetAccessible(ToolStripItem control, string name)
+    {
+        if (control.AccessibleName != name)
+            control.AccessibleName = name;
+    }
+
     public void RefreshHeader()
     {
-        _name.Text = AccountName;
+        if (_name.Text != AccountName)
+            _name.Text = AccountName;
         // Os botões de ícone do cabeçalho não têm texto: o nome acessível (leitor de tela, teste por UIA) diz o que cada um faz.
-        _power.AccessibleName = (Off ? "Ligar " : "Desligar ") + AccountName;
-        _reload.AccessibleName = "Recarregar " + AccountName;
-        _mute.AccessibleName = "Silenciar " + AccountName;
+        // Só mexe quando muda: o relógio chama isto todo segundo, e escrever o mesmo nome de novo só gasta.
+        SetAccessible(_power, (Off ? "Ligar " : "Desligar ") + AccountName);
+        SetAccessible(_reload, "Recarregar " + AccountName);
+        SetAccessible(_mute, "Silenciar " + AccountName);
         _dot.ForeColor = _status switch
         {
             PaneStatus.Ok => Theme.Ok,

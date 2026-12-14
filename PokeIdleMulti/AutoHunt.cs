@@ -44,7 +44,9 @@ internal static class AutoHunt
         $"window.__deckAutoHunt ? window.__deckAutoHunt.set({(on ? "true" : "false")}) : false";
 
     /// <summary>O script da página (autohunt.js).</summary>
-    public static string Script { get; } = ReadScript();
+    public static string Script => Seguranca.AplicaTeste(_modelo);
+
+    private static readonly string _modelo = ReadScript();
 
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 

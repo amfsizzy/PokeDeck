@@ -1,5 +1,4 @@
 /* PokeDeck: o que a HUD real tem a mais que o mockup */
-html,body{background:var(--back)}
 .slots2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px;align-items:start}.slots2 .slot{margin:0 0 6px}
 .mrow{width:100%;text-align:left;background:transparent;border:none;height:auto}
 .mrow:hover{background:var(--button-hover)}
@@ -70,7 +69,7 @@ html,body{background:var(--back)}
 .cafe-key code{font-family:Consolas,monospace;font-size:11.5px;color:var(--text);word-break:break-all;user-select:all}
 .cafe-btns{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 .rk-why{font-size:11px;color:var(--faint);padding:2px 4px}.rk-h{height:22px;font-size:11px;padding:0 2px;border-radius:7px;max-width:52px}.row.flash{outline:2px solid var(--brand-line);border-radius:8px}
-/* Menu Lives novo: contas, bônus, abas Lives/Ranking, seções que abrem e fecham, um cartão por canal. */
+/* Menu Lives novo (aprovado pela pessoa em 08/12): contas, bônus, abas Lives/Ranking, seções que abrem e fecham, um cartão por canal. */
 #menu-lives{--mw:460px}
 .lv-bonus{margin:6px 0 4px}.lv-bonus .gline{margin:0}.lv-bonus .gchip{padding:7px 10px;font-size:12.5px;font-weight:600;border-radius:10px;cursor:default}
 .lv-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line2);margin:6px 0 10px}
@@ -92,6 +91,7 @@ html,body{background:var(--back)}
 .lv-st{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted);white-space:nowrap}
 .lv-st i{width:7px;height:7px;border-radius:50%;background:var(--faint);display:inline-block}.lv-st.on{color:var(--ok-text)}.lv-st.on i{background:var(--ok)}
 .lv-pts{margin-left:auto;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+.lv-resume{display:inline-flex;align-items:center;font-size:11px;line-height:1.2;padding:6px 12px;min-height:28px;border-radius:999px;background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-text);white-space:nowrap;cursor:pointer}
 .lv-x{width:26px;height:26px;padding:0;display:grid;place-items:center;border-color:var(--border)}
 .lv-meta{margin-left:auto;font-size:11.5px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .lv-meta2{font-size:11px;color:var(--faint);padding:6px 0 2px}
@@ -136,6 +136,101 @@ html,body{background:var(--back)}
 .rc-ev:hover,.rc-ev:focus-visible{outline:2px solid var(--brand);outline-offset:1px;background:var(--warn)}
 .rc-tip{position:absolute;z-index:5;pointer-events:none;background:var(--text);color:var(--back);border-radius:8px;padding:5px 10px;font-size:12px;white-space:nowrap;box-shadow:var(--shadow)}
 .rc-hint{color:var(--faint);font-size:12px;padding:4px 0 0}
-.leitura-pil{height:18px;padding:0 8px;font-size:10.5px;margin-left:6px;vertical-align:1px;opacity:.75}
-.leitura-pil.on{opacity:1;border-color:var(--brand-line);color:var(--brand)}
-.leitura-pil:disabled{opacity:.4;cursor:default}
+
+/* Menu Configurações (os três pontinhos): lista única em grupos, vidro roxo do mockup aprovado. Cores só pelos tokens da HUD, então vale nos dois temas. */
+#menu-more{padding:6px 8px 10px;border-radius:18px;background:linear-gradient(180deg,color-mix(in srgb,var(--brand-bg) 55%,var(--raise)) 0,var(--raise) 140px);border-color:var(--brand-line);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--brand) 22%,transparent),var(--shadow),0 0 0 1px #0003}
+#menu-more .gt{margin:10px 8px 2px;font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--faint);display:flex;align-items:center;gap:8px}
+#menu-more .gt:after{content:"";flex:1;height:1px;background:var(--line2)}
+#menu-more .gt:first-child{margin-top:6px}
+#menu-more .mi{width:100%;min-height:48px;display:flex;align-items:center;gap:11px;padding:7px 10px;border-radius:12px;background:transparent;border:1px solid transparent;text-align:left;white-space:normal}
+#menu-more .mi:hover:not(:disabled){background:var(--button-hover)}
+#menu-more .mi:disabled{opacity:.62;cursor:not-allowed}
+#menu-more .mi .ic{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:9px;background:var(--brand-bg);border:1px solid var(--brand-line);color:var(--brand)}
+#menu-more .mi .tx{flex:1;min-width:0}
+#menu-more .mi .lb{display:block;font-weight:700;color:var(--text)}
+#menu-more .mi .sb{display:block;font-size:12px;color:var(--muted);line-height:1.35}
+#menu-more .mi.dest{background:var(--ok-bg);border-color:var(--ok-line)}
+#menu-more .mi.dest .lb{color:var(--ok-text)}
+#menu-more .mi.sec{padding-left:34px;min-height:44px}
+#menu-more .mi.disc{min-height:44px;padding-left:12px}
+#menu-more .mi .sw{flex:none;width:38px;height:22px;border-radius:999px;background:var(--chip);border:1px solid var(--faint);position:relative;transition:background .15s}
+#menu-more .mi .sw:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--soft);transition:transform .15s}
+#menu-more .mi[aria-checked=true] .sw{background:var(--active);border-color:var(--brand)}
+#menu-more .mi[aria-checked=true] .sw:after{transform:translateX(16px);background:#fff}
+#menu-more .chev{transition:transform .15s;color:var(--faint)}
+#menu-more [aria-expanded=true] .chev{transform:rotate(180deg)}
+#menu-more .saiba{margin:0 10px 2px 52px;font-size:12px;color:var(--soft);line-height:1.45}
+#menu-more .saiba p{margin:0 0 4px}
+#menu-more .saiba.nota{margin-top:-2px;margin-bottom:2px;color:var(--muted)}
+#menu-more .saiba-btn,#menu-more .gt-btn{min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;background:transparent;border:1px solid transparent;border-radius:10px;font-weight:700}
+#menu-more .saiba-btn{margin-left:44px;color:var(--brand);text-decoration:underline;text-underline-offset:3px}
+#menu-more .gt-btn{width:100%;margin-top:6px;justify-content:space-between;color:var(--faint);text-transform:uppercase;letter-spacing:.4px;font-size:12px}
+#menu-more .saiba-btn:hover,#menu-more .gt-btn:hover{background:var(--button-hover)}
+#menu-more .vers{margin:2px 8px 4px 34px;padding:8px 10px;border-radius:10px;background:var(--chip);border:1px solid var(--border);font-size:12px;color:var(--soft)}
+#menu-more .vers strong{color:var(--text)}
+#menu-more button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+#btn-more:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+#btn-more{width:auto;display:inline-flex;align-items:center;gap:7px;padding:0 10px;font-size:12.5px;color:var(--soft)}
+@media (max-width:1180px){#btn-more .t{display:none}#btn-more{width:32px;padding:0;justify-content:center}}
+
+/* ===== Visual vidro roxo (tokens em tokens-natal.css, nomes em docs/VISUAL-NATAL.md) =====
+   Só pinta a moldura do deck (barra, rodapé, menus, avisos). A área do jogo (as páginas das contas) não é tocada.
+   Sem enfeites (luzinhas, neve e fio colorido saíram a pedido da pessoa). */
+:root{--linha-roxa:linear-gradient(90deg,var(--brand),var(--brand))}
+html{background:var(--fundo)}
+body,#main{background:transparent}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+button:focus-visible,[role=switch]:focus-visible{box-shadow:0 0 0 5px var(--focus-halo)}
+.menu :focus-visible{outline-offset:-2px}
+
+/* barra de cima e rodapé: vidro com brilho de borda */
+#top,#bottom{background:var(--painel-glass),var(--painel-solid);box-shadow:inset 0 1px 0 var(--glass-hi)}
+#top{border-bottom:1px solid var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi),0 6px 18px var(--sombra-painel)}
+#bottom{border-top:1px solid var(--glass-line)}
+
+/* abas, botões e controles em vidro */
+.layouts,.zoom{background:var(--glass-btn);border-color:var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi)}
+.layouts button.active,.seg button[aria-pressed=true]{background:linear-gradient(180deg,var(--btn-top),var(--btn-bot));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+#tabs button{border-radius:10px 10px 0 0}
+#tabs button:hover:not(.current){background:var(--glass-btn-hover)}
+#tabs button.current{background-color:var(--brand-bg);background-image:var(--linha-roxa);background-repeat:no-repeat;background-position:0 100%;background-size:100% 2px;border-bottom-color:transparent;box-shadow:inset 0 1px 0 var(--glass-hi)}
+.pill,.square{background:var(--glass-btn);border-color:var(--glass-line);box-shadow:inset 0 1px 0 var(--glass-hi)}
+.pill:hover:not(:disabled):not([aria-expanded=true]){background:var(--glass-btn-hover);border-color:var(--brand-line)}
+.pill.on{background:var(--brand-bg);border-color:var(--brand-line)}
+.pill.good{background:var(--ok-bg);border-color:var(--ok-line)}.pill.wait{background:var(--warn-bg);border-color:var(--warn-line)}
+.pill[aria-expanded=true],.pill[aria-expanded=true]:hover:not(:disabled){background:linear-gradient(180deg,var(--btn-top),var(--btn-bot));border-color:var(--btn-line);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 4px 14px var(--glow)}
+.pill[aria-expanded=true]:hover:not(:disabled){filter:brightness(1.1)}
+.pill-badge,.lv-go,.u-confirm,#bau{background:linear-gradient(180deg,var(--btn-top),var(--btn-bot));border-color:var(--btn-line);color:#fff}
+.lv-go{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 4px 14px var(--glow)}
+.lv-go:hover,.u-confirm:hover:not(:disabled){filter:brightness(1.12)}
+.switch[aria-checked=true],#menu-more .mi[aria-checked=true] .sw{background:linear-gradient(180deg,var(--btn-top),var(--btn-bot))}
+.cafe{border-color:color-mix(in srgb,var(--gold) 55%,var(--brand-line));background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 14%,var(--brand-bg)),var(--brand-bg))}
+.cafe:hover,.cafe[aria-expanded=true]{background:linear-gradient(180deg,var(--btn-top),var(--btn-bot));border-color:var(--btn-line);color:#fff}
+.veralert{background:var(--brand-bg);box-shadow:inset 0 1px 0 var(--glass-hi)}
+
+/* menus e popups: painel de vidro, luz roxa no canto e um fio roxo no topo */
+.menu{background:radial-gradient(70% 34% at 14% 0,var(--painel-glow) 0,transparent 70%),radial-gradient(60% 34% at 92% 60%,var(--painel-glow) 0,transparent 70%),var(--painel-glass),var(--painel-solid);border-color:var(--brand-line);border-radius:16px;
+  box-shadow:inset 0 1px 0 var(--glass-hi),0 18px 48px var(--sombra-painel),0 0 0 1px #0002}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.menu{-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%)}}
+.menu:before{content:"";position:absolute;left:16px;top:0;width:44px;height:2px;border-radius:2px;background:var(--linha-roxa);pointer-events:none}
+#menu-more{padding:6px 8px 10px;background:radial-gradient(70% 34% at 14% 0,var(--painel-glow) 0,transparent 70%),radial-gradient(60% 34% at 92% 60%,var(--painel-glow) 0,transparent 70%),var(--painel-glass),var(--painel-solid);box-shadow:inset 0 1px 0 var(--glass-hi),0 18px 48px var(--sombra-painel),0 0 0 1px #0002}
+.row:hover,.mrow:hover,.u-row:hover,.disclose:hover,#menu-more .mi:hover:not(:disabled),#menu-more .saiba-btn:hover,#menu-more .gt-btn:hover{background:var(--glass-btn-hover)}
+.slot,.lv-card,.lv-set,.rc-stat,.lv-chip,.lp-list,.dd-list,.lv-tab{border-color:var(--glass-line)}
+.slot,.lv-card,.lv-set,.rc-stat{background:var(--glass);box-shadow:inset 0 1px 0 var(--glass-hi),0 4px 12px color-mix(in srgb,var(--sombra-painel) 40%,transparent)}
+.lv-chip{background:var(--glass-btn)}
+.lv-card.open{box-shadow:inset 0 1px 0 var(--glass-hi),0 0 0 2px var(--brand-bg),0 4px 14px var(--glow)}
+.lp-list,.dd-list{background:var(--painel-solid);border-color:var(--brand-line)}
+.rc-now{background:var(--brand-bg)}
+#menu-more .mi .ic,.vazio .ic{box-shadow:inset 0 1px 0 var(--glass-hi)}
+#menu-more .vers{background:var(--glass-btn)}
+#menu-more .mi.dest{background:var(--ok-bg)}
+
+/* avisos */
+#toast{background:var(--painel-solid);border:1px solid var(--brand-line);border-radius:14px;box-shadow:inset 0 1px 0 var(--glass-hi),0 10px 30px var(--sombra-painel);color:var(--text)}
+#toast:before{content:"";position:absolute;left:14px;top:-1px;width:36px;height:2px;border-radius:2px;background:var(--linha-roxa)}
+#bau{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 6px 18px var(--glow)}
+.warnrow,.guard,.lv-fail{border-radius:10px}
+
+/* Botao Simulador (aria-pressed): aberto = mesmo destaque do botao principal */
+.pill[aria-pressed=true],.pill[aria-pressed=true]:hover:not(:disabled){background:linear-gradient(180deg,var(--btn-top),var(--btn-bot));border-color:var(--btn-line);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 4px 14px var(--glow)}
+.pill[aria-pressed=true]:hover:not(:disabled){filter:brightness(1.1)}

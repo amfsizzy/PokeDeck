@@ -3,6 +3,8 @@
 // (`__deckBonus.summary()`).
 (() => {
   if (window.top !== window || window.__deckBonus) return;
+  // Só no jogo (pokeidle.io e subdomínios; o C# troca a marca TESTE por deck.test só no autoteste): em qualquer outro site o script não faz nada.
+  if (!(/^(.+\.)?pokeidle\.io$/.test(location.hostname)/*TESTE*/)) return;
 
   const KEYS = ['twitch', 'kick'];
   let socket = null;

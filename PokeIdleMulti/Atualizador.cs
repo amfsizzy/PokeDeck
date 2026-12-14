@@ -35,6 +35,7 @@ internal static class Atualizador
 
     public static void Init(string[] args)
     {
+        LimparTrocasAntigas();
 #if TESTE
         foreach (string arg in args)
         {
@@ -50,7 +51,10 @@ internal static class Atualizador
 #endif
     }
 
-    /// <summary>A versão deste programa, "0.3.2" (vem do .csproj).</summary>
+    /// <summary>Apaga versoes\_troca-*.cmd com mais de 1 dia (sobras de trocas que não chegaram a se apagar sozinhas).</summary>
+    internal static void LimparTrocasAntigas() => TrocaVersao.LimparTrocasAntigas(PastaVersoes, DateTime.UtcNow);
+
+    /// <summary>A versão deste programa, por exemplo "0.3.3" (vem do .csproj).</summary>
     public static string Atual
     {
         get
@@ -60,7 +64,7 @@ internal static class Atualizador
         }
     }
 
-    /// <summary>"0.3.2 beta": o projeto todo é beta.</summary>
+    /// <summary>"0.3.3 beta", por exemplo: o projeto todo é beta.</summary>
     public static string Rotulo => Atual + " beta";
 
     private static readonly HttpClient Http = CriarHttp();
@@ -199,10 +203,7 @@ internal static class Atualizador
                 await using var disk = File.Create(file);
                 await net.CopyToAsync(disk);
             }
-            string real;
-            await using (var read = File.OpenRead(file))
-                real = Convert.ToHexString(await SHA256.HashDataAsync(read)).ToLowerInvariant();
-            if (real != esperado)
+            if (!await TrocaVersao.ConfereAsync(file, esperado))
             {
                 File.Delete(file);
                 return (null, "Atualização recusada: o arquivo baixado não bate com o SHA-256 publicado no release. Nada foi trocado.");
@@ -221,34 +222,10 @@ internal static class Atualizador
     public static string PastaVersoes => Path.Combine(AppPaths.DataRoot, "versoes");
 
     /// <summary>Guarda o exe atual e o deck.json em versoes\&lt;versão&gt; e mantém só as 2 últimas.</summary>
-    public static void GuardarAtual(string configPath)
-    {
-        string dir = Path.Combine(PastaVersoes, Atual);
-        Directory.CreateDirectory(dir);
-        File.Copy(ExePath, Path.Combine(dir, "PokeDeck.exe"), true);
-        if (File.Exists(configPath))
-            File.Copy(configPath, Path.Combine(dir, "deck.json"), true);
-        File.WriteAllText(Path.Combine(dir, "guardada.txt"), DateTime.Now.ToString("o"));
-        var old = Directory.GetDirectories(PastaVersoes).Where(d => !Path.GetFileName(d).StartsWith('_'))
-            .OrderByDescending(d => File.GetLastWriteTimeUtc(Path.Combine(d, "guardada.txt"))).Skip(GuardarVersoes);
-        foreach (string d in old)
-            try { Directory.Delete(d, true); } catch (IOException) { }
-    }
+    public static void GuardarAtual(string configPath) => TrocaVersao.Guardar(PastaVersoes, Atual, ExePath, configPath, GuardarVersoes);
 
     /// <summary>A versão guardada mais recente que não é a atual (com exe), ou null.</summary>
-    public static (string Versao, string Exe, string? Config)? Anterior()
-    {
-        if (!Directory.Exists(PastaVersoes))
-            return null;
-        foreach (string d in Directory.GetDirectories(PastaVersoes).Where(d => !Path.GetFileName(d).StartsWith('_'))
-                     .OrderByDescending(d => File.GetLastWriteTimeUtc(Path.Combine(d, "guardada.txt"))))
-        {
-            string ver = Path.GetFileName(d), exe = Path.Combine(d, "PokeDeck.exe"), cfg = Path.Combine(d, "deck.json");
-            if (ver != Atual && File.Exists(exe))
-                return (ver, exe, File.Exists(cfg) ? cfg : null);
-        }
-        return null;
-    }
+    public static (string Versao, string Exe, string? Config)? Anterior() => TrocaVersao.Anterior(PastaVersoes, Atual);
 
     public static string ExePath => Environment.ProcessPath ?? Application.ExecutablePath;
 
@@ -264,36 +241,19 @@ internal static class Atualizador
         try
         {
             string alvo = ExePath;
-            string script = Path.Combine(Path.GetTempPath(), "pokedeck-troca-" + Environment.ProcessId + ".cmd");
+            // Exe cortado ou corrompido (também o da "volta de versão"): recusa antes de fechar o deck, nada é trocado.
+            if (!TrocaVersao.ExePareceValido(novoExe))
+            {
+                Diag.Write("troca de versão recusada: o arquivo não é um executável válido (cortado ou corrompido)", NivelLog.Aviso);
+                return false;
+            }
+            // Na pasta de dados do usuário (e não na %TEMP%, onde qualquer programa escreve), com nome aleatório: outro programa não
+            // consegue trocar o .cmd por um dele entre a gravação e a execução.
+            Directory.CreateDirectory(PastaVersoes);
+            string script = Path.Combine(PastaVersoes, "_troca-" + Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(8)) + ".cmd");
             string args = string.Join(' ', Environment.GetCommandLineArgs().Skip(1).Select(a => "\"" + a.Replace("\"", "") + "\""));
-            string Q(string s) => s.Replace("%", "%%");
-            var sb = new StringBuilder();
-            sb.AppendLine("@echo off");
-            sb.AppendLine("chcp 65001 >nul");
-            sb.AppendLine($"set \"PID={Environment.ProcessId}\"");
-            sb.AppendLine(":espera");
-            sb.AppendLine("\"%SystemRoot%\\System32\\tasklist.exe\" /fi \"PID eq %PID%\" /fo csv /nh 2>nul | \"%SystemRoot%\\System32\\find.exe\" \"\"\"%PID%\"\"\" >nul");
-            sb.AppendLine("if not errorlevel 1 (ping -n 2 127.0.0.1 >nul & goto espera)");
-            sb.AppendLine("set N=0");
-            sb.AppendLine(":copia");
-            sb.AppendLine($"copy /y \"{Q(novoExe)}\" \"{Q(alvo)}.novo\" >nul 2>&1 && move /y \"{Q(alvo)}.novo\" \"{Q(alvo)}\" >nul 2>&1 && goto ok");
-            sb.AppendLine("set /a N+=1");
-            sb.AppendLine("if %N% lss 30 (ping -n 2 127.0.0.1 >nul & goto copia)");
-            sb.AppendLine("goto abrir");
-            sb.AppendLine(":ok");
-            if (configDe is not null)
-                sb.AppendLine($"copy /y \"{Q(configDe)}\" \"{Q(configPara)}\" >nul 2>&1");
-            if (novoExe.StartsWith(Path.Combine(PastaVersoes, "_baixando"), StringComparison.OrdinalIgnoreCase))
-                sb.AppendLine($"del /q \"{Q(novoExe)}\" >nul 2>&1");
-            sb.AppendLine(":abrir");
-            string log = Q(Path.Combine(PastaVersoes, "troca.log"));
-            sb.AppendLine($"echo %date% %time% abrindo {Q(alvo)} (copia: %N% tentativas falhas) >> \"{log}\"");
-            sb.AppendLine($"start \"\" \"{Q(alvo)}\" {Q(args)}");
-            sb.AppendLine($"echo %date% %time% start terminou com %errorlevel% >> \"{log}\"");
-            sb.AppendLine("ping -n 5 127.0.0.1 >nul");
-            sb.AppendLine($"\"%SystemRoot%\\System32\\tasklist.exe\" /fi \"imagename eq PokeDeck.exe\" /fo csv /nh >> \"{log}\" 2>&1");
-            sb.AppendLine("(goto) 2>nul & del \"%~f0\"");
-            File.WriteAllText(script, sb.ToString(), new UTF8Encoding(false));
+            string texto = TrocaVersao.MontarScript(Environment.ProcessId, novoExe, configDe, configPara, alvo, args, PastaVersoes);
+            File.WriteAllText(script, texto, new UTF8Encoding(false));
             return StartBreakaway("cmd.exe /d /c \"\"" + script + "\"\"");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

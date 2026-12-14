@@ -63,8 +63,21 @@ internal sealed partial class DeckForm
             core.Settings.IsZoomControlEnabled = false;
             core.Settings.IsPasswordAutosaveEnabled = false;
             core.Settings.IsGeneralAutofillEnabled = false;
+            // As DevTools só existem com a porta de teste ACEITA: AppPaths.CdpPort só fica maior que zero com --data-dir fora da pasta de dados real.
             core.Settings.AreDevToolsEnabled = AppPaths.CdpPort > 0;
-            core.WebMessageReceived += (_, e) => OnHudMessage(e.WebMessageAsJson);
+            // A HUD é a página embutida (NavigateToString, endereço data:). Só ela fala com o deck, e ela nunca sai para outro endereço
+            // nem abre janela: link, redirecionamento ou script que tente isso é cancelado.
+            core.WebMessageReceived += (_, e) =>
+            {
+                if (HudEhEmbutida(e.Source))
+                    OnHudMessage(e.WebMessageAsJson);
+            };
+            core.NavigationStarting += (_, e) =>
+            {
+                if (!HudEhEmbutida(e.Uri))
+                    e.Cancel = true;
+            };
+            core.NewWindowRequested += (_, e) => e.Handled = true;
             core.NavigationCompleted += (_, _) => { };
             // Sem recorte ainda (a página não disse onde está): só a barra e o rodapé, que ela sempre tem.
             SetHudRects(new List<(Rectangle, string)>
@@ -94,6 +107,9 @@ internal sealed partial class DeckForm
         }
     }
 
+
+    private static bool HudEhEmbutida(string? uri) =>
+        uri is not null && (uri.StartsWith("data:", StringComparison.OrdinalIgnoreCase) || uri.Equals("about:blank", StringComparison.OrdinalIgnoreCase));
 
     private static string HudHtml()
     {
@@ -201,7 +217,8 @@ internal sealed partial class DeckForm
     /// <summary>Manda o estado para a página; só se mudou desde a última vez (ou com <paramref name="force"/>).</summary>
     private void PushHud(bool force = false)
     {
-        if (_hud?.CoreWebView2 is null || !_hudReady || _inTray)
+        // Na bandeja ou minimizado ninguém vê a barra: não monta o estado (ao voltar, a próxima batida compara e manda o que mudou).
+        if (_hud?.CoreWebView2 is null || !_hudReady || _inTray || (!force && WindowState == FormWindowState.Minimized))
             return;
         string json;
         try
@@ -282,9 +299,10 @@ internal sealed partial class DeckForm
             focused = _config.Focused,
             fullscreen = _fullscreen,
             echo = _echo,
+            simulador = _simulador is { Aberto: true },
             assist = _config.Assistente,
-            leitura = _config.Assistente && _config.Leitura,
             usage = _config.UsageCount,
+            medicao = _config.MedicaoEnvio,
             chest = _config.ClaimTwitchBonus,
             memoria = new { leve = _config.LeveFora, renovar = _config.RenovarParadas, mb = _config.RenovarMb, horas = _config.RenovarHoras },
             sniper = new { has = _hasSniper.Any(h => h), on = _sniperOn, cfg = _sniperCfg, busy = _rotomInstalling },
@@ -342,7 +360,7 @@ internal sealed partial class DeckForm
                     if (parts.Length > 1 && double.TryParse(parts[1], out double c))
                         cost = c;
                 }
-                string st = redeemer.Stopped is not null ? "err" : map.TryGetValue(channel, out bool? isLive) && isLive == false ? "off" : "live";
+                string st = redeemer.Stopped is not null ? "stop" : map.TryGetValue(channel, out bool? isLive) && isLive == false ? "off" : "live";
                 string text = redeemer.Text(channel);
                 slots.Add(new HudSlot(code, channel, st, pts, cost, text + (playing == false ? " · parada" : "") + (reloads > 0 ? $" · ⟳{reloads}" : ""),
                     null, _config.Channels(site).ToDictionary(c => c, c => map.TryGetValue(c, out bool? v) ? v : null),
@@ -373,12 +391,37 @@ internal sealed partial class DeckForm
             ["k"] = _config.KickChannels.ToList(),
         }, HudGuard(i), RewardKey(_config.RedeemTwitch[i]) is { Length: > 0 } t ? t : null,
             RewardKey(_config.RedeemKick[i]) is { Length: > 0 } kk ? kk : null, _config.BonusGuard[i], notes,
-            _redeemLog.LinesOf(i).Where(l => !l.Contains(": leitura do bônus de ")).TakeLast(12).Reverse().ToList(), HudChans(i),
+            HudLog(i), HudChans(i),
             new[] { LiveSite.Twitch, LiveSite.Kick }.Sum(site => LivesShut(i, site).Count),
             new Dictionary<string, bool> { ["t"] = !OffRefused(i, LiveSite.Twitch), ["k"] = !OffRefused(i, LiveSite.Kick) },
             RedeemUndoKey(i, LiveSite.Twitch), RedeemUndoKey(i, LiveSite.Kick),
             new Dictionary<string, Dictionary<string, List<HudDur>>> { ["t"] = HudDurs(i, LiveSite.Twitch), ["k"] = HudDurs(i, LiveSite.Kick) },
             HudManualReads(i), _config.AutoHoursTwitch[i], _config.AutoHoursKick[i]);
+    }
+
+    // O registro de resgates só muda quando uma linha entra ou sai (RedeemLog.Version): as 12 últimas linhas da conta e o
+    // último resgate por site são refeitos só então, não a cada segundo da barra.
+    private readonly (int Ver, List<string> Log)?[] _hudLogCache = new (int, List<string>)?[Accounts];
+    private readonly (int Ver, (DateTime At, int Cost, int Left)? Last)?[,] _hudLastCache = new (int, (DateTime, int, int)?)?[Accounts, 2];
+
+    private List<string> HudLog(int i)
+    {
+        int ver = _redeemLog.Version;
+        if (_hudLogCache[i] is { } hit && hit.Ver == ver)
+            return hit.Log;
+        var log = _redeemLog.LinesOf(i).Where(l => !l.Contains(": leitura do bônus de ")).TakeLast(12).Reverse().ToList();
+        _hudLogCache[i] = (ver, log);
+        return log;
+    }
+
+    private (DateTime At, int Cost, int Left)? HudLastRedeem(int i, LiveSite site)
+    {
+        int ver = _redeemLog.Version, k = site == LiveSite.Kick ? 1 : 0;
+        if (_hudLastCache[i, k] is { } hit && hit.Ver == ver)
+            return hit.Last;
+        var last = BonusGuard.LastRedeem(_redeemLog.LinesOf(i), site);
+        _hudLastCache[i, k] = (ver, last);
+        return last;
     }
 
     /// <summary>As durações do bônus que cada canal listou na última leitura desta conta (para o seletor 1 h / 3 h / 5 h / 10 h).</summary>
@@ -488,7 +531,7 @@ internal sealed partial class DeckForm
         // Último resgate (hora, custo, sobra) e próxima checagem da guarda, por site (linhas do registro da conta).
         string Detail(LiveSite site)
         {
-            var last = BonusGuard.LastRedeem(_redeemLog.LinesOf(i), site);
+            var last = HudLastRedeem(i, site);
             var slot = _guard.SlotOf(i, site);
             var next = _bonusReadAt[i] == default ? (DateTime?)null : _bonusReadAt[i].AddSeconds(30);
             if (next is DateTime n && slot.HoldUntil > n)
@@ -514,6 +557,7 @@ internal sealed partial class DeckForm
             {
                 case "ready":
                     _hudReady = true;
+                    _abertura.BarraPronta(DateTime.Now);
                     PushHud(true);
                     break;
                 case "rects":
@@ -557,6 +601,9 @@ internal sealed partial class DeckForm
                         }
                         break;
                     }
+                case "simulador":
+                    ToggleSimulador();
+                    break;
                 case "fullscreen":
                     ToggleFullscreen();
                     break;
@@ -639,6 +686,11 @@ internal sealed partial class DeckForm
                             ReopenLive(I(), site, null);
                     PushHud();
                     break;
+                case "liveResume":
+                    if (I() is < 0 or >= Accounts) break;
+                    (m.GetProperty("site").GetString() == "k" ? _redeemKick : _redeemTwitch)[I()].Restart();
+                    PushHud();
+                    break;
                 case "liveClose":
                     CloseLive(I(), m.GetProperty("site").GetString() == "k" ? LiveSite.Kick : LiveSite.Twitch, m.GetProperty("ch").GetString());
                     break;
@@ -713,8 +765,30 @@ internal sealed partial class DeckForm
                 case "assist":
                     _ = SetAssistenteAsync(m.GetProperty("on").GetBoolean());
                     break;
-                case "leitura":
-                    _ = SetLeituraAsync(m.GetProperty("on").GetBoolean());
+                case "usage":
+                    // Contador anônimo: desligar não envia mais nada; ligar de novo volta a contar (1 aviso por dia).
+                    _config.UsageCount = m.GetProperty("on").GetBoolean();
+                    SaveConfig();
+                    break;
+                case "medicao":
+                    // Medições para calibrar o simulador: opt-in separado do contador. Ligar gera o id de medição; desligar apaga tudo o que ficou local.
+                    if (m.GetProperty("on").GetBoolean())
+                    {
+                        _config.MedicaoEnvio = true;
+                        MedicaoEnvio.GarantirId(_config);
+                    }
+                    else
+                        MedicaoEnvio.Desligar(_config, Assistente.Folder);
+                    SaveConfig();
+                    PushHud(true);
+                    if (_config.MedicaoEnvio)
+                        _ = EnviarMedicoesAsync();
+                    break;
+                case "more:medprev":
+                    BeginInvoke(() => MedicaoPrevia.Show(this, MedicaoEnvio.Previa(_config, Assistente.Folder)));
+                    break;
+                case "more:relato":
+                    BeginInvoke(async () => await ShowRelatoAsync());
                     break;
                 case "verCheck":
                     _ = ProcurarVersaoAsync(true);
@@ -738,22 +812,12 @@ internal sealed partial class DeckForm
                 case "more:channels":
                     BeginInvoke(async () => await EditChannelsAsync());
                     break;
-                case "more:bulk":
-                    BeginInvoke(ShowBulkRedeem);
-                    break;
                 case "more:import":
                     BeginInvoke(() =>
                     {
                         if (ImportAccount())
                             SaveConfig();
                     });
-                    break;
-                case "usage":
-                    _config.UsageCount = m.GetProperty("on").GetBoolean();
-                    SaveConfig();
-                    break;
-                case "more:relato":
-                    BeginInvoke(async () => await ShowRelatoAsync());
                     break;
                 case "more:diag":
                     BeginInvoke(async () => await CreateDiagnosticAsync());
@@ -766,11 +830,9 @@ internal sealed partial class DeckForm
                 case "more:noite":
                     BeginInvoke(ShowNoite);
                     break;
-                case "more:tray":
-                    BeginInvoke(GoTray);
-                    break;
-                case "trayMode":
-                    _config.TrayClose = m.GetProperty("v").GetString() is "tray" or "exit" ? m.GetProperty("v").GetString()! : "";
+                case "more:askclose":
+                    // Voltar a perguntar ao fechar: o X volta a abrir a pergunta (TrayClose vazio = perguntar sempre).
+                    _config.TrayClose = "";
                     SaveConfig();
                     _noiteState = null;
                     PushHud(true);

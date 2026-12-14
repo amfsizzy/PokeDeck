@@ -40,10 +40,10 @@ internal static class DeckBox
     /// Como <see cref="Choose"/>, com uma caixinha (desmarcada) embaixo do texto, ex.: "Não perguntar de novo". <paramref name="remember"/>
     /// diz se ela ficou marcada quando a pessoa escolheu um dos dois verbos.
     /// </summary>
-    public static int ChooseRemember(IWin32Window? owner, string text, string title, string verb, string alt, string rememberText, out bool remember)
+    public static int ChooseRemember(IWin32Window? owner, string text, string title, string verb, string alt, string rememberText, out bool remember, string cancelText = "Cancelar")
     {
         var box = new bool[1];
-        int pick = Run(owner, text, title, DeckBoxIcon.Question, verb, "Cancelar", false, alt, rememberText, box) switch
+        int pick = Run(owner, text, title, DeckBoxIcon.Question, verb, cancelText, false, alt, rememberText, box) switch
         {
             DialogResult.OK => 1,
             DialogResult.Yes => 2,
@@ -115,7 +115,9 @@ internal static class DeckBox
         var footer = new UiFooter(null, buttons.ToArray());
 
         int bodyHeight = Math.Min(MaxBody, Math.Max(IconSize, textHeight) + 2 * Pad);
-        form.ClientSize = new Size(x + TextWidth + Pad + 4 + (textHeight + 2 * Pad > MaxBody ? SystemInformation.VerticalScrollBarWidth : 0),
+        // A caixa nunca fica mais estreita que a fileira de botões (verbos compridos, como "Continuar farmando na bandeja").
+        int footerWidth = buttons.Sum(b => b.Width + b.Margin.Horizontal) + footer.Padding.Horizontal + 6;
+        form.ClientSize = new Size(Math.Max(footerWidth, x + TextWidth + Pad + 4 + (textHeight + 2 * Pad > MaxBody ? SystemInformation.VerticalScrollBarWidth : 0)),
             bodyHeight + footer.Height);
         form.Controls.Add(body);
         form.Controls.Add(footer);

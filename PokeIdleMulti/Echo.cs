@@ -20,7 +20,9 @@ internal static class Echo
     /// Roda em toda página das contas: cada clique de verdade vira uma mensagem para o deck. Os cliques
     /// que o próprio deck repete não são "de verdade" (isTrusted falso), então não voltam em eco.
     /// </summary>
-    public const string CaptureScript = "if (window.top === window) {" + TextOf + """
+    public static string CaptureScript => Seguranca.AplicaTeste(CaptureModelo);
+
+    private const string CaptureModelo = "if (window.top === window && (location.hostname === 'pokeidle.io' || location.hostname.endsWith('.pokeidle.io')" + Seguranca.MarcaTeste + ")) {" + TextOf + """
           const clickable = 'button, a, input, select, textarea, label, summary, [role=button], [role=tab], [role=menuitem], [role=option], [onclick], [tabindex]';
           const pathOf = el => {
             const parts = [];

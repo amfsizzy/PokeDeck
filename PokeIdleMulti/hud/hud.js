@@ -8,6 +8,7 @@ const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&am
 
 const ICON = {
   ext: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',
+  chevD: '<svg class="chev" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>',
   chev: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>',
   power: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>',
   chest: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13M7 8a2.5 2.5 0 0 1 0-5c2 0 5 5 5 5s3-5 5-5a2.5 2.5 0 0 1 0 5"/></svg>',
@@ -177,6 +178,7 @@ function renderHud() {
   $('#btn-eco').classList.toggle('on', S.accounts.some(a => !a.off && a.ultra));
   $('#lives-badge').textContent = S.lives.filter((l, i) => l.on && !S.accounts[i].off).length;
   $('#btn-lives').classList.toggle('on', S.lives.some((l, i) => l.on && !S.accounts[i].off));
+  $('#btn-sim').setAttribute('aria-pressed', String(!!S.simulador));
   $('#zoom-val').textContent = Math.round(c.zoom * 100) + '%';
   renderFooter(); fixTitles();
   const root = document.documentElement; root.classList.toggle('full', !!S.fullscreen);
@@ -343,8 +345,10 @@ function renderLives() {
       }
       const open = ui.pick && ui.pick.k === k && ui.pick.a === a && ui.pick.ch === s.ch;
       const stTxt = s.st === 'live' ? 'no ar' : s.st === 'err' ? 'erro' : 'fora';
+      // Resgate parado (os pontos pareceram voltar): não é a live com erro; o clique retoma o resgate desta conta.
+      const stHtml = s.st === 'stop' ? `<button type="button" class="lv-resume" data-act="liveResume" data-k="${k}" title="Volta a resgatar os pontos desta conta">resgate parado, clique para retomar</button>` : `<span class="lv-st${s.st === 'live' ? ' on' : ''}"><i></i>${stTxt}</span>`;
       const meta = [s.why ? (s.why === 'escolhida' ? 'escolhida por você' : 'maior saldo da lista') : '', s.rate || '', s.cost && s.pts != null ? (s.pts >= s.cost ? 'dá p/ bônus' : 'faltam ' + fmt(s.cost - s.pts)) : ''].filter(Boolean).join(' · ');
-      return `<div class="lv-card${open ? ' open' : ''}" data-slot="${k}" data-ch="${esc(s.ch)}" data-site="${s.site}"><div class="lv-row" data-act="cardToggle" data-k="${k}" role="button" tabindex="0" aria-expanded="${!!open}" aria-label="Resgatar em ${esc(s.ch)}">${plat}<div class="lv-name">${livePicker(s, k, L)}</div><span class="lv-st${s.st === 'live' ? ' on' : ''}"><i></i>${stTxt}</span><span class="lv-pts" data-testid="lv-pts">${s.pts == null ? '–' : fmt(s.pts)}</span><button type="button" class="mini lv-x" data-act="liveClose" data-k="${k}" aria-label="Fechar a live de ${esc(s.ch)}" title="Fechar esta live (a vaga não abre outra sozinha)">${ICON.close}</button><span class="lv-chev" aria-hidden="true">▼</span></div>${open ? cardBody(s, a, ui.pick) + (meta ? `<div class="lv-meta2">${esc(meta)}</div>` : '') : ''}</div>`;
+      return `<div class="lv-card${open ? ' open' : ''}" data-slot="${k}" data-ch="${esc(s.ch)}" data-site="${s.site}"><div class="lv-row" data-act="cardToggle" data-k="${k}" role="button" tabindex="0" aria-expanded="${!!open}" aria-label="Resgatar em ${esc(s.ch)}">${plat}<div class="lv-name">${livePicker(s, k, L)}</div>${stHtml}<span class="lv-pts" data-testid="lv-pts">${s.pts == null ? '–' : fmt(s.pts)}</span><button type="button" class="mini lv-x" data-act="liveClose" data-k="${k}" aria-label="Fechar a live de ${esc(s.ch)}" title="Fechar esta live (a vaga não abre outra sozinha)">${ICON.close}</button><span class="lv-chev" aria-hidden="true">▼</span></div>${open ? cardBody(s, a, ui.pick) + (meta ? `<div class="lv-meta2">${esc(meta)}</div>` : '') : ''}</div>`;
     };
     let canais = `<div class="lv-cards" data-testid="lv-cards">${L.slots.map((s, k) => card(s, k)).join('') || '<div class="meta">Nenhuma vaga de live</div>'}</div>`;
     if (L.shut > 0) canais += `<div class="row" id="lives-shut"><div class="grow"><div class="lbl">${L.shut} ${L.shut === 1 ? 'canal de fora' : 'canais de fora'}</div><div class="sub">não abrem nesta conta até trazer de volta</div></div><button type="button" data-act="liveBack" data-i="${a}" aria-label="Trazer de volta os canais de fora">trazer de volta</button></div>`;
@@ -462,38 +466,69 @@ function renderEco() {
    </div><div><div class="m-title">Cada conta</div>${summary}</div></div>`;
 }
 
-/* ================= menu MAIS (o que não cabe na barra) ================= */
-/* A área Versão: compacta, acima do Sobre (versão atual, procurar/atualizar, voltar). */
-function renderVersao() {
-  const v = S.versao || {};
-  return `<div class="m-sep"></div><div class="m-title">Versão</div>
-   <div class="row" data-testid="versao-linha"><div class="grow"><div class="lbl" data-testid="versao-atual">${esc(v.atual || '')}</div>${v.msg ? `<div class="sub" data-testid="versao-msg">${esc(v.msg)}</div>` : ''}</div>
-     <button type="button" class="u-btn" data-act="verCheck" data-testid="versao-procurar"${v.busy ? ' disabled' : ''}>Procurar atualização</button></div>
-   ${v.nova ? `<div class="row"><div class="grow"><div class="sub" style="color:var(--acc,#a78bfa)">Versão nova: ${esc(v.nova)}</div></div><button type="button" class="u-btn" data-act="verUpdate" data-testid="versao-atualizar" style="border-color:var(--acc,#a78bfa)"${v.busy ? ' disabled' : ''}>Atualizar para ${esc(v.nova)}</button></div>` : ''}
-   <div class="row"><div class="grow"><div class="sub">${v.anterior ? 'guardada: ' + esc(v.anterior) : 'sem versão guardada'}</div></div><button type="button" class="u-btn" data-act="verBack" data-testid="versao-voltar"${v.anterior && !v.busy ? '' : ' disabled'} title="Para quando a versão nova ficar instável">Voltar para a versão anterior</button></div>`;
+/* ================= menu CONFIGURAÇÕES (os três pontinhos): lista única, em grupos ================= */
+const MI = (d, vb) => `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const MIC = {
+  ext: MI('<path d="M10 4a2 2 0 1 1 4 0v1h3a1 1 0 0 1 1 1v3h-1a2 2 0 1 0 0 4h1v3a1 1 0 0 1-1 1h-3v-1a2 2 0 1 0-4 0v1H7a1 1 0 0 1-1-1v-3H5a2 2 0 1 1 0-4h1V6a1 1 0 0 1 1-1h3z"/>'),
+  upd: MI('<path d="M20 11a8 8 0 0 0-14.5-3.5M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 3.5M20 20v-4h-4"/>'),
+  eco: MI('<circle cx="12" cy="12" r="1.6"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9 9 0 0 0 0 13M18.5 5.5a9 9 0 0 1 0 13"/>'),
+  full: MI('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+  can: MI('<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>'),
+  noite: MI('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'),
+  ass: MI('<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15v4M17 17h4"/>'),
+  imp: MI('<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>'),
+  dia: MI('<path d="M3 12h4l2-6 4 12 2-6h6"/>'),
+  volt: MI('<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'),
+  sob: MI('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>'),
+};
+/* Um item do menu: botão de linha inteira. extra: sw (é interruptor), on, dis, cls, tid (data-testid). */
+function miItem(act, ic, lb, sb, extra) {
+  const x = extra || {};
+  const sw = x.sw ? ` role="switch" aria-checked="${!!x.on}"` : '';
+  return `<button type="button" class="mi${x.cls ? ' ' + x.cls : ''}" data-act="${act}" data-k2="${act}"${x.tid ? ` data-testid="${x.tid}"` : ''}${sw}${x.dis ? ' disabled' : ''}${x.exp != null ? ` aria-expanded="${x.exp}"` : ''}>${ic ? `<span class="ic" aria-hidden="true">${ic}</span>` : ''}<span class="tx"><span class="lb">${lb}</span>${sb ? `<span class="sb"${x.sbtid ? ` data-testid="${x.sbtid}"` : ''}>${sb}</span>` : ''}</span>${x.sw ? '<span class="sw" aria-hidden="true"></span>' : ''}</button>`;
 }
 function renderMore() {
-  const row = (act, t, sub) => `<button type="button" class="row mrow" data-act="${act}"><div class="grow"><div class="lbl">${t}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div></button>`;
-  $('#menu-more').innerHTML = `<div class="m-title">PokeDeck</div>
-   ${row('more:extensions', 'Extensões', 'instalar e gerenciar em cada conta')}
-   <div class="row"><div class="grow"><div class="lbl">Eco</div><div class="sub">um clique numa conta se repete nas outras</div></div>${sw('echo', S.echo, 'Eco')}</div>
-   <div class="row"><div class="grow"><div class="lbl">Modo assistente (Avançado) <button type="button" class="u-btn leitura-pil${S.assist && S.leitura ? ' on' : ''}" data-act="leitura" data-testid="leitura-pilula" aria-pressed="${S.assist && S.leitura ? 'true' : 'false'}"${S.assist ? '' : ' disabled'} title="Leitura: deixa a IA abrir telas do jogo só para LER (mercado, bag, ficha, comparar). Nunca compra, vende nem confirma. Desligada por padrão; precisa do Modo assistente ligado.">Leitura</button></div><div class="sub">opcional, desligado por padrão, para usuários avançados. A IA NÃO compra, vende nem move pokémon: o app só grava arquivos de leitura e faz consultas de leitura. Com a pílula Leitura ligada, ela também pode abrir telas do jogo só para olhar (sem agir). Por sua conta e risco; veja o README (Modo assistente).</div></div>${sw('assist', S.assist, 'Modo assistente')}</div>
-   <div class="row"><div class="grow"><div class="lbl">Enviar contagem anônima de uso</div><div class="sub">1 aviso por dia, só para saber quantas pessoas usam. Sem contas, sem dados</div></div>${sw('usage', S.usage !== false, 'Enviar contagem anônima de uso')}</div>
-   ${row('more:fullscreen', S.fullscreen ? 'Sair da tela cheia' : 'Tela cheia', 'F11')}
-   <div class="m-sep"></div>
-   ${row('more:channels', 'Canais das lives', 'listas de canais, quantas vagas, resgates')}
-   ${row('more:bulk', 'Resgate em lote', 'gasta os pontos de uma vez: cuidado')}
-   <div class="m-sep"></div>
-   ${row('more:noite', 'Resumo da noite', 'pontos, bônus, baús, pausas, RAM e o tempo farmando sem ninguém mexer')}
-   ${row('more:tray', 'Mandar para a bandeja', 'continua farmando, gastando menos')}
-   <button type="button" class="row mrow" data-act="trayMode"><div class="grow"><div class="lbl">Ao fechar o deck (X)</div><div class="sub">${S.noite && S.noite.tray === 'tray' ? 'vai para a bandeja' : S.noite && S.noite.tray === 'exit' ? 'sai do deck' : 'pergunta sempre'} · clique para trocar</div></div></button>
-   <div class="m-sep"></div>
-   ${row('more:import', 'Importar do PokeMulti', 'copia uma conta para um espaço livre')}
-   ${row('more:relato', 'Reportar bug / sugestão', 'abre uma janela; nada sai sem você apertar Enviar')}
-   ${row('more:diag', 'Diagnóstico', 'gera o arquivo para mandar quando o jogo não carrega')}
-   ${renderVersao()}
-   ${row('more:about', 'Sobre o PokeDeck', 'créditos e licença')}`;
+  const v = S.versao || {}, tray = (S.noite && S.noite.tray) || '', ass = !!S.assist;
+  let h = '<div class="gt">Mais usados</div>';
+  h += miItem('more:extensions', MIC.ext, 'Extensões', 'Instale e gerencie em cada conta.');
+  h += miItem('verCheck', MIC.upd, 'Procurar atualização', v.busy ? 'Procurando…' : (v.msg ? esc(v.msg) : 'Você está na versão ' + esc(v.atual || '') + '.'), { dis: !!v.busy, tid: 'versao-procurar', sbtid: 'versao-msg' });
+  if (v.nova) h += miItem('verUpdate', MIC.upd, 'Atualizar para ' + esc(v.nova), 'Baixa e instala agora.', { cls: 'dest', dis: !!v.busy, tid: 'versao-atualizar' });
+  h += '<div class="gt">No dia a dia</div>';
+  h += miItem('echo', MIC.eco, 'Eco', 'Um clique numa conta se repete nas outras.', { sw: 1, on: S.echo });
+  h += miItem('more:fullscreen', MIC.full, S.fullscreen ? 'Sair da tela cheia' : 'Tela cheia', 'Atalho F11.');
+  h += miItem('more:channels', MIC.can, 'Canais das lives', 'Canais, vagas e resgates.');
+  h += miItem('more:noite', MIC.noite, 'Resumo da noite', 'O que rendeu enquanto você não mexia.');
+  if (tray === 'tray' || tray === 'exit') h += miItem('more:askclose', MIC.volt, 'Voltar a perguntar ao fechar', 'Hoje o X faz sempre: ' + (tray === 'tray' ? 'continuar na bandeja' : 'sair') + '.', { cls: 'disc', tid: 'voltar-perguntar' });
+  h += '<div class="gt">Assistente de IA</div>';
+  h += miItem('assist', MIC.ass, 'Modo assistente', 'Uma IA lê status, drops, menus e batalha; chat, amigos e bloqueios nunca. O simulador liga este modo.', { sw: 1, on: ass, tid: 'assistente-chave' });
+  const sa = !!ui.sec.saiba, ra = !!ui.sec.rara;
+  h += `<button type="button" class="saiba-btn" data-act="secToggle" data-sec="saiba" data-k2="sec-saiba" aria-expanded="${sa}"${sa ? ' aria-controls="mm-saiba"' : ''}>Saiba mais${ICON.chevD}</button>`;
+  if (sa) h += '<div class="saiba" id="mm-saiba"><p>Opcional, para quem é avançado.</p><p>A IA não compra, vende nem move pokémon. Ela só lê arquivos e faz consultas.</p><p>Ligado, ele também abre telas do jogo só para olhar e lê o que a página recebe, por assunto. Chat, amigos e bloqueios nunca, e nomes de jogadores nunca vão a disco.</p><p>Por sua conta e risco. Veja o README (Modo assistente).</p></div>';
+  h += `<button type="button" class="gt-btn" data-act="secToggle" data-sec="rara" data-k2="sec-rara" aria-expanded="${ra}"${ra ? ' aria-controls="mm-suporte"' : ''}>Suporte e versão${ICON.chevD}</button>`;
+  if (ra) {
+    h += '<div id="mm-suporte" role="group" aria-label="Suporte e versão">';
+    h += miItem('more:import', MIC.imp, 'Importar do PokeMulti', 'Copia uma conta para um espaço livre.');
+    h += miItem('more:diag', MIC.dia, 'Diagnóstico', 'Gera um arquivo para enviar se o jogo não carregar.');
+    h += miItem('more:relato', MIC.sob, 'Reportar bug / sugestão', 'Abre uma janela; nada sai sem você apertar Enviar.', { tid: 'reportar' });
+    h += miItem('usage', MIC.dia, 'Enviar contagem anônima de uso', 'Conta 1 vez por dia que o deck foi aberto, com um número aleatório e a versão; nunca nome, conta ou caçada.', { sw: 1, on: S.usage !== false, tid: 'contador-chave' });
+    h += miItem('medicao', MIC.dia, 'Ajudar a calibrar o simulador', (S.medicao ? 'Ligado: 1 vez por dia manda números arredondados das suas caçadas (sem nome, conta nem pokémon) e baixa a média dos jogadores.' : 'Desligado. Se ligar, 1 vez por dia manda números arredondados das suas caçadas (sem nome, conta nem pokémon) e baixa a média dos jogadores.'), { sw: 1, on: !!S.medicao, tid: 'medicao-chave' });
+    h += miItem('more:medprev', MIC.lei, 'Ver o que seria enviado', 'Mostra o texto exato do próximo envio. Não envia nada.', { cls: 'sec', tid: 'medicao-previa' });
+    h += `<div class="vers" role="group" aria-label="Versão" data-testid="versao-linha">Versão <strong data-testid="versao-atual">${esc(v.atual || '')}</strong>${v.anterior ? ' · guardada: ' + esc(v.anterior) : ' · sem versão guardada'}</div>`;
+    h += miItem('verBack', MIC.volt, 'Voltar para a versão anterior', 'Use se a versão nova ficar instável.', { cls: 'sec', dis: !(v.anterior && !v.busy), tid: 'versao-voltar' });
+    h += miItem('more:about', MIC.sob, 'Sobre o PokeDeck', 'Créditos e licença.');
+    h += '</div>';
+  }
+  $('#menu-more').innerHTML = h;
 }
+/* Setas, Home e End andam entre os itens do menu Configurações (Enter e Espaço ativam o botão em foco). */
+$('#menu-more').addEventListener('keydown', e => {
+  const k = e.key; if (k !== 'ArrowDown' && k !== 'ArrowUp' && k !== 'Home' && k !== 'End') return;
+  const l = [...$('#menu-more').querySelectorAll('button:not(:disabled)')]; if (!l.length) return;
+  e.preventDefault();
+  const i = l.indexOf(document.activeElement);
+  const n = k === 'Home' ? 0 : k === 'End' ? l.length - 1 : k === 'ArrowDown' ? (i + 1) % l.length : (i < 0 ? l.length - 1 : (i - 1 + l.length) % l.length);
+  l[n].focus({ preventScroll: false });
+});
 
 /* ================= RESUMO DA NOITE ================= */
 function renderNoite() {
@@ -653,6 +688,7 @@ document.addEventListener('click', e => {
     case 'autoHours': { const L = S.lives[ui.liveAcct], h = +t.dataset.h || 1; if (t.dataset.site === 't') L.autoHT = h; else L.autoHK = h; post({ a: 'autoHours', i: ui.liveAcct, site: t.dataset.site, h }); rerender(); break; }
     case 'redeem': { const sl = S.lives[ui.liveAcct].slots[k]; post({ a: 'redeem', i: ui.liveAcct, site: sl.site, ch: sl.ch, kind: t.dataset.kind }); toast('Pedindo o resgate em ' + sl.ch + '… (o resultado aparece em seguida)'); break; }
     case 'liveBack': post({ a: 'liveBack', i: ui.liveAcct }); toast('Trazendo de volta os canais de fora…'); break;
+    case 'liveResume': { const sl = S.lives[ui.liveAcct].slots[k]; post({ a: 'liveResume', i: ui.liveAcct, site: sl.site }); toast('Retomando o resgate…'); break; }
     case 'liveClose': { const sl = S.lives[ui.liveAcct].slots[k]; post({ a: 'liveClose', i: ui.liveAcct, site: sl.site, ch: sl.ch }); toast('Fechando a live de ' + sl.ch + '.'); break; }
     case 'autoredeem': { const L = S.lives[ui.liveAcct], v = t.dataset.v || null; if (t.dataset.site === 't') L.autoT = v; else L.autoK = v; post({ a: 'autoRedeem', i: ui.liveAcct, site: t.dataset.site, v }); rerender(); break; }
     case 'guard': { const L = S.lives[i]; L.guardOn = !L.guardOn; post({ a: 'guard', i, on: L.guardOn }); rerender(); break; }
@@ -678,11 +714,12 @@ document.addEventListener('click', e => {
     case 'advToggle': ui.advOpen = !ui.advOpen; rerender(); break;
     case 'memLeve': case 'memRenovar': { S.memoria = S.memoria || {}; const k = act === 'memLeve' ? 'leve' : 'renovar'; S.memoria[k] = !S.memoria[k]; post({ a: 'mem', k, on: S.memoria[k] }); rerender(); break; }
     case 'echo': S.echo = !S.echo; post({ a: 'echo', on: S.echo }); rerender(); break;
-    case 'trayMode': { const next = { '': 'tray', tray: 'exit', exit: '' }[(S.noite && S.noite.tray) || '']; S.noite.tray = next; post({ a: 'trayMode', v: next }); rerender(); break; }
+    case 'more:askclose': { S.noite.tray = ''; post({ a: 'more:askclose' }); toast('Vou perguntar de novo ao fechar.'); rerender(); const eco = document.querySelector('#menu-more [data-k2="echo"]'); if (eco) eco.focus(); break; }
+    case 'secToggle': { const k = t.dataset.sec; ui.sec[k] = !ui.sec[k]; rerender(); break; }
     case 'noiteSeen': post({ a: 'noiteSeen' }); closeMenu(true); break;
     case 'noiteClose': closeMenu(true); break;
-    case 'assist': S.assist = !S.assist; if (!S.assist) S.leitura = false; post({ a: 'assist', on: S.assist }); rerender(); break;
-    case 'leitura': if (!S.assist) break; S.leitura = !S.leitura; post({ a: 'leitura', on: S.leitura }); rerender(); break;
+    case 'assist': S.assist = !S.assist; post({ a: 'assist', on: S.assist }); rerender(); break;
+    case 'medicao': S.medicao = !S.medicao; post({ a: 'medicao', on: S.medicao }); rerender(); break;
     case 'usage': S.usage = !(S.usage !== false); post({ a: 'usage', on: S.usage }); rerender(); break;
     default:
       if (act.startsWith('more:')) { post({ a: act }); closeMenu(true); }
@@ -718,6 +755,7 @@ function stepZoom(dir) {
 }
 $('#zoom-out').addEventListener('click', () => stepZoom(-1));
 $('#zoom-in').addEventListener('click', () => stepZoom(1));
+$('#btn-sim').addEventListener('click', () => post({ a: 'simulador' }));
 document.querySelectorAll('[data-layout]').forEach(b => b.addEventListener('click', () => { post({ a: 'layout', v: b.dataset.layout }); S.layout = b.dataset.layout; renderHud(); }));
 $('#tabs').addEventListener('contextmenu', e => { e.preventDefault(); const t = e.target.closest('[data-i]'); if (t) post({ a: 'tabMenu', i: +t.dataset.i }); });
 document.addEventListener('contextmenu', e => e.preventDefault());

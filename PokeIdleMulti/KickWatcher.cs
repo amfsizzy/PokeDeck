@@ -19,7 +19,8 @@ internal sealed class KickWatcher : IDisposable
 
     public static readonly Endpoints Kick = new("https://kick.com", "https://websockets.kick.com", "wss://websockets.kick.com/viewer/v1/connect");
 
-    // O token público do site para o websocket de espectador (NEXT_PUBLIC_WEBSOCKET_CLIENT_TOKEN do player).
+    // O token público do site para o websocket de espectador (NEXT_PUBLIC_WEBSOCKET_CLIENT_TOKEN do player). NÃO é segredo nem
+    // da conta de ninguém: é o mesmo valor que o site da Kick entrega a qualquer visitante no código da página (por isso está aqui).
     internal const string ClientToken = "e1393935a959b4020a4491574f6490129f678acdaa92760471263db43487f823";
 
     // O mesmo navegador do deck (o player de verdade é o Edge embutido).

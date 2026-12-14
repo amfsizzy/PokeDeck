@@ -16,6 +16,8 @@
 // docs/PLANO-AUTOHUNT.md.
 (() => {
   if (window.top !== window || window.__deckAutoHunt) return;
+  // Só no jogo (pokeidle.io e subdomínios; o C# troca a marca TESTE por deck.test só no autoteste): em qualquer outro site o script não faz nada.
+  if (!(/^(.+\.)?pokeidle\.io$/.test(location.hostname)/*TESTE*/)) return;
 
   const TEST = location.host === 'deck.test'; // o jogo-teste do autoteste não espera
   const EVAL_MS = TEST ? 5000 : 90_000; // de quanto em quanto tempo a lista da /hunt é lida de novo (sem mudança de filtro)

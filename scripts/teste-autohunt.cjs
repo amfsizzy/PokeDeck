@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert');
 
-const SRC = fs.readFileSync(path.join(__dirname, '..', 'PokeIdleMulti', 'autohunt.js'), 'utf8');
+const SRC = fs.readFileSync(path.join(__dirname, '..', 'PokeIdleMulti', 'autohunt.js'), 'utf8').replace('/*TESTE*/', " || location.hostname === 'deck.test'"); // o C# faz esta troca só no autoteste
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0;
 async function test(name, fn) {
@@ -36,7 +36,7 @@ function world({ prefs, lines, huntSlug, withHunt = true, hunt = {}, eu = {}, an
     ...hunt,
   };
   const ctx = {
-    location: { host, href: `https://${host}/` },
+    location: { host, hostname: host, href: `https://${host}/` },
     localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) },
     WebSocket: function WebSocket() {},
     URL, console, setInterval, clearInterval, setTimeout, clearTimeout, Date,

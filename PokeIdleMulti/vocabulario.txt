@@ -1,0 +1,2969 @@
+n	10.000 Carat Emerald
+n	Abomasnow
+n	Abra
+n	Absol
+n	Absolute Zero
+n	Absorb
+n	Accelerock
+n	Accelgor
+n	Acid
+n	Acid Armor
+n	Acid Rain
+n	Acid Spray
+n	Acrobatics
+n	Aegislash
+n	Aegislash Blade
+n	Aerial Ace
+n	Aeroblast
+n	Aerodactyl
+n	Aggron
+n	Agility
+n	Aipom
+n	Air Cutter
+n	Air Slash
+n	Air Tank
+n	Alakazam
+n	Alcremie
+n	Alloy Breaker
+n	Alloy Spark
+n	Alloy Surge
+n	Alluring Voice
+n	Alolan Diglett
+n	Alolan Dugtrio
+n	Alolan Exeggutor
+n	Alolan Geodude
+n	Alolan Golem
+n	Alolan Graveler
+n	Alolan Grimer
+n	Alolan Marowak
+n	Alolan Meowth
+n	Alolan Muk
+n	Alolan Ninetales
+n	Alolan Persian
+n	Alolan Raichu
+n	Alolan Raticate
+n	Alolan Rattata
+n	Alolan Sandshrew
+n	Alolan Sandslash
+n	Alolan Vulpix
+n	Alomomola
+n	Altaria
+n	Amaura
+n	Ambipom
+n	Amoonguss
+n	Ampharos
+n	Anchor Shot
+n	Ancient Absorb
+n	Ancient Dragonair
+n	Ancient Dragonite
+n	Ancient Fury
+n	Ancient Granbull
+n	Ancient Hypno
+n	Ancient Marowak
+n	Ancient Meganium
+n	Ancient Pinsir
+n	Ancient Power
+n	Ancient Pupitar
+n	Ancient Stone
+n	Ancient Xatu
+n	Annihilape
+n	Anorith
+n	AoE TM Disk
+n	AoE TM Disk Piece
+n	Apple Acid
+n	Appletun
+n	Applin
+n	Aqua Crash
+n	Aqua Cutter
+n	Aqua Jet
+n	Aqua Ring
+n	Aqua Step
+n	Aqua Stone
+n	Aqua Tail
+n	Araquanid
+n	Arbok
+n	Arboliva
+n	Arcanine
+n	Arceus
+n	Archaludon
+n	Archen
+n	Archeops
+n	Arctibax
+n	Arctovish
+n	Arctozolt
+n	Ariados
+n	Arm Thrust
+n	Armadillo Claw
+n	Armaldo
+n	Armarouge
+n	Armor Cannon
+n	Armor Fossil
+n	Aroma Stone
+n	Aromatisse
+n	Aron
+n	Arrokuda
+n	Articuno
+n	Assurance
+n	Astonish
+n	Astral Barrage
+n	Astral Burst
+n	Attack Order
+n	Attract
+n	Audino
+n	Aura Burst
+n	Aura Sphere
+n	Aura Wheel
+n	Aurora Beam
+n	Aurorus
+n	Avalanche
+n	Avalugg
+n	Axe Kick
+n	Axew
+n	Azelf
+n	Azumarill
+n	Azure Shard
+n	Azurill
+n	Baddy Bad
+n	Bag of Pollen
+n	Bagon
+n	Baltoy
+n	Band Aid
+n	Banette
+n	Banshee Misdreavus
+n	Banshee Mismagius
+n	Barb Barrage
+n	Barbaracle
+n	Barboach
+n	Barrage
+n	Barraskewda
+n	Basculegion
+n	Basculegion Female
+n	Basculin
+n	Bastiodon
+n	Bat Wing
+n	Baxcalibur
+n	Bayleef
+n	Beak Blast
+n	Bear Arm
+n	Bear Paw
+n	Beartic
+n	Beat Up
+n	Beautifly
+n	Beautiful Scales
+n	Bee Sting
+n	Bee Swarm
+n	Beedrill
+n	Beheeyem
+n	Behemoth Bash
+n	Belch
+n	Beldum
+n	Bellibolt
+n	Bellossom
+n	Bellsprout
+n	Belt of Champion
+n	Bergmite
+n	Bewear
+n	Bibarel
+n	Bicicleta Comum
+n	Bicicleta Incomum
+n	Bicicleta Lendaria
+n	Bicicleta Mitica
+n	Bicicleta Rara
+n	Bide
+n	Bidoof
+n	Big Bug Gosme
+n	Big Crystal
+n	Big Enchanted Gem
+n	Big Poison Bottle
+n	Big Screw
+n	Big Stone
+n	Binacle
+n	Bind
+n	Bird Beak
+n	Bisharp
+n	Bite
+n	Bitten Apple
+n	Bitter Blade
+n	Bitter Malice
+n	Blacephalon
+n	Black Hull
+n	Black Kyurem
+n	Blackfyre Stone
+n	Blast Burn
+n	Blastoise
+n	Blaze Kick
+n	Blaze Topknot
+n	Blaziken
+n	Blazing Charge
+n	Blazing Stone
+n	Blazing Torque
+n	Bleakwind Storm
+n	Blipbug
+n	Blissey
+n	Blitzle
+n	Blizzard
+n	Blood Moon
+n	Bloodmoon Ursaluna
+n	Bloody Wing
+n	Bloomburst
+n	Blue Ball
+n	Blue Fish Fin
+n	Blue Vines
+n	Body Press
+n	Body Slam
+n	Boldore
+n	Bolt Beak
+n	Bolt Strike
+n	Boltund
+n	Bombirdier
+n	Bone
+n	Bone Club
+n	Bone Rush
+n	Bone Shield
+n	Bone club
+n	Bonemerang
+n	Bonsly
+n	Boomburst
+n	Bottles of Poison
+n	Bouffalant
+n	Boulder Rush
+n	Bounce
+n	Bouncy Bubble
+n	Bounsweet
+n	Braixen
+n	Bramble Crush
+n	Brambleghast
+n	Bramblin
+n	Branch Poke
+n	Branch of Stone
+n	Brave Aerodactyl
+n	Brave Alakazam
+n	Brave Arcanine
+n	Brave Bird
+n	Brave Blastoise
+n	Brave Charizard
+n	Brave Clefable
+n	Brave Mantine
+n	Brave Nidoking
+n	Brave Nidoqueen
+n	Brave Noctowl
+n	Brave Steelix
+n	Brave Tyranitar
+n	Brave Venusaur
+n	Braviary
+n	Breaking Swipe
+n	Breloom
+n	Brick Break
+n	Brine
+n	Brine Cut
+n	Brionne
+n	Bronze Boss Token
+n	Bronzong
+n	Bronzor
+n	Brush
+n	Brutal Swing
+n	Brute Bonnet
+n	Brute Rhydon
+n	Bruxish
+n	Bubble
+n	Bubble Beam
+n	Bubbles
+n	Bucket of Honey
+n	Budew
+n	Bug Antenna
+n	Bug Bite
+n	Bug Buzz
+n	Bug Gosme
+n	Bug Impact
+n	Bug Venom
+n	Bug-Type TM Disk
+n	Buizel
+n	Bulb
+n	Bulbasaur
+n	Bulk Up
+n	Bull Tail
+n	Bulldoze
+n	Bullet Punch
+n	Bullet Seed
+n	Buneary
+n	Bunnelby
+n	Burmy
+n	Burn Up
+n	Burning Jealousy
+n	Butterfly Wing
+n	Butterfree
+n	Buzzwole
+n	Buzzy Buzz
+n	Cacnea
+n	Cacturne
+n	Cactus Head
+n	Caixa Cofundador
+n	Caixa Fundador
+n	Calm Mind
+n	Calyrex
+n	Calyrex Ice Rider
+n	Calyrex Shadow Rider
+n	Camerupt
+n	Capsakid
+n	Captivate
+n	Carbink
+n	Carkol
+n	Carnivine
+n	Carracosta
+n	Carvanha
+n	Casa Comum
+n	Casa Incomum
+n	Casa Lendaria
+n	Casa Mitica
+n	Casa Rara
+n	Cascoon
+n	Cassino
+n	Castform
+n	Castform Fire
+n	Castform Rainy
+n	Castform Snowy
+n	Castform Sunny
+n	Caterpie
+n	Caustic Slam
+n	Celebi
+n	Celesteela
+n	Centiskorch
+n	Cerise Shard
+n	Cerulean
+n	Ceruledge
+n	Cetitan
+n	Cetoddle
+n	Champion Stone
+n	Chandelure
+n	Chansey
+n	Chansey Egg
+n	Charcadet
+n	Charge
+n	Charge Beam
+n	Charged Raichu
+n	Charizard
+n	Charjabug
+n	Charm
+n	Charm Strike
+n	Charmander
+n	Charmeleon
+n	Chatot
+n	Chatter
+n	Cherrim
+n	Cherubi
+n	Chesnaught
+n	Chespin
+n	Chewtle
+n	Chi-Yu
+n	Chicken Feet
+n	Chien-Pao
+n	Chikorita
+n	Chilling Water
+n	Chimchar
+n	Chimecho
+n	Chinchou
+n	Chingling
+n	Chip Away
+n	Chitin Crusher
+n	Chitin Ray
+n	Chloroblast
+n	Chrome Beam
+n	Cinccino
+n	Cinder Barrage
+n	Cinder Tap
+n	Cinderace
+n	Circle Throw
+n	Clamp
+n	Clamperl
+n	Clauncher
+n	Clawitzer
+n	Claydol
+n	Clear Smog
+n	Clefable
+n	Clefairy
+n	Cleffa
+n	Clobbopus
+n	Clodsire
+n	Close Combat
+n	Cloyster
+n	Coalossal
+n	Cobalion
+n	Cocoon Stone
+n	Cofagrigus
+n	Collision Course
+n	Colored Feather
+n	Comb
+n	Combat Torque
+n	Combee
+n	Combusken
+n	Comet Punch
+n	Comeuppance
+n	Comfey
+n	Compressed Fire
+n	Compressed Ghost Essence
+n	Compressed Steel
+n	Compressed Straw
+n	Confide
+n	Confuse Ray
+n	Confusion
+n	Conkeldurr
+n	Copperajah
+n	Core Enforcer
+n	Corphish
+n	Corrupted Ice Orb
+n	Corrupted Pot of Moss Bug
+n	Corrupted Scizor Claw
+n	Corsola
+n	Corviknight
+n	Corvisquire
+n	Cosmoem
+n	Cosmog
+n	Cottonee
+n	Counter
+n	Covet
+n	Cow Tail
+n	Crab Claw
+n	Crabhammer
+n	Crabominable
+n	Crabrawler
+n	Cradily
+n	Cramorant
+n	Cranidos
+n	Crawdaunt
+n	Creepy Lick
+n	Cresselia
+n	Croagunk
+n	Crobat
+n	Crocalor
+n	Croconaw
+n	Cross Chop
+n	Cross Poison
+n	Crossing Fissure
+n	Crumbling Rain
+n	Crunch
+n	Crush Claw
+n	Crush Grip
+n	Crusher Stomp
+n	Crustle
+n	Cryogonal
+n	Crystal Cube
+n	Crystal Spray
+n	Crystal Stone
+n	Crystal Tail
+n	Cubchoo
+n	Cubone
+n	Cufant
+n	Cure Flower
+n	Curse
+n	Cursola
+n	Cut
+n	Cutiefly
+n	Cyan Nightmare Gem
+n	Cyclizar
+n	Cyclone Burst
+n	Cyclonic Tide
+n	Cyndaquil
+n	Dachsbun
+n	Dark Accurate
+n	Dark Beak
+n	Dark Crobat
+n	Dark Ear
+n	Dark Gem
+n	Dark Impact
+n	Dark Pulse
+n	Dark-Type TM Disk
+n	Darkest Lariat
+n	Darkness Stone
+n	Darkrai
+n	Darmanitan
+n	Darmanitan Zen
+n	Dartrix
+n	Darumaka
+n	Dazzling Gleam
+n	Decidueye
+n	Dedenne
+n	Deep Stone
+n	Deerling
+n	Defense Curl
+n	Deino
+n	Delcatty
+n	Delibird
+n	Delphox
+n	Deoxys
+n	Deoxys Attack
+n	Deoxys Defense
+n	Deoxys Speed
+n	Detect
+n	Dewgong
+n	Dewott
+n	Dewpider
+n	Dhelmise
+n	Dialga
+n	Dialga Origin
+n	Diamond Storm
+n	Diancie
+n	Dig
+n	Diggersby
+n	Diglett
+n	Dipplin
+n	Dire Claw
+n	Disarming Voice
+n	Discharge
+n	Ditto
+n	Dive
+n	Diving Mask
+n	Dodo Cube
+n	Dodrio
+n	Dodrio Feather
+n	Doduo
+n	Dog Ear
+n	Dolliv
+n	Dome Fossil
+n	Dondozo
+n	Donphan
+n	Doom Desire
+n	Dottler
+n	Doublade
+n	Double Hit
+n	Double Iron Bash
+n	Double Kick
+n	Double Shock
+n	Double Slap
+n	Double-Edge
+n	Doubleslap
+n	Draco Deluge
+n	Draco Meteor
+n	Draco Slime
+n	Draconic Soul
+n	Dracovish
+n	Dracozolt
+n	Dragalge
+n	Dragapult
+n	Dragon Ascent
+n	Dragon Breath
+n	Dragon Claw
+n	Dragon Darts
+n	Dragon Flight
+n	Dragon Hammer
+n	Dragon Mist
+n	Dragon Pulse
+n	Dragon Rush
+n	Dragon Scale
+n	Dragon Scale Collection
+n	Dragon Smash
+n	Dragon Strike
+n	Dragon Tail
+n	Dragon Tooth
+n	Dragon-Type TM Disk
+n	Dragonair
+n	Dragonite
+n	Drain Punch
+n	Draining Kiss
+n	Drakloak
+n	Drampa
+n	Drapion
+n	Dratini
+n	Dream Eater
+n	Drednaw
+n	Dreepy
+n	Drifblim
+n	Drifloon
+n	Drilbur
+n	Drill Peck
+n	Drill Run
+n	Drizzile
+n	Drought
+n	Drowzee
+n	Druddigon
+n	Drum Beating
+n	Dual Chop
+n	Dual Wingbeat
+n	Dubwool
+n	Ducklett
+n	Dudunsparce
+n	Dugtrio
+n	Dunsparce
+n	Duosion
+n	Duraludon
+n	Durant
+n	Dusclops
+n	Dusk Needle
+n	Dusknoir
+n	Duskull
+n	Dustox
+n	Dwebble
+n	Dynamic Punch
+n	Earth Ball
+n	Earth Power
+n	Earth Stone
+n	Earthquake
+n	Earthshock
+n	Echoed Voice
+n	Eelektrik
+n	Eelektross
+n	Eerie Spell
+n	Eevee
+n	Eevee Bag
+n	Egg Bomb
+n	Egg Rain
+n	Eggshell
+n	Eiscue
+n	Ekans
+n	Eldegoss
+n	Electabuzz
+n	Electirizer
+n	Electivire
+n	Electric Box
+n	Electric Rat Tail
+n	Electric Storm
+n	Electric Tail
+n	Electric-Type TM Disk
+n	Electrify
+n	Electrike
+n	Electro Ball
+n	Electro Drift
+n	Electro Shot
+n	Electrode
+n	Electroweb
+n	Elekid
+n	Elemental Hands
+n	Elephant Foot
+n	Elgyem
+n	Ember
+n	Emboar
+n	Emolga
+n	Empoleon
+n	Enamorus
+n	Enamorus Therian
+n	Enchanted Gem
+n	Endeavor
+n	Endless Hollow
+n	Energy Ball
+n	Enigma Stone
+n	Enigmatic Girafarig
+n	Enraged Typhlosion
+n	Entei
+n	Eruption
+n	Escape Rope
+n	Escavalier
+n	Espathra
+n	Espeon
+n	Espeon Bag
+n	Esper Wing
+n	Espurr
+n	Essence of Fire
+n	Eternal Dragon
+n	Eternatus
+n	Evil Cloyster
+n	Excadrill
+n	Exeggcute
+n	Exeggutor
+n	Expanding Force
+n	Exploud
+n	Extrasensory
+n	Extreme Speed
+n	Facade
+n	Fae Hammer
+n	Fae Strike
+n	Fairy Wind
+n	Fairy-Type TM Disk
+n	Fake Out
+n	Fake Tears
+n	Falinks
+n	Falling Rocks
+n	False Surrender
+n	False Swipe
+n	Fan Rotom
+n	Farfetch'D
+n	Farfetch'd Stick
+n	Farfetchd
+n	Farfetchd Stick
+n	Farigiraf
+n	Fearow
+n	Feather
+n	Feather Dance
+n	Feather Stone
+n	Feebas
+n	Feint
+n	Feint Attack
+n	Fell Stinger
+n	Female Ear
+n	Fennekin
+n	Feraligatr
+n	Ferroseed
+n	Ferrothorn
+n	Fezandipiti
+n	Ficha PvP
+n	Fickle Beam
+n	Fidough
+n	Fiery Dance
+n	Fiery Wrath
+n	Fighting-Type TM Disk
+n	Final Gambit
+n	Finizen
+n	Finneon
+n	Fins
+n	Fire Ball
+n	Fire Blast
+n	Fire Ear
+n	Fire Fang
+n	Fire Horse Foot
+n	Fire Lash
+n	Fire Pledge
+n	Fire Punch
+n	Fire Spin
+n	Fire Stone
+n	Fire Tail
+n	Fire-Type TM Disk
+n	First Impression
+n	Fish Fin
+n	Fishious Rend
+n	Fissure
+n	Flaaffy
+n	Flabebe
+n	Flail
+n	Flame Burst
+n	Flame Charge
+n	Flame Wheel
+n	Flamethrower
+n	Flamigo
+n	Flapple
+n	Flare Blitz
+n	Flare Jab
+n	Flareon
+n	Flareon Bag
+n	Flareon Cream
+n	Flash
+n	Flash Cannon
+n	Fletchinder
+n	Fletchling
+n	Fleur Cannon
+n	Fling
+n	Flip Turn
+n	Flittle
+n	Floaty Fall
+n	Floatzel
+n	Floette
+n	Flora Burst
+n	Floragato
+n	Florges
+n	Flower Stone
+n	Flower Trick
+n	Flutter Mane
+n	Fly
+n	Flygon
+n	Flying-Type TM Disk
+n	Focus Blast
+n	Focus Energy
+n	Focus Punch
+n	Fomantis
+n	Foongus
+n	Force Palm
+n	Forretress
+n	Foul Play
+n	Fox Tail
+n	Fragmento de Bicicleta
+n	Fragmento de Chave
+n	Fragmento de MEGA Shiny Stone
+n	Fragmento de MEGA Stone
+n	Fragmento de Ovo Shiny
+n	Fragmento de Shiny Stone
+n	Fraxure
+n	Freeze Shock
+n	Freeze-Dry
+n	Freezing Aurorus
+n	Freezing Dewgong
+n	Freezing Glare
+n	Freezy Frost
+n	Frenzy Plant
+n	Frigibax
+n	Frillish
+n	Froakie
+n	Frogadier
+n	Froslass
+n	Frosmoth
+n	Frost Breath
+n	Frost Power
+n	Frost Rotom
+n	Frost Tornado
+n	Fuecoco
+n	Fur
+n	Furfrou
+n	Furious Ampharos
+n	Furious Gyarados
+n	Furious Legs
+n	Furious Magmar
+n	Furious Pidgeot
+n	Furious Sandslash
+n	Furious Scizor
+n	Furious Scyther
+n	Furious Skarmory
+n	Furious Whimsicott
+n	Furious Wigglytuff
+n	Furret
+n	Fury Attack
+n	Fury Cutter
+n	Fury Swipes
+n	Fusion Bolt
+n	Future Orb
+n	Future Sight
+n	Gabite
+n	Gaia Tentacles
+n	Galarian Articuno
+n	Galarian Corsola
+n	Galarian Darmanitan
+n	Galarian Darmanitan Zen
+n	Galarian Darumaka
+n	Galarian Farfetch'd
+n	Galarian Linoone
+n	Galarian Meowth
+n	Galarian Moltres
+n	Galarian Mr. Mime
+n	Galarian Ponyta
+n	Galarian Rapidash
+n	Galarian Slowbro
+n	Galarian Slowking
+n	Galarian Slowpoke
+n	Galarian Stunfisk
+n	Galarian Weezing
+n	Galarian Yamask
+n	Galarian Zapdos
+n	Galarian Zigzagoon
+n	Gallade
+n	Galvantula
+n	Garbodor
+n	Garchomp
+n	Gardestrike Backpack
+n	Gardevoir
+n	Garganacl
+n	Gastly
+n	Gastrodon
+n	Gear Grind
+n	Gem Star
+n	Gem Storm
+n	Genesect
+n	Gengar
+n	Geo Pulse
+n	Geode Blast
+n	Geodude
+n	Gholdengo
+n	Ghost Essence
+n	Ghost-Type TM Disk
+n	Giant Bat Wing
+n	Giant Fin
+n	Giant Piece of Fur
+n	Giant Ruby
+n	Gible
+n	Gift Bag
+n	Giga Drain
+n	Giga Impact
+n	Gigalith
+n	Gigaton Hammer
+n	Gimmighoul
+n	Girafarig
+n	Giratina
+n	Giratina Origin
+n	Glaceon
+n	Glaceon Bag
+n	Glacial Lance
+n	Glaciate
+n	Glaive Rush
+n	Glalie
+n	Glameow
+n	Glastrier
+n	Gligar
+n	Gligar Claw
+n	Glimmer Crash
+n	Glimmet
+n	Glimmora
+n	Gliscor
+n	Glitter Beam
+n	Glitzy Glow
+n	Gloom
+n	Gloom Pulse
+n	Goggles
+n	Gogoat
+n	Golbat
+n	Goldeen
+n	Golduck
+n	Golem
+n	Golett
+n	Golisopod
+n	Golurk
+n	Goodra
+n	Googles
+n	Goomy
+n	Gorebyss
+n	Gosme
+n	Gossifleur
+n	Gothita
+n	Gothitelle
+n	Gothorita
+n	Gouging Fire
+n	Gourgeist
+n	Grafaiai
+n	Granbull
+n	Grapploct
+n	Grass Knot
+n	Grass Pledge
+n	Grass Whistle
+n	Grass-Type TM Disk
+n	Grassy Glide
+n	Grav Apple
+n	Grave Whisper
+n	Graveler
+n	Great Ball
+n	Great Love
+n	Great Petal
+n	Great Potion
+n	Great Tusk
+n	Greavard
+n	Greedent
+n	Greninja
+n	Grim Rend
+n	Grimer
+n	Grimmsnarl
+n	Grit Shot
+n	Grookey
+n	Grotle
+n	Groudon
+n	Ground Collapse
+n	Ground-Type TM Disk
+n	Grove Rampage
+n	Grovyle
+n	Growl
+n	Growlithe
+n	Growth
+n	Grubbin
+n	Grumpig
+n	Guard Split
+n	Guillotine
+n	Gulpin
+n	Gumshoos
+n	Gunk Shot
+n	Gurdurr
+n	Gust
+n	Guzzlord
+n	Gyarados
+n	Gyarados Tail
+n	Gyro Ball
+n	Hail
+n	Hakamo-o
+n	Hammer Arm
+n	Happiny
+n	Hard Golem
+n	Hard Press
+n	Harden
+n	Hariyama
+n	Harlequin Shard
+n	Hatenna
+n	Hatterene
+n	Hattrem
+n	Haunter
+n	Hawlucha
+n	Haxorus
+n	Head Charge
+n	Head Smash
+n	Headbutt
+n	Headlong Rush
+n	Heal Block
+n	Heal Pulse
+n	Healing Wish
+n	Heart Pound
+n	Heart Stamp
+n	Heart Stone
+n	Heat Crash
+n	Heat Rotom
+n	Heat Wave
+n	Heatmor
+n	Heatran
+n	Heatzone
+n	Heavy Metal
+n	Heavy Piloswine
+n	Heavy Slam
+n	Helicopter Leaves
+n	Heliolisk
+n	Helioptile
+n	Helix Fossil
+n	Hellfire Storm
+n	Helping Hand
+n	Heracross
+n	Herdier
+n	Hex
+n	Hi Jump Kick
+n	Hidden Power
+n	High Horsepower
+n	High Jump Kick
+n	Hippopotas
+n	Hippowdon
+n	Hisuian Arcanine
+n	Hisuian Avalugg
+n	Hisuian Braviary
+n	Hisuian Decidueye
+n	Hisuian Electrode
+n	Hisuian Goodra
+n	Hisuian Growlithe
+n	Hisuian Lilligant
+n	Hisuian Qwilfish
+n	Hisuian Samurott
+n	Hisuian Sliggoo
+n	Hisuian Sneasel
+n	Hisuian Typhlosion
+n	Hisuian Voltorb
+n	Hisuian Zoroark
+n	Hisuian Zorua
+n	Hitmonchan
+n	Hitmonlee
+n	Hitmontop
+n	Hive Crush
+n	Ho-oh
+n	Hold Back
+n	Hollow Wind
+n	Honchkrow
+n	Hone Claws
+n	Honedge
+n	Hoopa
+n	Hoopa Unbound
+n	Hoothoot
+n	Hoppip
+n	Horn
+n	Horn Attack
+n	Horn Burst
+n	Horn Drill
+n	Horn Leech
+n	Horsea
+n	Hot Fur
+n	Houndoom
+n	Houndour
+n	Houndstone
+n	Howl
+n	Huntail
+n	Hurricane
+n	Hydrapple
+n	Hydreigon
+n	Hydro Cannon
+n	Hydro Pump
+n	Hydro Steam
+n	Hyper Beam
+n	Hyper Drill
+n	Hyper Fang
+n	Hyper Potion
+n	Hyper Roar
+n	Hyper Voice
+n	Hyperspace Fury
+n	Hypno
+n	Hypnosis
+n	Ice Ball
+n	Ice Beam
+n	Ice Bra
+n	Ice Burn
+n	Ice Fang
+n	Ice Hammer
+n	Ice Orb
+n	Ice Punch
+n	Ice Shard
+n	Ice Shards
+n	Ice Spinner
+n	Ice Stone
+n	Ice Storm
+n	Ice Time
+n	Ice Wind
+n	Ice-Type TM Disk
+n	Icicle Crash
+n	Icicle Spear
+n	Icy Wind
+n	Igglybuff
+n	Ignition Point
+n	Illumise
+n	Impidimp
+n	Incinerate
+n	Incineroar
+n	Indeedee
+n	Infernal Parade
+n	Infernape
+n	Inferno
+n	Infestation
+n	Injection
+n	Inkay
+n	Inner Focus
+n	Insect Claw
+n	Insect Stone
+n	Insect Tail
+n	Instant Teleportation
+n	Inteleon
+n	Ion Cannon
+n	Iron Boulder
+n	Iron Bracelet
+n	Iron Bundle
+n	Iron Crown
+n	Iron Hands
+n	Iron Head
+n	Iron Jugulis
+n	Iron Leaves
+n	Iron Moth
+n	Iron Spiner
+n	Iron Tail
+n	Iron Thorns
+n	Iron Treads
+n	Iron Valiant
+n	Ironclad Crash
+n	Ironhard Backpack
+n	Ivy Cudgel
+n	Ivysaur
+n	Jangmo-o
+n	Jellicent
+n	Jet Punch
+n	Jigglypuff
+n	Jirachi
+n	Jolteon
+n	Jolteon Bag
+n	Joltik
+n	Judgment
+n	Jumpluff
+n	Jynx
+n	Kabuto
+n	Kabutops
+n	Kadabra
+n	Kakuna
+n	Kanga Ear
+n	Kangaskhan
+n	Karate Chop
+n	Karate Duck
+n	Karrablast
+n	Kartana
+n	Kecleon
+n	Keldeo
+n	Keldeo Resolute
+n	Kermes Shard
+n	Kick Machine
+n	Kilowattrel
+n	Kinesis
+n	Kinetic Rush
+n	Kingambit
+n	Kingdra
+n	Kingler
+n	Kirlia
+n	Klang
+n	Klawf
+n	Kleavor
+n	Klefki
+n	Klink
+n	Klinklang
+n	Knock Off
+n	Koffing
+n	Komala
+n	Kommo-o
+n	Koraidon
+n	Kowtow Cleave
+n	Krabby
+n	Kricketot
+n	Kricketune
+n	Krokorok
+n	Krookodile
+n	Kubfu
+n	Kyogre
+n	Kyurem
+n	Ladybug Wing
+n	Lairon
+n	Lampent
+n	Landorus
+n	Landorus Therian
+n	Lanturn
+n	Lapras
+n	Larvesta
+n	Larvitar
+n	Lash Out
+n	Last Resort
+n	Last Respects
+n	Latias
+n	Latios
+n	Lava Plume
+n	Leaf Blade
+n	Leaf Guard
+n	Leaf Stone
+n	Leaf Storm
+n	Leaf Tornado
+n	Leafage
+n	Leafeon
+n	Leafeon Bag
+n	Leap Strike
+n	Leather
+n	Leavanny
+n	Leaves
+n	Lechonk
+n	Ledian
+n	Ledyba
+n	Leech Life
+n	Leech Seed
+n	Lick
+n	Lickilicky
+n	Lickitung
+n	Liepard
+n	Light of Ruin
+n	Lileep
+n	Lilligant
+n	Lillipup
+n	Linearly Guided Hypnosis
+n	Linoone
+n	Liquidation
+n	Litleo
+n	Litten
+n	Litwick
+n	Lizard Tail
+n	Locksmith of Shell
+n	Lokix
+n	Lombre
+n	Lopunny
+n	Lotad
+n	Loudred
+n	Lovely Kiss
+n	Lovely Topknot
+n	Low Kick
+n	Low Sweep
+n	Lucario
+n	Luck Medallion
+n	Ludicolo
+n	Lugia
+n	Lumina Crash
+n	Lumineon
+n	Lunala
+n	Lunar Nova
+n	Lunatone
+n	Lunge
+n	Lurantis
+n	Luvdisc
+n	Luxio
+n	Luxray
+n	Lycanroc
+n	Lycanroc Dusk
+n	Lycanroc Midnight
+n	Mabosstiff
+n	Mach Punch
+n	Machamp
+n	Machoke
+n	Machop
+n	Magby
+n	Magcargo
+n	Magearna
+n	Magic Coat
+n	Magical Leaf
+n	Magical Torque
+n	Magikarp
+n	Magikarp Fin
+n	Magma Foot
+n	Magma Impact
+n	Magma Magcargo
+n	Magma Storm
+n	Magmar
+n	Magmarizer
+n	Magmortar
+n	Magnemite
+n	Magnet
+n	Magnet Bomb
+n	Magnet Pull
+n	Magnetic Cube
+n	Magnetic Electabuzz
+n	Magneton
+n	Magnezone
+n	Make It Rain
+n	Makuhita
+n	Malamar
+n	Male Ear
+n	Malefic Essence
+n	Malicious Moonsault
+n	Malignant Chain
+n	Mamaragan
+n	Mamoswine
+n	Manaphy
+n	Mandibuzz
+n	Manectric
+n	Mankey
+n	Mantine
+n	Mantyke
+n	Maractus
+n	Mareanie
+n	Mareep
+n	Marill
+n	Marowak
+n	Marshadow
+n	Marshtomp
+n	Martial Arts Scroll
+n	Maschiff
+n	Masquerain
+n	Massive Hurricane
+n	Massive Vines
+n	Master Ball
+n	Matcha Gotcha
+n	Maushold
+n	Mawile
+n	Max Potion
+n	Max Revive
+n	Max Volt Paw
+n	Mean Look
+n	Medicham
+n	Medicine
+n	Meditate
+n	Meditite
+n	Mega Abomasnow
+n	Mega Absol
+n	Mega Absol Z
+n	Mega Abyss
+n	Mega Aerodactyl
+n	Mega Aggron
+n	Mega Alakazam
+n	Mega Altaria
+n	Mega Ampharos
+n	Mega Audino
+n	Mega Banette
+n	Mega Barbaracle
+n	Mega Baxcalibur
+n	Mega Beedrill
+n	Mega Blastoise
+n	Mega Blaziken
+n	Mega Bloom
+n	Mega Camerupt
+n	Mega Cataclysm
+n	Mega Chandelure
+n	Mega Charizard X
+n	Mega Charizard Y
+n	Mega Chesnaught
+n	Mega Chimecho
+n	Mega Clefable
+n	Mega Crabominable
+n	Mega Darkrai
+n	Mega Delphox
+n	Mega Diancie
+n	Mega Dragalge
+n	Mega Dragonite
+n	Mega Drain
+n	Mega Drampa
+n	Mega Eclipse
+n	Mega Eelektross
+n	Mega Emboar
+n	Mega Excadrill
+n	Mega Falinks
+n	Mega Feraligatr
+n	Mega Floette
+n	Mega Forge
+n	Mega Froslass
+n	Mega Gallade
+n	Mega Garchomp
+n	Mega Garchomp Z
+n	Mega Gardevoir
+n	Mega Gengar
+n	Mega Glalie
+n	Mega Glimmora
+n	Mega Golisopod
+n	Mega Golurk
+n	Mega Greninja
+n	Mega Gyarados
+n	Mega Hawlucha
+n	Mega Heatran
+n	Mega Heracross
+n	Mega Houndoom
+n	Mega Kangaskhan
+n	Mega Kick
+n	Mega Landslide
+n	Mega Latias
+n	Mega Latios
+n	Mega Lopunny
+n	Mega Lucario
+n	Mega Lucario Z
+n	Mega Maelstrom
+n	Mega Magearna
+n	Mega Malamar
+n	Mega Manectric
+n	Mega Mawile
+n	Mega Medicham
+n	Mega Meganium
+n	Mega Meowstic
+n	Mega Metagross
+n	Mega Mewtwo X
+n	Mega Mewtwo Y
+n	Mega Mindbreak
+n	Mega Onslaught
+n	Mega Permafrost
+n	Mega Pidgeot
+n	Mega Pinsir
+n	Mega Punch
+n	Mega Pyroar
+n	Mega Radiance
+n	Mega Raichu X
+n	Mega Raichu Y
+n	Mega Rayquaza
+n	Mega Sableye
+n	Mega Salamence
+n	Mega Sceptile
+n	Mega Scizor
+n	Mega Scolipede
+n	Mega Scovillain
+n	Mega Scrafty
+n	Mega Sharpedo
+n	Mega Skarmory
+n	Mega Slowbro
+n	Mega Staraptor
+n	Mega Starmie
+n	Mega Steelix
+n	Mega Swampert
+n	Mega Swarm
+n	Mega Tatsugiri
+n	Mega Thunderstorm
+n	Mega Tyranitar
+n	Mega Venusaur
+n	Mega Victreebel
+n	Mega Zeraora
+n	Mega Zygarde
+n	Megahorn
+n	Meganium
+n	Melmetal
+n	Meloetta
+n	Meloetta Pirouette
+n	Meltan
+n	Mental Singularity
+n	Meowscarada
+n	Meowstic
+n	Meowth
+n	Mesprit
+n	Metagross
+n	Metal Burst
+n	Metal Claw
+n	Metal Coat
+n	Metal Hull
+n	Metal Jaw
+n	Metal Scraps
+n	Metal Sound
+n	Metal Stone
+n	Metang
+n	Metapod
+n	Meteor Assault
+n	Meteor Beam
+n	Meteor Fists
+n	Meteor Mash
+n	Metronome
+n	Mew
+n	Mewtwo
+n	Microphone
+n	Midnight Ravage
+n	Mienfoo
+n	Mienshao
+n	Mighty Cleave
+n	Mightyena
+n	Milcery
+n	Milch-Miltank
+n	Milotic
+n	Miltank
+n	Mime Jr.
+n	Mimic Clothes
+n	Mimikyu
+n	Minccino
+n	Mind Blown
+n	Mind Crusher
+n	Mind Pulse
+n	Mind Slam
+n	Mind Strike
+n	Mind Tap
+n	Mini Wings
+n	Minior
+n	Minior Core
+n	Minun
+n	Miracle Eye
+n	Miraidon
+n	Mirror Coat
+n	Mirror Move
+n	Mirror Shot
+n	Misdreavus
+n	Mismagius
+n	Miss Trace
+n	Mist Ball
+n	Misty Explosion
+n	Moltres
+n	Monferno
+n	Monkey Paw
+n	Moon Stone
+n	Moonblast
+n	Moongeist Beam
+n	Morelull
+n	Morgrem
+n	Morpeko
+n	Mortal Gas
+n	Mortal Spin
+n	Mothim
+n	Mountain Gale
+n	Mow Rotom
+n	Mr. Mime
+n	Mr. Rime
+n	Mud Bomb
+n	Mud Shot
+n	Mud Sport
+n	Mud-Slap
+n	Mudbray
+n	Muddy Water
+n	Mudkip
+n	Mudsdale
+n	Muk
+n	Multi-Slap
+n	Munchlax
+n	Munkidori
+n	Munna
+n	Murkrow
+n	Musharna
+n	Mushroom
+n	Mystery Egg P2
+n	Mystery Egg P3
+n	Mystery Egg P4
+n	Mystic Flower
+n	Mystic Maelstrom
+n	Mystic Petal
+n	Mystic Ticket
+n	Mystical Fire
+n	Mystical Power
+n	Nacli
+n	Naclstack
+n	Naganadel
+n	Nail
+n	Name Tag
+n	Nasty Plot
+n	Natu
+n	Naturia Essence
+n	Necrozma
+n	Necrozma Dawn Wings
+n	Necrozma Dusk Mane
+n	Needle Arm
+n	Neodymium Magnet
+n	Neutral Essence
+n	Nickit
+n	Nidoking
+n	Nidoqueen
+n	Nidoran Female
+n	Nidoran Male
+n	Nidoranfe
+n	Nidoranma
+n	Nidorina
+n	Nidorino
+n	Night Daze
+n	Night Shade
+n	Night Slash
+n	Nightmare
+n	Nightmare Gem
+n	Nightmare Ore
+n	Nihilego
+n	Nincada
+n	Ninetales
+n	Ninjask
+n	Noble Cloak
+n	Noctowl
+n	Noibat
+n	Noivern
+n	Normal-Type TM Disk
+n	Nosepass
+n	Noxious Torque
+n	Numel
+n	Nuzleaf
+n	Nuzzle
+n	Nymble
+n	Oblivion Wing
+n	Obstagoon
+n	Oceanic Stone
+n	Octazooka
+n	Octillery
+n	Oddish
+n	Ogerpon
+n	Ogerpon Cornerstone
+n	Ogerpon Hearthflame
+n	Ogerpon Wellspring
+n	Oinkologne
+n	Okidogi
+n	Old Amber
+n	Omanyte
+n	Omastar
+n	Ominous Wind
+n	Onix
+n	Onix Tail
+n	Oranguru
+n	Orbeetle
+n	Order Up
+n	Oricorio
+n	Oricorio Pa'u
+n	Oricorio Pom-Pom
+n	Oricorio Sensu
+n	Origin Pulse
+n	Orthworm
+n	Oshawott
+n	Osso do Sacrificio
+n	Outrage
+n	Overdrive
+n	Overheat
+n	Overqwil
+n	Owl Feather
+n	Pachirisu
+n	Palafin
+n	Palafin Hero
+n	Paldean Tauros
+n	Paldean Tauros Aqua
+n	Paldean Tauros Blaze
+n	Paldean Wooper
+n	Palkia
+n	Palkia Origin
+n	Palossand
+n	Palpitoad
+n	Pancham
+n	Pangoro
+n	Panpour
+n	Pansage
+n	Pansear
+n	Parabolic Charge
+n	Paras
+n	Parasect
+n	Passimian
+n	Patrat
+n	Pawmi
+n	Pawmo
+n	Pawmot
+n	Pawniard
+n	Pay Day
+n	Payback
+n	Pebble Burst
+n	Pecharunt
+n	Peck
+n	Pelipper
+n	Permafrost
+n	Permafrost Smash
+n	Perrserker
+n	Persian
+n	Petal Blizzard
+n	Petal Bloom
+n	Petal Dance
+n	Petilil
+n	Pewter
+n	Phanpy
+n	Phantom Force
+n	Phantom Pulse
+n	Phantom Wail
+n	Phantump
+n	Pheromosa
+n	Phione
+n	Photon Geyser
+n	Pichu
+n	Pidgeot
+n	Pidgeotto
+n	Pidgey
+n	Pidove
+n	Piece of Coral
+n	Piece of Diglett
+n	Piece of Shell
+n	Piece of Steel
+n	Pignite
+n	Pikachu
+n	Pikipek
+n	Pile of Seed
+n	Piloswine
+n	Pin Missile
+n	Pincurchin
+n	Pineco
+n	Pinsir
+n	Pinsir Horn
+n	Piplup
+n	Pixie Dust
+n	Pixie Jab
+n	Pixie Stone
+n	Plant Foot
+n	Plant Tail
+n	Plasma Fists
+n	Play Rough
+n	Pluck
+n	Plusle
+n	Point of Light
+n	Poipole
+n	Poison Fang
+n	Poison Gas
+n	Poison Jab
+n	Poison Powder
+n	Poison Sting
+n	Poison Tail
+n	Poison Touch
+n	Poison-Type TM Disk
+n	Poisonous Tail
+n	Poke Ball
+n	Politoed
+n	Poliwag
+n	Poliwhirl
+n	Poliwrath
+n	Pollen Puff
+n	Poltchageist
+n	Polteageist
+n	Poltergeist
+n	Ponyta
+n	Poochyena
+n	Popplio
+n	Porygon
+n	Porygon-Z
+n	Porygon2
+n	Pot Of Lava
+n	Pot of Lava
+n	Pot of Moss Bug
+n	Potion
+n	Pounce
+n	Pound
+n	Powder Snow
+n	Power Banana
+n	Power Gem
+n	Power Trip
+n	Power Whip
+n	Power-Up Punch
+n	Precipice Blades
+n	Primal Groudon
+n	Primal Kyogre
+n	Primarina
+n	Primeape
+n	Prinplup
+n	Prism Scale
+n	Prismatic Laser
+n	Probopass
+n	Protect
+n	Protection
+n	Protector
+n	Psionic Nova
+n	Psionic Smash
+n	Psy Ball
+n	Psy Exeggutor
+n	Psy Jynx
+n	Psy Pulse
+n	Psybeam
+n	Psyblade
+n	Psychic
+n	Psychic Fangs
+n	Psychic Mustache
+n	Psychic Noise
+n	Psychic Spoon
+n	Psychic-Type TM Disk
+n	Psycho Boost
+n	Psycho Cut
+n	Psychock
+n	Psychokinesis
+n	Psycraft Backpack
+n	Psycraft Essence
+n	Psyduck
+n	Psyduck Mug
+n	Psyshield Bash
+n	Psyshock
+n	Psystrike
+n	Psywave
+n	Pumpkaboo
+n	Punch Machine
+n	Punch Stone
+n	Pupitar
+n	Purrloin
+n	Pursuit
+n	Purugly
+n	Pyro Ball
+n	Pyroar
+n	Pyukumuku
+n	Quagsire
+n	Quaquaval
+n	Quartz Beam
+n	Quaxly
+n	Quaxwell
+n	Quick Attack
+n	Quick Guard
+n	Quilava
+n	Quilladin
+n	Qwilfish
+n	Rabbit Ear
+n	Rabbit Eyebrows
+n	Rabbit Fur
+n	Raboot
+n	Rabsca
+n	Rage
+n	Rage Fist
+n	Raging Bolt
+n	Raging Bull
+n	Raging Fury
+n	Raichu
+n	Raikou
+n	Rain Dance
+n	Ralts
+n	Rampardos
+n	Rapidash
+n	Rare Candy
+n	Rare Pokemon Picture
+n	Rat Tail
+n	Raticate
+n	Rattata
+n	Rayquaza
+n	Razor Leaf
+n	Razor Shell
+n	Razor Stone
+n	Razor Wind
+n	Reaper Cloth
+n	Recover
+n	Red Scale
+n	Red Wing
+n	Regice
+n	Regidrago
+n	Regieleki
+n	Regigigas
+n	Regirock
+n	Registeel
+n	Reindeer Horn
+n	Relic Song
+n	Relicanth
+n	Rellor
+n	Remoraid
+n	Reshiram
+n	Rest
+n	Reuniclus
+n	Revavroom
+n	Revelation Dance
+n	Revenge
+n	Reversal
+n	Revive
+n	Rhydon
+n	Rhyhorn
+n	Rhyperior
+n	Ribombee
+n	Rillaboom
+n	Riolu
+n	Riptide Slam
+n	Rising Voltage
+n	Roar
+n	Roar of Time
+n	Roaring Moon
+n	Rock Blast
+n	Rock Slide
+n	Rock Smash
+n	Rock Stone
+n	Rock Throw
+n	Rock Tomb
+n	Rock Wrecker
+n	Rock-Type TM Disk
+n	Rockruff
+n	Roggenrola
+n	Roll Donphan
+n	Rollout
+n	Rolycoly
+n	Rookidee
+n	Roost
+n	Roselia
+n	Roserade
+n	Rotom
+n	Rough Gemstone
+n	Round
+n	Rowlet
+n	Rubber Ball
+n	Ruby
+n	Rufflet
+n	Runerigus
+n	Sableye
+n	Sacred Fire
+n	Sacred Sword
+n	Safari Ticket
+n	Safeguard
+n	Salamence
+n	Salandit
+n	Salazzle
+n	Salt Cure
+n	Samurott
+n	Sand Attack
+n	Sand Burst
+n	Sand Tail
+n	Sand Tomb
+n	Sandaconda
+n	Sandbag
+n	Sandile
+n	Sandsear Storm
+n	Sandshrew
+n	Sandslash
+n	Sandstorm
+n	Sandy Shocks
+n	Sandygast
+n	Sawk
+n	Sawsbuck
+n	Scald
+n	Scale Shot
+n	Scary Face
+n	Scary Smile
+n	Scatterbug
+n	Sceptile
+n	Scizor
+n	Scizor Claw
+n	Scolipede
+n	Scorbunny
+n	Scorching Sands
+n	Scovillain
+n	Scrafty
+n	Scraggy
+n	Scrap Shot
+n	Scratch
+n	Scream Tail
+n	Screech
+n	Screw
+n	Scythe
+n	Scyther
+n	Seadra
+n	Seahorse Tail
+n	Seaking
+n	Seal Tail
+n	Sealeo
+n	Seavell Backpack
+n	Seavell Essence
+n	Secret Sword
+n	Seed
+n	Seed Bomb
+n	Seed Flare
+n	Seedot
+n	Seel
+n	Seismic Blast
+n	Seismic Toss
+n	Seismitoad
+n	Sentret
+n	Serperior
+n	Servine
+n	Seviper
+n	Sewaddle
+n	Shadow Ball
+n	Shadow Blast
+n	Shadow Bone
+n	Shadow Burst
+n	Shadow Claw
+n	Shadow Force
+n	Shadow Punch
+n	Shadow Sneak
+n	Shadow Sphere
+n	Shadow Storm
+n	Sharp Leaves
+n	Sharpedo
+n	Shaymin
+n	Shaymin Sky
+n	Shedinja
+n	Sheep Wool
+n	Sheer Cold
+n	Shelgon
+n	Shell Side Arm
+n	Shellder
+n	Shellos
+n	Shelmet
+n	Shieldon
+n	Shiftry
+n	Shiinotic
+n	Shinx
+n	Shiny Aerodactyl Card
+n	Shiny Alakazam Card
+n	Shiny Arcanine Card
+n	Shiny Beedrill Card
+n	Shiny Blastoise Card
+n	Shiny Butterfree Card
+n	Shiny Charizard Card
+n	Shiny Cubone Card
+n	Shiny Dragonair Card
+n	Shiny Dratini Card
+n	Shiny Egg
+n	Shiny Electabuzz Card
+n	Shiny Electrode Card
+n	Shiny Farfetch'd Card
+n	Shiny Fearow Card
+n	Shiny Gengar Card
+n	Shiny Golbat Card
+n	Shiny Golem Card
+n	Shiny Grimer Card
+n	Shiny Gyarados Card
+n	Shiny Hitmonchan Card
+n	Shiny Hitmonlee Card
+n	Shiny Hypno Card
+n	Shiny Jynx Card
+n	Shiny Kingler Card
+n	Shiny Krabby Card
+n	Shiny Machamp Card
+n	Shiny Magmar Card
+n	Shiny Magneton Card
+n	Shiny Marowak Card
+n	Shiny Mr. Mime Card
+n	Shiny Muk Card
+n	Shiny Nidoking Card
+n	Shiny Oddish Card
+n	Shiny Onix Card
+n	Shiny Paras Card
+n	Shiny Parasect Card
+n	Shiny Pidgeot Card
+n	Shiny Pinsir Card
+n	Shiny Raichu Card
+n	Shiny Rhydon Card
+n	Shiny Scyther Card
+n	Shiny Seadra Card
+n	Shiny Snorlax Card
+n	Shiny Tangela Card
+n	Shiny Tauros Card
+n	Shiny Tentacool Card
+n	Shiny Tentacruel Card
+n	Shiny Venomoth Card
+n	Shiny Venonat Card
+n	Shiny Venusaur Card
+n	Shiny Vileplume Card
+n	Shiny Voltorb Card
+n	Shock Wave
+n	Shredder Team
+n	Shroodle
+n	Shroomish
+n	Shuckle
+n	Shuppet
+n	Sigilyph
+n	Signal Beam
+n	Silcoon
+n	Silicobra
+n	Silvally
+n	Silver Wind
+n	Simipour
+n	Simisage
+n	Simisear
+n	Sing
+n	Sinistcha
+n	Sinistea
+n	Sinister Arrow Raid
+n	Sirfetch'd
+n	Sizzlipede
+n	Skarmory
+n	Skeledirge
+n	Ski Poles
+n	Skiddo
+n	Skiploom
+n	Skitter Smack
+n	Skitty
+n	Skorupi
+n	Skrelp
+n	Skull Bash
+n	Skull Stone
+n	Skuntank
+n	Skwovet
+n	Sky Attack
+n	Sky Dive
+n	Sky Drop
+n	Sky Uppercut
+n	Skyfall Dive
+n	Slack Off
+n	Slaking
+n	Slakoth
+n	Slam
+n	Slash
+n	Slashing Blow
+n	Sleep Powder
+n	Sliggoo
+n	Slither Wing
+n	Slow Tail
+n	Slowbro
+n	Slowking
+n	Slowpoke
+n	Sludge
+n	Sludge Bomb
+n	Sludge Wave
+n	Slugma
+n	Slurpuff
+n	Smack Down
+n	Small Crown
+n	Small Potion
+n	Small Shell
+n	Small Stone
+n	Small Tail
+n	Small Wing
+n	Smart Strike
+n	Smeargle
+n	Smelling Salts
+n	Smog
+n	Smokescreen
+n	Smoliv
+n	Smoochum
+n	Snake Tail
+n	Snap Trap
+n	Snarl
+n	Sneasel
+n	Sneasler
+n	Snipe Shot
+n	Snivy
+n	Snom
+n	Snore
+n	Snorlax
+n	Snorunt
+n	Snover
+n	Snow Skis
+n	Snowball
+n	Snubbull
+n	Sobble
+n	Soft-Boiled
+n	Solar Beam
+n	Solar Blade
+n	Solar Flare
+n	Solgaleo
+n	Solid Dark Gem
+n	Solid Earth Piece
+n	Solid Ice Cube
+n	Solid Rock Paw
+n	Solid Rubber Ball
+n	Solid Water Gem
+n	Solosis
+n	Solrock
+n	Soul Reaper
+n	Soul-Stealing 7-Star Strike
+n	Spacial Rend
+n	Spark
+n	Sparkly Swirl
+n	Spearow
+n	Spectral Thief
+n	Spectrier
+n	Spewpa
+n	Spheal
+n	Spider Leg
+n	Spidops
+n	Spiky Shield
+n	Spin Machine
+n	Spinarak
+n	Spinda
+n	Spirit Break
+n	Spirit Shackle
+n	Spiritomb
+n	Splash
+n	Spoink
+n	Sprigatito
+n	Springtide Storm
+n	Sprite Kick
+n	Spritzee
+n	Squawkabilly
+n	Squirrel Tail
+n	Squirtle
+n	Squirtle Hull
+n	Stakataka
+n	Stantler
+n	Staraptor
+n	Staravia
+n	Starlight Charm
+n	Starly
+n	Starmie
+n	Staryu
+n	Static Overload
+n	Stealth Rock
+n	Steamroller
+n	Steel Beam
+n	Steel Roller
+n	Steel Wing
+n	Steel-Type TM Disk
+n	Steelix
+n	Steelix Tail
+n	Steenee
+n	Sticky Hand
+n	Stockpile
+n	Stomp
+n	Stomping Tantrum
+n	Stone Axe
+n	Stone Edge
+n	Stone Orb
+n	Stonjourner
+n	Stored Power
+n	Storm Throw
+n	Stoutland
+n	Strafe
+n	Strange Antenna
+n	Strange Bone
+n	Strange Flower
+n	Strange Pheromone
+n	Strange Rock
+n	Strange Spike
+n	Strange Steam
+n	Strange Tail
+n	Strange Thing
+n	Strange Wing
+n	Straw
+n	Streak Tail
+n	Strength
+n	String Shot
+n	Struggle Bug
+n	Stufful
+n	Stun Spore
+n	Stunfisk
+n	Stunky
+n	Stunning Confusion
+n	Submission
+n	Sucker Punch
+n	Sudowoodo
+n	Suicune
+n	Sun Stone
+n	Sunflora
+n	Sunkern
+n	Sunny Day
+n	Sunsteel Strike
+n	Super Fang
+n	Super Potion
+n	Super Sonic
+n	Supercell Slam
+n	Superpower
+n	Surf
+n	Surging Strikes
+n	Surskit
+n	Swablu
+n	Swadloon
+n	Swallow
+n	Swalot
+n	Swampert
+n	Swanna
+n	Swarm Beam
+n	Swarm Pulse
+n	Swellow
+n	Swift
+n	Swinub
+n	Swirlix
+n	Swoobat
+n	Swords Dance
+n	Sylveon
+n	Sylveon Bag
+n	Synchronoise
+n	Syrup Bomb
+n	TM Disk Piece
+n	Tachyon Cutter
+n	Tackle
+n	Tadbulb
+n	Taekwondo Hitmonchan
+n	Taekwondo Hitmonlee
+n	Taekwondo Hitmontop
+n	Tail Slap
+n	Taillow
+n	Tailwind
+n	Take Down
+n	Talonflame
+n	Tandemaus
+n	Tangela
+n	Tangrowth
+n	Tapu Bulu
+n	Tapu Fini
+n	Tapu Koko
+n	Tapu Lele
+n	Tarountula
+n	Tatsugiri
+n	Taunt
+n	Tauros
+n	Team Slice
+n	Tech Ball
+n	Techno Blast
+n	Tectonic Slam
+n	Teddiursa
+n	Teeter Dance
+n	Temper Flare
+n	Tempest Gale
+n	Tentacle
+n	Tentacool
+n	Tentacruel
+n	Tentacruel Tentacle
+n	Tepig
+n	Tera Blast
+n	Tera Starstorm
+n	Terapagos
+n	Terrain Pulse
+n	Terrakion
+n	Thief
+n	Thievul
+n	Thousand Waves
+n	Thrash
+n	Throat Chop
+n	Throh
+n	Thunder
+n	Thunder Fang
+n	Thunder Punch
+n	Thunder Shock
+n	Thunder Stone
+n	Thunder Wave
+n	Thunder Wrath
+n	Thunderbolt
+n	Thundurus
+n	Thundurus Therian
+n	Thwackey
+n	Tidal Cascade
+n	Tidal Surge
+n	Tidal Vortex
+n	Timber Crash
+n	Timburr
+n	Ting-Lu
+n	Tinkatink
+n	Tinkaton
+n	Tinkatuff
+n	Tirtouga
+n	Toedscool
+n	Toedscruel
+n	Togedemaru
+n	Togekiss
+n	Togepi
+n	Togetic
+n	Tongue
+n	Tooth
+n	Topknot
+n	Torch Song
+n	Torchic
+n	Torkoal
+n	Torment
+n	Tornado
+n	Tornadus
+n	Tornadus Therian
+n	Torracat
+n	Torrent Volley
+n	Torterra
+n	Tortoise Stone
+n	Totodile
+n	Toucannon
+n	Toxapex
+n	Toxel
+n	Toxic
+n	Toxic Deluge
+n	Toxic Ram
+n	Toxic Spikes
+n	Toxic Torrent
+n	Toxic Toxicroak
+n	Toxicroak
+n	Toxtricity
+n	Traces of Ghost
+n	Trailblaze
+n	Tranquill
+n	Trapinch
+n	Treecko
+n	Tremor Wave
+n	Trevenant
+n	Tri Attack
+n	Tribal Feraligatr
+n	Trickmaster Gengar
+n	Triple Axel
+n	Triple Dive
+n	Triple Kick Lee
+n	Triple Punch
+n	Trop Kick
+n	Tropius
+n	Trubbish
+n	Trumbeak
+n	Tsareena
+n	Turtonator
+n	Turtwig
+n	Tusk
+n	Twin Beam
+n	Twineedle
+n	Twister
+n	Tympole
+n	Tynamo
+n	Typhlosion
+n	Tyranitar
+n	Tyrantrum
+n	Tyrogue
+n	Tyrunt
+n	U-turn
+n	Ultimate Champion
+n	Ultimate Force
+n	Ultimate Potion
+n	Ultra Ball
+n	Ultra Potion
+n	Umbral Blast
+n	Umbral Wave
+n	Umbreon
+n	Umbreon Bag
+n	Unfezant
+n	Unown
+n	Untold Nightmare
+n	Upper Hand
+n	Uproar
+n	Ursaluna
+n	Ursaring
+n	Urshifu
+n	Uxie
+n	V-create
+n	Vacuum Wave
+n	Vanillish
+n	Vanillite
+n	Vanilluxe
+n	Vanish
+n	Vaporeon
+n	Vaporeon Bag
+n	Vaporeon Cream
+n	Varoom
+n	Veluza
+n	Venipede
+n	Venom Burst
+n	Venom Crash
+n	Venom Flute
+n	Venom Stone
+n	Venomoth
+n	Venomous Gale
+n	Venonat
+n	Venoshock
+n	Venusaur
+n	Verdant Storm
+n	Vespiquen
+n	Vibrava
+n	Victini
+n	Victreebel
+n	Vigoroth
+n	Vikavolt
+n	Vileplume
+n	Vine Smash
+n	Vine Whip
+n	Viridian
+n	Virizion
+n	Virtual Tail
+n	Vital Spirit
+n	Vital Throw
+n	Vivillon
+n	Void Sphere
+n	Volbeat
+n	Volcanion
+n	Volcano Shot
+n	Volcarona
+n	Volt Breaker
+n	Volt Surge
+n	Volt Switch
+n	Volt Tackle
+n	Voltage Blast
+n	Voltage Stone
+n	Voltorb
+n	Vullaby
+n	Vulpix
+n	Wailmer
+n	Wailord
+n	Wake-Up Slap
+n	Walking Wake
+n	Walrein
+n	War Dog
+n	War Heracross
+n	War Scrafty
+n	Wartortle
+n	Wash Rotom
+n	Watchog
+n	Water Ball
+n	Water Gem
+n	Water Gun
+n	Water Pendant
+n	Water Pulse
+n	Water Shuriken
+n	Water Spout
+n	Water Stone
+n	Water-Type TM Disk
+n	Waterfall
+n	Wattrel
+n	Wave Crash
+n	Weather Ball
+n	Weavile
+n	Weedle
+n	Weepinbell
+n	Weezing
+n	Whimsicott
+n	Whirlipede
+n	Whirlpool
+n	Whirlwind
+n	Whiscash
+n	Whismur
+n	White Kyurem
+n	White Smoke
+n	Wicked Blow
+n	Wigglytuff
+n	Wiglett
+n	Wild Charge
+n	Wildbolt Storm
+n	Wimpod
+n	Wing Attack
+n	Wingeon Backpack
+n	Wingull
+n	Wishiwashi
+n	Wishiwashi School
+n	Wisp Flicker
+n	Withdraw
+n	Wo-Chien
+n	Wobbuffet
+n	Woobat
+n	Wood Hammer
+n	Wool Ball
+n	Wooloo
+n	Wooper
+n	Wooper Horn
+n	Wormadam
+n	Wormadam Sandy
+n	Wormadam Trash
+n	Wrap
+n	Wugtrio
+n	Wurmple
+n	Wynaut
+n	Wyrdeer
+n	Wyrm Lash
+n	X-Scissor
+n	Xatu
+n	Xerneas
+n	Xurkitree
+n	Yamask
+n	Yamper
+n	Yanma
+n	Yanmega
+n	Yawn
+n	Yellow Flower
+n	Yungoos
+n	Yveltal
+n	Zacian
+n	Zacian Crowned
+n	Zamazenta
+n	Zamazenta Crowned
+n	Zangoose
+n	Zap Cannon
+n	Zapdos
+n	Zarude
+n	Zebstrika
+n	Zekrom
+n	Zen Headbutt
+n	Zephyr Stone
+n	Zeraora
+n	Zigzagoon
+n	Zing Zap
+n	Zippy Zap
+n	Zoroark
+n	Zorua
+n	Zubat
+n	Zweilous
+n	Zygarde
+n	Zygarde Complete
+n	band-aid
+n	big seed
+n	black fins
+n	cat ear
+n	cloud
+n	creepy eye
+n	crimson feather
+n	cute ball
+n	dark moon
+n	doll star
+n	eruption ears
+n	fire feather
+n	fur ball
+n	ghost skull
+n	greens
+n	hyena tail
+n	ice blocks
+n	lobster claw
+n	mediling
+n	mini volcano
+n	nu ball
+n	palm leaves
+n	pawn
+n	pelican wing
+n	samurai hair
+n	seal mustache
+n	shock topknot
+n	springs
+n	strange ball
+n	tribe mark
+n	water plant
+s	abra
+s	absol
+s	aerodactyl
+s	aggron
+s	aipom
+s	alakazam
+s	altaria
+s	ampharos
+s	ancient_dragonair
+s	ancient_granbull
+s	ancient_hypno
+s	ancient_marowak
+s	ancient_meganium
+s	ancient_pinsir
+s	ancient_pupitar
+s	ancient_xatu
+s	arbok
+s	arcanine
+s	ariados
+s	aron
+s	azumarill
+s	bagon
+s	baltoy
+s	banette
+s	banshee_misdreavus
+s	barboach_hoenn
+s	bayleef
+s	beedrill
+s	beldum
+s	bellossom
+s	bellsprout
+s	blastoise
+s	blaziken
+s	brave_alakazam
+s	brave_arcanine
+s	brave_blastoise
+s	brave_charizard
+s	brave_clefable
+s	brave_mantine
+s	brave_nidoking
+s	brave_nidoqueen
+s	brave_noctowl
+s	brave_steelix
+s	brave_venusaur
+s	brute_rhydon
+s	bulbasaur
+s	butterfree
+s	cacturne
+s	camerupt
+s	cassino
+s	caterpie
+s	cerulean
+s	chansey
+s	charged_raichu
+s	charizard
+s	charmander
+s	charmeleon
+s	chikorita
+s	chinchou
+s	claydol
+s	clefable
+s	clefairy
+s	cleffa
+s	cloyster
+s	combusken
+s	corphish
+s	corsola
+s	crawdaunt
+s	crobat
+s	croconaw
+s	cubone
+s	cyndaquil
+s	dark_crobat
+s	delibird
+s	dewgong
+s	diglett
+s	dodrio
+s	doduo
+s	donphan
+s	dragonair
+s	dragonite
+s	dratini
+s	drowzee
+s	dugtrio
+s	dunsparce
+s	dusclops
+s	duskull
+s	ekans
+s	electabuzz
+s	electrike
+s	electrode
+s	elekid
+s	enigmatic_girafarig
+s	enraged_typhlosion
+s	evil_cloyster
+s	exeggcute
+s	exeggutor
+s	exploud
+s	farfetch_d
+s	fearow
+s	feraligatr
+s	flaaffy
+s	flygon
+s	forretress
+s	freezing_dewgong
+s	furious_ampharos
+s	furious_gyarados
+s	furious_magmar
+s	furious_pidgeot
+s	furious_sandslash
+s	furious_scyther
+s	furious_skarmory
+s	furious_wigglytuff
+s	furret
+s	gardevoir
+s	gastly
+s	gengar
+s	geodude
+s	girafarig
+s	glalie
+s	gligar
+s	gloom
+s	golbat
+s	goldeen
+s	golduck
+s	golem
+s	granbull
+s	graveler
+s	grimer
+s	grovyle
+s	growlithe
+s	grumpig
+s	gyarados
+s	hard_golem
+s	haunter
+s	heavy_piloswine
+s	heracross
+s	hitmonchan
+s	hitmonlee
+s	hitmontop
+s	hoenn
+s	hoothoot
+s	hoppip
+s	horsea
+s	houndoom
+s	houndour
+s	hypno
+s	igglybuff
+s	ivysaur
+s	jigglypuff
+s	jumpluff
+s	jynx
+s	kabuto
+s	kabutops
+s	kadabra
+s	kakuna
+s	kangaskhan
+s	kanto
+s	kingdra
+s	kingler
+s	kirlia
+s	koffing
+s	krabby
+s	lairon
+s	lanturn
+s	lapras
+s	larvitar
+s	ledian
+s	ledyba
+s	lickitung
+s	lombre
+s	lotad
+s	loudred
+s	lucario
+s	ludicolo
+s	machamp
+s	machoke
+s	machop
+s	magby
+s	magcargo
+s	magmar
+s	magnemite
+s	magnetic_electabuzz
+s	magneton
+s	makuhita
+s	manectric
+s	mankey
+s	mantine
+s	mareep
+s	marill
+s	marowak
+s	marshtomp
+s	mawile
+s	medicham
+s	meditite
+s	meganium
+s	meowth
+s	metang
+s	metapod
+s	mightyena
+s	milch_miltank
+s	miltank
+s	misdreavus
+s	mr_mime
+s	mudkip
+s	muk
+s	natu
+s	nidoking
+s	nidoqueen
+s	nidoranfe
+s	nidoranma
+s	nidorina
+s	nidorino
+s	ninetales
+s	noctowl
+s	numel
+s	nuzleaf
+s	octillery
+s	oddish
+s	omanyte
+s	omastar
+s	onix
+s	orre
+s	outland
+s	outland-2001
+s	outland-2002
+s	outland-2003
+s	outland-2004
+s	outland-2005
+s	outland-2006
+s	outland-2007
+s	outland-2008
+s	outland-2009
+s	outland-2010
+s	outland-2011
+s	outland-2012
+s	outland-2013
+s	outland-2014
+s	outland-2015
+s	outland-2016
+s	outland-2017
+s	outland-2018
+s	outland-2019
+s	outland-2020
+s	outland-2021
+s	outland-2022
+s	outland-2023
+s	outland-2024
+s	outland-2025
+s	outland-2026
+s	outland-2027
+s	outland-2028
+s	outland-2029
+s	outland-2030
+s	outland-2031
+s	outland-2032
+s	outland-2033
+s	outland-2034
+s	outland-2035
+s	outland-2036
+s	outland-2037
+s	outland-2038
+s	outland-2039
+s	outland-2040
+s	outland-2041
+s	outland-2042
+s	outland-2043
+s	outland-2044
+s	outland-2045
+s	outland-2046
+s	outland-2047
+s	outland-2048
+s	outland-2049
+s	outland-2050
+s	outland-2051
+s	outland-2052
+s	outland-2053
+s	outland-2054
+s	outland-2055
+s	outland-2056
+s	outland-2057
+s	outland-2058
+s	paras
+s	parasect
+s	pelipper
+s	persian
+s	pewter
+s	phanpy
+s	pichu
+s	pidgeot
+s	pidgeotto
+s	pidgey
+s	pikachu
+s	piloswine
+s	pineco
+s	pinsir
+s	politoed
+s	poliwag
+s	poliwhirl
+s	poliwrath
+s	ponyta
+s	poochyena
+s	primeape
+s	psy_jynx
+s	psyduck
+s	pupitar
+s	quagsire
+s	quilava
+s	qwilfish
+s	raichu
+s	ralts
+s	rapidash
+s	raticate
+s	rattata
+s	remoraid
+s	rhydon
+s	rhyhorn
+s	riolu
+s	roll_donphan
+s	sableye
+s	sandshrew
+s	sandslash
+s	sceptile
+s	scizor
+s	scyther
+s	seadra
+s	seaking
+s	sealeo
+s	seedot
+s	seel
+s	sentret
+s	seviper
+s	shelgon
+s	shellder
+s	shiftry
+s	shuckle
+s	skarmory
+s	skiploom
+s	slakoth
+s	slowbro
+s	slowpoke
+s	slugma
+s	smoochum
+s	sneasel
+s	snorlax
+s	snorunt
+s	snubbull
+s	spearow
+s	spheal
+s	spinarak
+s	spoink
+s	squirtle
+s	stantler
+s	starmie
+s	staryu
+s	steelix
+s	sunflora
+s	sunkern
+s	swablu
+s	swampert
+s	swellow
+s	swinub
+s	taekwondo_hitmonchan
+s	taekwondo_hitmonlee
+s	taekwondo_hitmontop
+s	taillow
+s	tangela
+s	tauros
+s	teddiursa
+s	tentacool
+s	tentacruel
+s	togepi
+s	togetic
+s	torchic
+s	torkoal
+s	totodile
+s	trapinch
+s	treecko
+s	tribal_feraligatr
+s	trickmaster_gengar
+s	tropius
+s	typhlosion
+s	tyranitar
+s	tyrogue
+s	unova
+s	unova-5000
+s	unova-6000
+s	unova-6500
+s	unova-8000
+s	ursaring
+s	venomoth
+s	venonat
+s	venusaur
+s	vibrava
+s	victreebel
+s	vigoroth
+s	vileplume
+s	viridian
+s	voltorb
+s	vulpix
+s	walrein
+s	war_heracross
+s	wartortle
+s	weedle
+s	weepinbell
+s	weezing
+s	whismur
+s	wigglytuff
+s	wingull
+s	wobbuffet
+s	wooper
+s	xatu
+s	yanma
+s	zangoose
+s	zubat
+r	common
+r	epic
+r	legendary
+r	mythic
+r	rare
+r	uncommon

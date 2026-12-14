@@ -1,6 +1,6 @@
-# Leitura total do assistente (opcional, desligada por padrão)
+# Leitura total do assistente (vem junto com o Modo assistente)
 
-Ligue em ⋯ (Mais), na pílula **Leitura** ao lado do rótulo do Modo assistente (precisa do Modo assistente ligado). Desligar o Modo assistente desliga a Leitura. No `deck.json` o campo é `Leitura` (padrão `false`; arquivo antigo sem o campo abre igual).
+Ligue no menu **Configurações** (⋯), grupo **Assistente de IA**, no interruptor **Modo assistente**: ele liga o assistente e a leitura juntos (não há mais um interruptor Leitura separado). Desligar desliga os dois. O texto do item diz que a IA lê status, drops, menus e batalha, nunca chat, amigos e bloqueios, e que o simulador liga esse modo. Abrir o simulador liga o Modo assistente sozinho. No `deck.json` só existe `Assistente`; `Leitura` e `LeituraAmpla` são derivados dele (um arquivo antigo com esses campos abre igual e eles são ignorados).
 
 ## O que faz
 A IA escreve linhas no `assistente\pedido.txt`, uma por passo: `tela conta=N acao=<ação> chave=valor`. O app navega, lê e grava `assistente\consulta-tela-...json`. Cada passo vai também para o `consultas.log` e para o `deck.log`.

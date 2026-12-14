@@ -131,10 +131,19 @@ internal sealed class DeckConfig
     /// <summary>Modo assistente (SÓ LEITURA, desligado por padrão): com ele ligado, o deck grava o estado das contas em assistente\ quando existe o pedido assistente\pedido.txt.</summary>
     public bool Assistente { get; set; }
 
-    /// <summary>Leitura total do assistente (pílula "Leitura", desligada por padrão): deixa a IA só NAVEGAR e LER as telas do jogo (abrir, aba, rolar, ler, fechar). Só vale com o Modo assistente ligado; deck.json antigo sem o campo abre com falso.</summary>
-    public bool Leitura { get; set; }
+    /// <summary>
+    /// Leitura (total e ampla) do assistente: NÃO é mais um campo separado. Ela é uma coisa só com o Modo assistente (ligado = assistente + leitura juntos,
+    /// desligado = nenhum dos dois). Fica como propriedade derivada, fora do deck.json: um deck.json de antes, com <c>Leitura</c> ou <c>LeituraAmpla</c>, é lido
+    /// sem erro e o estado do Modo assistente é o único que vale (ele não se perde).
+    /// </summary>
+    [JsonIgnore]
+    public bool Leitura => Assistente;
 
-    /// <summary>Contador anônimo de uso (menu ⋯): 1 aviso por dia ao abrir, só com o id aleatório abaixo e a versão. Ligado por padrão.</summary>
+    /// <summary>Leitura ampla: a mesma coisa que o Modo assistente (derivada; veja <see cref="Leitura"/>).</summary>
+    [JsonIgnore]
+    public bool LeituraAmpla => Assistente;
+
+    /// <summary>Contador anônimo de uso (Configurações): 1 aviso por dia ao abrir, só com o id aleatório abaixo e a versão. Ligado por padrão, com aviso uma vez.</summary>
     public bool UsageCount { get; set; } = true;
 
     /// <summary>Id aleatório desta instalação (sem relação com contas ou PC); só o contador usa.</summary>
@@ -143,14 +152,39 @@ internal sealed class DeckConfig
     /// <summary>O último dia (UTC, aaaa-mm-dd) em que o contador avisou.</summary>
     public string? LastPingDay { get; set; }
 
+    /// <summary>Medições de caçada para calibrar o simulador: DESLIGADO por padrão, separado do contador de uso (Configurações). Ver MedicaoEnvio.cs.</summary>
+    public bool MedicaoEnvio { get; set; }
+
+    /// <summary>Id aleatório das medições (outro, sem relação com o do contador); só existe com a opção ligada e muda todo mês.</summary>
+    public string? IdMedicao { get; set; }
+
+    /// <summary>O mês (aaaa-mm, UTC) em que o id de medição foi criado.</summary>
+    public string? MesIdMedicao { get; set; }
+
+    /// <summary>O último dia (UTC) em que as medições foram enviadas (no máximo 1 envio por dia).</summary>
+    public string? UltimoEnvioMedicao { get; set; }
+
+    /// <summary>O último dia (UTC) em que o agregado foi baixado.</summary>
+    public string? UltimoDownloadAgregado { get; set; }
+
+    /// <summary>Hashes dos trechos já enviados (para não repetir; sem dado legível).</summary>
+    public List<string> MedicaoEnviados { get; set; } = new();
+
+    /// <summary>Se o deck já mostrou o aviso do contador (uma vez só; o contador só conta depois do aviso).</summary>
+    public bool ContadorAvisado { get; set; }
+
     /// <summary>Quando o deck checou atualização pela última vez (milissegundos Unix): a checagem automática é ao abrir e a cada 6 h com o app aberto.</summary>
     public long VersaoChecadaEm { get; set; }
 
     /// <summary>A última versão nova de que o deck já avisou (aviso roxo na HUD ou na bandeja): cada versão é avisada uma vez só.</summary>
     public string? VersaoAvisada { get; set; }
 
-    /// <summary>O que o X do deck faz: "" (perguntar SEMPRE; só grava "tray" ou "exit" se a pessoa marcar "Não perguntar de novo", ou pelo menu ⋯), "tray" (vai para a bandeja do Windows, farmando) ou "exit" (fecha).</summary>
+    /// <summary>O que o X do deck faz: "" (perguntar SEMPRE; só grava "tray" ou "exit" se a pessoa marcar "Não perguntar de novo", ou por Configurações), "tray" (vai para a bandeja do Windows, farmando) ou "exit" (fecha).</summary>
     public string TrayClose { get; set; } = "";
+
+
+    /// <summary>Se o deck já avisou, ao minimizar pela 1ª vez, que continua farmando na bandeja (o aviso sai uma vez só).</summary>
+    public bool MinimizeHintShown { get; set; }
 
     /// <summary>Pegar sozinho o baú de bônus da Twitch (+50 a cada ~15 min, que só vem para quem clica).</summary>
     public bool ClaimTwitchBonus { get; set; } = true;

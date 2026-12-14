@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Simulador de farm</title>
+<link rel="stylesheet" href="tokens-natal.css">
+<link rel="stylesheet" href="simulador.css">
+</head>
+<body>
+<aside class="painel" id="painelSim" aria-label="Simulador de farm">
+  <div class="topo">
+    <div class="marca"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0l1.5 5H15l-4.2 3.1 1.6 5L8 10.2 3.6 13.1l1.6-5L1 5h5.5z"/></svg>Farm</div>
+    <span class="esp"></span>
+    <label class="conta-sel" id="contaSel" hidden><span class="so-leitor">Conta</span><select id="selConta" aria-label="Conta que o simulador lê"></select></label>
+    <button type="button" class="icone" id="btnAtualizar" aria-label="Atualizar" title="Ler a conta de novo">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-3.5M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 3.5M20 20v-4h-4"/></svg>
+    </button>
+    <button type="button" class="icone" id="btnFechar" aria-label="Fechar o simulador" title="Fechar">
+      <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg>
+    </button>
+  </div>
+  <div class="corpo" id="corpo" tabindex="-1" aria-live="polite"></div>
+</aside>
+<script src="dados.js"></script>
+<script src="motor.js"></script>
+<script src="simulador-tradutor.js"></script>
+<script src="simulador.js"></script>
+</body>
+</html>

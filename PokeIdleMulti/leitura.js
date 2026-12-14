@@ -7,6 +7,8 @@
 (() => {
   const isPage = typeof window !== 'undefined' && typeof document !== 'undefined';
   if (isPage && window.top !== window) return;
+  // Só no jogo (pokeidle.io e subdomínios; o C# troca a marca TESTE por deck.test só no autoteste): em qualquer outro site o script não faz nada.
+  if (isPage && !(/^(.+\.)?pokeidle\.io$/.test(location.hostname)/*TESTE*/)) return;
   if (isPage && window.__deckLeitura) { window.__deckLeitura.start(); return; }
 
   const CLIQUES_MIN = 20;

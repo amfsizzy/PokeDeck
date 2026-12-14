@@ -113,7 +113,9 @@ internal static class Pvp
         $")), window.__deckPvp.set({(on ? "true" : "false")})) : false";
 
     /// <summary>O script da página (pvp.js).</summary>
-    public static string Script { get; } = ReadScript();
+    public static string Script => Seguranca.AplicaTeste(_modelo);
+
+    private static readonly string _modelo = ReadScript();
 
     private static readonly JsonSerializerOptions Json = new()
     {

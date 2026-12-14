@@ -1,13 +1,15 @@
-# Modo assistente (Avançado, opcional, desligado por padrão)
+# Modo assistente (só leitura)
 
-Opcional, desligado por padrão, para usuários avançados; os riscos são de quem ligar. Deixa uma IA (Claude ou outra, no mesmo PC) **ler** o estado das contas do PokeDeck. **A IA não faz ações concretas no jogo**: não compra, vende, anuncia, move pokémon, troca caçada nem clica. Só pede leituras (arquivos de leitura e consultas de leitura, como pesquisar o mercado ou abrir telas só para ler).
+Deixa o assistente (Claude, no mesmo PC) **ler** o estado das contas do PokeDeck sem foto e sem poder clicar, comprar ou vender. Nenhuma ação no jogo existe neste modo; o app só faz **consultas** (pedido explícito, lista de permitidos, abaixo).
 
 ## Ligar e desligar
 
-Menu **⋯ (Mais) da HUD → Modo assistente** ("deixa o assistente ler o estado das contas (só leitura)"). Desligado por padrão; fica salvo no `deck.json` (`Assistente`).
+Menu **Configurações (⋯) da HUD → Assistente de IA → Modo assistente** ("deixa o assistente ler o estado das contas (só leitura)"). Desligado por padrão; fica salvo no `deck.json` (`Assistente`).
 
 - **Ligado**: o deck só vigia a pasta `assistente\` (um `FileSystemWatcher`). **Nada é lido nem gravado por tempo.** Sem pedido, o custo é zero de gravação e zero de leitura de página.
 - **Desligado**: a pasta `assistente\` é apagada, o vigia é fechado e a página para de guardar dados (na próxima carga o script nem entra).
+
+- **Um interruptor só**: o Modo assistente e a leitura (ampla e de telas) são a mesma coisa. Ligado = assistente + leitura juntos; desligado = nenhum dos dois. O item mostra 1 ou 2 frases: lê status, drops, menus e batalha, nunca chat, amigos e bloqueios, e o simulador liga este modo (abrir o simulador liga o Modo assistente).
 
 Pasta: `%LOCALAPPDATA%\PokeDeck\assistente\` (com `--data-dir`, dentro dessa pasta de dados).
 
@@ -31,7 +33,7 @@ O assistente pode **pesquisar sozinho**, sem a pessoa abrir o mercado nem digita
 | `precos conta=1 pagina=0` | Tabela de preços (últimas vendas do mercado, 30 por página) | `market.historicoGlobal` |
 | `ranking conta=1 aba=nivel` | ranking; abas `nivel poder medalhas capturas torre coins gemas elo pvpMensal bosses guild guildGlobal` (padrão `nivel`; `bosses` aceita `boss=<chave>`) | `ranking.pedir` |
 | `perfil conta=1 nick=Bezeno` | perfil público de um jogador (nível, capturas, vitrine de pokémons…) | `ranking.perfil` |
-| `resumo` | o **resumo da noite** do deck (as mesmas linhas do menu ⋯ → Resumo da noite: pontos, bônus, baús, pausas, RAM, tempo farmando sem ninguém mexer). Leitura do diário local do deck: **não pede `conta=`**, não fala com o jogo e não conta no limite de 3 s / 120 por hora. A resposta vem em `resumo` (lista de linhas de texto) | nenhuma (nada vai ao jogo) |
+| `resumo` | o **resumo da noite** do deck (as mesmas linhas do menu Configurações → Resumo da noite: pontos, bônus, baús, pausas, RAM, tempo farmando sem ninguém mexer). Leitura do diário local do deck: **não pede `conta=`**, não fala com o jogo e não conta no limite de 3 s / 120 por hora. A resposta vem em `resumo` (lista de linhas de texto) | nenhuma (nada vai ao jogo) |
 | `guilda conta=1 id=168` ou `nome=BRUTALITY` | detalhe de uma guilda (membros, times); `nome=` acha o id no ranking global (2 mensagens) | `guild.detalhe` (+ `ranking.pedir`) |
 
 ### Telas do jogo (todas as páginas, só leitura)
@@ -104,7 +106,7 @@ Não dá: seus anúncios, histórico de vendas/compras da conta, favoritos (outr
 | `conta-N-deposito.json` | todos os pokémons da conta (a lista `pokemons` do jogo, com os campos usados no mercado) |
 | `geral.json` | versão do app, horário, contas ligadas, **lista oficial de streamers** (Twitch/Kick), últimas linhas do `deck.log` e dos resgates |
 
-Exemplos fictícios (valores inventados): `docs\exemplo-assistente\`.
+Exemplos reais com valores cortados e o nick trocado: `docs\exemplo-assistente\`.
 
 ### `conta-N.json`
 
@@ -123,22 +125,39 @@ Os nomes de campos são os do jogo, sem tradução e sem regra inventada.
 
 ### Lista oficial de streamers (`geral.json → streamersOficiais`)
 
-O bloco `twitch` e o bloco `kick` do estado, como o jogo manda: `pct`/`minutos` (tamanho e duração do bônus), `recompensas` (tipo xp/captura/shiny, título, **custo** em pontos), `pacotes`, e `oficiais` (nome, `canal` na Twitch ou `slug` na Kick, `aoVivo`, `espectadores`, `ativo`). O login e os bônus **da pessoa** não entram.
+O bloco `twitch` e o bloco `kick` do estado, como o jogo manda: `pct`/`minutos` (tamanho e duração do bônus), `recompensas` (tipo xp/captura/shiny, título, **custo** em pontos), `pacotes`, e `oficiais` (nome, `canal` na Twitch ou `slug` na Kick, `aoVivo`, `espectadores`, `ativo`). O login e os bônus **da pessoa** não entram. Conferido no teste: a Kick oficial tem 25 canais e **não** inclui `surskity`.
 
 ## O que NÃO é gravado
 
 Filtro por **lista de permitidos**, em duas camadas:
 
-1. Na página (`assistente.js`): só as chaves do estado da lista de permitidos (ou com nome de mercado/loja/preço) entram; cada valor passa por um filtro que deixa só números, booleanos, textos curtos, listas e objetos (até 5 níveis). Todo o resto vira só um **nome** em `chavesNaoGravadas`. Mensagens de batalha nem são lidas.
+1. Na página (`assistente.js`): só as chaves do estado da lista de permitidos (ou com nome de mercado/loja/preço) entram; cada valor passa por um filtro que deixa só números, booleanos, textos curtos, listas e objetos (até 5 níveis). Todo o resto vira só um **nome** em `chavesNaoGravadas`. A batalha e as demais mensagens passam pela **leitura ampla** (seção abaixo), que tem filtro próprio e nunca guarda chat, amigos nem bloqueios.
 2. No deck (`Assistente.Clean`), sobre o JSON final de cada arquivo: remove qualquer chave com nome de cookie, token, senha, e-mail, sessão, autorização, hash, assinatura, login, IP, dispositivo… e troca por `[removido]` textos com cara de JWT, e-mail, `Bearer`, `auth-token`, id de sessão, uuid, texto opaco longo ou hexadecimal longo. Linhas de log com essas palavras são descartadas.
 
 Nunca entram: cookies, tokens, cabeçalhos de autenticação, senhas, e-mails, ids de sessão. O modo não captura tela e não abre porta de rede. Ao jogo, só manda as mensagens de consulta da lista de permitidos (seção "Consultas sob pedido"), e só quando há um pedido; fora isso o script só escuta o socket e o `fetch` de respostas de mercado.
 
+## Leitura ampla (tudo o que a página recebe do jogo, só escuta)
+
+Desde a 0.3.3 o assistente lê **tudo o que a página recebe do jogo** (status, batalha, drops, PvP, menus...), organizado por assunto, e não só o estado e o mercado. É só escuta: o envio ao jogo (`enviar`, lista de permitidos) é o mesmo, byte a byte; não há clique; continua um só `socket.send` e um só `fetch` (o do arquivo de preços).
+
+- **Por assunto ("balde")**: uma tabela única (`TIPO_BALDE` no `assistente.js`) leva o tipo da mensagem (campo `t`, lido do cabeçalho antes de qualquer `JSON.parse`) ao balde `estado`, `batalha`, `drops`, `pvp`, `mercado`, `outros` ou `desconhecido`. **Lista permitida**: só os tipos PROVADOS (a tabela, mais o mercado) entram com conteúdo. Tipo desconhecido cai em `desconhecido` e guarda **só** o nome do tipo, a contagem, o tamanho e os horários, nunca o conteúdo, até alguém pôr uma linha na tabela (com a prova em `docs\SIMULADOR-AMOSTRAS.md`). Só os formatos PROVADOS na coleta real (`docs\SIMULADOR-AMOSTRAS.md`) têm contador próprio.
+- **Anel + tetos**: cada balde guarda só as últimas N mensagens (estado 2, batalha 4, drops 20, pvp 3, outros 5, desconhecido 0: só conta), com teto de bytes por balde e de 220 KB no total (sai primeiro a mais antiga); uma mensagem passa de 24 KB vira só "cortado"; acima de 600 KB (o `welcome`) só conta, e fora do estado nem se faz o `JSON.parse` de mensagem acima de 192 KB; cada objeto guarda no máximo 60 chaves. O balde `mercado` só conta aqui (o mercado já tem o bloco próprio `mercado`).
+- **Batalha vira contador**, não pacote: abates, XP ganho (`xp`, `xpTreinador`, `xpPokemon`), ouro, dano do jogador, selvagens vistos (nível mínimo/máximo/médio, vida máxima média e maior), tempo entre abates (medido na chegada dos pacotes) e a contagem dos tipos de evento (`spawn`, `ataque`, `morte` e o que aparecer). A amostra do balde `batalha` é guardada só a cada 10 s (os contadores contam todos os pacotes). A `morte` com `drops` não vazio guarda o item no balde `drops` (formato do item ainda NÃO confirmado: guardado como veio, filtrado).
+- **Índice**: `assistente\indice.json` (por conta: tipo, balde, contagem, bytes, maior mensagem, primeira e última vez, tamanho por balde e os contadores da batalha, com a versão do esquema, hoje 1) e, por conta, `conta-N-leitura.json` (contadores, anéis e índice completos). Gravados só sob pedido, junto com os outros arquivos; sem timer de fundo; somem quando o Modo assistente desliga (a pasta inteira é apagada).
+- **NÃO lê chat, amigos nem bloqueios (nem a contagem)**: tipos de mensagem de chat, amigos, bloqueios, conversa/DM/sussurro, mensagem, canal, correio, caixa de entrada, mural, notificação, grupo/party, sala, denúncia, mute, convite, comunidade, guilda e de autenticação (login, token, sessão, vínculo com Twitch/Kick/Discord) são descartados pelo cabeçalho, sem guardar nem o nome nem a quantidade; chaves com esses nomes (e `text`, `texto`, `message`, `whisper`, `fala`, `shout`, `sala`) são removidas em qualquer nível (também do `tiposDeMensagem` e de `chavesNaoGravadas`). Nomes de outros jogadores e textos de conversa NUNCA chegam ao disco, por LISTA PERMITIDA (nas duas camadas, `assistente.js` e `Assistente.cs`): texto só é guardado em chave provada (`nome`, `name`, `species`, `especie`, `item`, `golpe`, `huntSlug`, tipos elementais...) DENTRO de objeto provado (`pokemon`, `pokemons`, `selvagem`, `item`, `drops`, `ficha`, `ev`), e só no balde que o admite (pvp e outros: só `pokemon`); qualquer outro texto vira `[jogador]`, array de strings fora de chave provada vira só contagem, e abaixo de chave de pessoa (`participantes`, `jogadores`, `lista`, `top`, `membros`, `equipe`, `nick`, `dono`...) nem o nome das chaves fica. As chaves são normalizadas antes (minúsculas, sem acento, sem `_`, `-` nem `.`). Número e booleano de chave não provada ficam. Nome de tipo de mensagem só é gravado para os tipos provados; todo tipo desconhecido soma só no total `desconhecido` (contagem, tamanho e horários), sem nome. `tiposDeMensagem` usa a mesma lista (o resto soma em `outros`) e os eventos de batalha só têm nome para `spawn`, `ataque` e `morte` (o resto soma em `outros`). Mensagem de batalha acima de 32 KB só conta bytes. Tipos como `toString`, `constructor` e `__proto__` são ignorados e nada é gravado em objeto comum.
+- **Segredos**: o mesmo filtro das duas camadas (JS e `Assistente.CleanLeitura` + `Clean` no C#), em qualquer nível.
+- **Interruptor**: não existe mais um interruptor só da leitura. Modo assistente e leitura (ampla e de telas) são **uma coisa só**: o item único **Modo assistente** em Configurações liga os dois juntos e, desligado, nenhum dos dois funciona. `DeckConfig.Leitura` e `DeckConfig.LeituraAmpla` viraram propriedades derivadas (`= Assistente`, fora do `deck.json`). Um `deck.json` antigo com `Leitura` ou `LeituraAmpla` abre sem erro, esses campos são ignorados e o estado do Modo assistente se mantém (quem tinha o assistente ligado passa a ter a leitura ligada junto). O script da página entra sempre completo (os bytes enviados ao jogo são os mesmos de antes, com a leitura ampla ligada).
+
+Medida (2026-12-10, instância de teste com a conta de testes caçando Barboach nível 1000; 90 s por rodada, a leitura ampla ligada e desligada na mesma sessão, duas vezes): CPU 6,9% e 5,6% de um núcleo com a leitura contra 6,8% e 9,9% sem; RAM do jogo 175 e 156 MB com contra 155 e 160 MB sem. A diferença some no ruído. Custo por mensagem no Node: ~30 a 65 µs por pacote de batalha (a ~39 por minuto) e sem diferença no `estado`; o `welcome` só conta. A memória guardada é no máximo 220 KB por conta.
+
 ## Custo
 
-Sem pedido: um `FileSystemWatcher` e o script na página, que lê só as mensagens `welcome`, `estado` e de mercado (a batalha, o chat etc. só são contadas por nome). Com pedido: uma leitura de cada conta aberta (o que já está na memória do script, o resumo do AutoHunt/PvP/recompra e as lives) e a escrita de 9 arquivos pequenos.
+Sem pedido: um `FileSystemWatcher` e o script na página, que lê as mensagens `welcome`, `estado` e de mercado e, pela leitura ampla, classifica as demais pelo cabeçalho (sem `JSON.parse` do que só precisa ser contado) e mantém contadores e anéis pequenos na memória da página (teto de 220 KB; medidas na seção da leitura ampla). Com pedido: uma leitura de cada conta aberta (o que já está na memória do script, o resumo do AutoHunt/PvP/recompra e as lives) e a escrita de 9 arquivos pequenos.
 
 ## Testes
+
+- `node scripts\teste-leitura-ampla.cjs`: contadores com pacotes no formato provado, segredos em qualquer nível nunca chegam ao resumo, chat/amigos/bloqueios/autenticação nunca aparecem (nem nome, nem contagem), nome de outra pessoa mascarado, tetos de tamanho, um só `send` e um só `fetch` no código, interruptor e stop.
+- `scripts\lancar-teste-leitura.ps1` + `node scripts\teste-leitura-ampla-live.cjs 9431 150`: instância oculta de teste (dados de teste existentes, porta 9431): confere a leitura ampla contra um contador independente de mensagens cruas, os arquivos gravados e a varredura de segredos. `scripts\medir-leitura.ps1` mede RAM e CPU.
 
 - `node scripts\teste-consultas.cjs`: pedido em texto, lista de permitidos (nenhuma compra/venda/anúncio/cancelar/troca sai, nem forjada), limite de 3 s e 120/h, desligado/desconectado. Inclui: os 246 tipos do cliente do jogo (só os 21 de consulta passam), a lista de ações de cada tela, as consultas das telas, e wiki/loja/mapa/inventário/passe sem mensagem.
 - `scripts\lancar-teste-tudo.ps1` + `node scripts\teste-tudo-live.cjs 9393`: instância oculta de teste (CDP) com uma consulta real de cada tela nova, os frames que saíram pelo socket, recusa das ações, tela aberta e varredura de segredos.
@@ -146,3 +165,7 @@ Sem pedido: um `FileSystemWatcher` e o script na página, que lê só as mensage
 - A consulta `resumo` é coberta no `teste-tudo-live.cjs` (devolve as linhas do resumo da noite sem `conta=` e sem nada sair para o jogo; `resumos`/`resumo_noite` são recusados).
 - `node scripts\teste-assistente.cjs`: filtro e serialização (chaves/valores secretos em qualquer nível, só o permitido, deltas, limite de 200 KB, lista oficial, stop/start).
 - `scripts\lancar-teste-assistente.ps1` + `node scripts\teste-assistente-live.cjs 9381`: instância oculta de teste (CDP): interruptor do menu, pasta vazia sem pedido, `pedido.txt`, abrir Market e RMT no jogo, desligar apaga a pasta, varredura dos JSON por padrões de segredo.
+
+## Medição por caçada (segunda rodada do simulador)
+
+A leitura ampla agora também conta, por trecho de caçada, abates, XP, ouro e drops por minuto (`leitura.contadores.medicao`), só números. O deck grava `medicao-conta-N.json` na pasta do assistente (sem nick, até 100 trechos). O código de envio do `assistente.js` não mudou (há um teste de hash).

@@ -11,6 +11,11 @@ namespace PokeIdleMulti;
 /// </summary>
 internal sealed class PointsRedeemer
 {
+    /// <summary>O relógio das regras de tempo (os testes andam com ele; no app é o relógio da máquina).</summary>
+    internal static Func<DateTime> Clock = () => DateTime.Now;
+
+    private static DateTime Now => Clock();
+
     /// <summary>A duração (1, 3, 5 ou 10 h) que o resgate AUTOMÁTICO pede; sem ela liberada, a mais próxima menor. Vem do deck.json (por conta e site).</summary>
     public int AutoHours { get; set; } = 1;
 
@@ -25,6 +30,13 @@ internal sealed class PointsRedeemer
 
     // Saldo que sobe até esse tempo depois de um resgate, bem mais do que assistir dá, é o bônus devolvido.
     private static readonly TimeSpan RefundWindow = TimeSpan.FromMinutes(30);
+
+    // Saldo lido logo depois do baú ou do resgate pode ser de antes deles (a leitura atrasada): não vale para dizer
+    // que os pontos voltaram.
+    private static readonly TimeSpan SettleWait = TimeSpan.FromSeconds(60);
+
+    // "Os pontos voltaram" só vale com uma segunda leitura, pelo menos isto depois da primeira, ainda em cima do limite.
+    private static readonly TimeSpan RefundConfirmGap = TimeSpan.FromSeconds(30);
 
     // O Client-Id do próprio site da Twitch, o mesmo do player.
     internal const string TwitchClientId = "kimne78kx3ncx6brgo4mv6wki5h1ko";
@@ -103,13 +115,16 @@ internal sealed class PointsRedeemer
 
         /// <summary>O script que podia resgatar, com saldo para isso, e não respondeu: o saldo que cair foi ele.</summary>
         public DateTime? UnansweredAt { get; set; }
+
+        /// <summary>A primeira leitura em cima do limite de devolução, esperando a segunda para valer (null: nenhuma pendente).</summary>
+        public DateTime? RefundSeenAt { get; set; }
     }
 
     // Saldo que cai mais que isso sem resgate do deck (descontado o que entrou) foi gasto em outro lugar com a conta.
     private const int DropLimit = 100;
 
     // O script que pode resgatar ainda está rodando (depois disso, sumiu: a live fechou no meio).
-    private static bool Spending(Channel c) => c.SpendingSince is DateTime since && DateTime.Now - since < TimeSpan.FromMinutes(2);
+    private static bool Spending(Channel c) => c.SpendingSince is DateTime since && Now - since < TimeSpan.FromMinutes(2);
 
     /// <summary>
     /// O saldo caiu sem resgate do deck: o resgate que ficou sem resposta do player (passou mesmo), ou pontos gastos em
@@ -121,7 +136,7 @@ internal sealed class PointsRedeemer
         if (c.Points is not int before || balance >= before + gained - DropLimit)
             return null;
         int spent = before + gained - balance;
-        if (c.UnansweredAt is DateTime at && DateTime.Now - at < TimeSpan.FromMinutes(10))
+        if (c.UnansweredAt is DateTime at && Now - at < TimeSpan.FromMinutes(10))
         {
             c.UnansweredAt = null;
             c.RedeemedAt = at;
@@ -194,7 +209,7 @@ internal sealed class PointsRedeemer
     public string? Earned(string channel, string reason, int points, int? balance)
     {
         var c = Touch(channel);
-        var now = DateTime.Now;
+        var now = Now;
         c.Gains.Add((now, points));
         c.Gains.RemoveAll(g => now - g.At > TimeSpan.FromHours(1));
         if (reason == "WATCH")
@@ -237,7 +252,7 @@ internal sealed class PointsRedeemer
     /// </summary>
     public List<string> NewQuiet(IEnumerable<string> open)
     {
-        var now = DateTime.Now;
+        var now = Now;
         var quiet = new List<string>();
         foreach (var channel in open)
             if (_channels.TryGetValue(channel, out var c) && !c.QuietNoted && Quiet(c, now))
@@ -252,6 +267,13 @@ internal sealed class PointsRedeemer
     /// <summary>Por que parou de resgatar nesta conta (null: resgatando).</summary>
     public string? Stopped { get; private set; }
 
+    // Onde e com que saldo o "pontos voltaram" parou o resgate (para o parado se soltar quando o saldo cair de verdade).
+    private string? _stopChannel;
+    private int? _stopBalance;
+
+    // Já houve resgate desta conta que ficou (o saldo não voltou): então "pontos voltaram" não é Twitch/Kick sem vincular.
+    private bool _spendHeld;
+
     /// <summary>Sem o login do site no perfil da conta (as lives tocam, mas não dá para resgatar).</summary>
     public bool NoLogin { get; set; }
 
@@ -262,6 +284,8 @@ internal sealed class PointsRedeemer
     public void Restart()
     {
         Stopped = null;
+        _stopChannel = null;
+        _stopBalance = null;
         NoLogin = false;
         _channels.Clear();
     }
@@ -274,7 +298,7 @@ internal sealed class PointsRedeemer
     {
         if (!_channels.TryGetValue(channel, out var c))
             return "";
-        var now = DateTime.Now;
+        var now = Now;
         int hour = c.Gains.Where(g => now - g.At <= TimeSpan.FromHours(1)).Sum(g => g.Points);
         var parts = new List<string>();
         if (c.Text.Length > 0)
@@ -316,7 +340,7 @@ internal sealed class PointsRedeemer
     // A partir desse saldo os pontos do último resgate voltaram (metade do custo: assistir dá 10 a cada 5 min, e o
     // baú da Twitch, 50 a cada ~15 min).
     private static int? RefundAt(Channel c) =>
-        c.Points is int points && c.Cost is int cost && c.RedeemedAt is DateTime at && DateTime.Now - at < RefundWindow
+        c.Points is int points && c.Cost is int cost && c.RedeemedAt is DateTime at && Now - at < RefundWindow
             ? points + cost / 2
             : null;
 
@@ -329,8 +353,8 @@ internal sealed class PointsRedeemer
         // O limite de 1/h só barra com o bônus ainda ativo (mais de 3 min): com ele vencido ou acabando (SpendAllowed) o
         // resgate nunca é barrado pelo limite, só por 2 min para não gastar em dobro antes de o jogo mostrar o tempo novo.
         var gap = SpendAllowed ? MinBetweenExpiring : MinBetweenRedeems;
-        bool hourly = LastRedeemAt is not DateTime last || DateTime.Now - last >= gap;
-        return (Stopped is null && SpendAllowed && hourly && (c is null || DateTime.Now >= c.RetryAt), c is null ? null : RefundAt(c));
+        bool hourly = LastRedeemAt is not DateTime last || Now - last >= gap;
+        return (Stopped is null && SpendAllowed && hourly && (c is null || Now >= c.RetryAt), c is null ? null : RefundAt(c));
     }
 
     /// <summary>
@@ -355,7 +379,7 @@ internal sealed class PointsRedeemer
             return $"o resgate desta conta está parado: {Stopped}";
         if (!_channels.TryGetValue(channel, out var c))
             return null;
-        if (DateTime.Now < c.RetryAt)
+        if (Now < c.RetryAt)
             return $"{channel} recusou o último pedido há pouco; espere até {c.RetryAt:HH:mm} (ou resgate em outro canal)";
         if (RefundAt(c) is int limit && c.Points is int pts && pts >= limit)
             return $"os pontos do último resgate em {channel} acabaram de voltar (o jogo não somou o bônus; vincule o site no jogo)";
@@ -457,7 +481,7 @@ internal sealed class PointsRedeemer
     {
         var (spend, refund) = Plan(channel);
         if (spend)
-            Touch(channel).SpendingSince = DateTime.Now;
+            Touch(channel).SpendingSince = Now;
         var args = JsonSerializer.Serialize(new { api, channel, token, word = Word(reward), hours, down, spend, refund, kinds = ChannelOffers.KindWords(), titles = ChannelOffers.OfficialTitles() });
         return "(async a => {" +
                " const call = (path, init) => fetch(a.api + '/api/v2/channels/' + encodeURIComponent(a.channel) + path," +
@@ -520,10 +544,10 @@ internal sealed class PointsRedeemer
         var (canSpend, refund) = Plan(channel);
         spend = spend && canSpend;
         if (spend && reward is not null)
-            Touch(channel).SpendingSince = DateTime.Now;
+            Touch(channel).SpendingSince = Now;
         _channels.TryGetValue(channel, out var c);
         // O baú do aviso é um baú novo (outro id): vai mesmo com a espera de 30 min de um erro antes.
-        claim = claim && (claimId is not null || c is null || DateTime.Now >= c.ClaimRetryAt);
+        claim = claim && (claimId is not null || c is null || Now >= c.ClaimRetryAt);
         var args = JsonSerializer.Serialize(new
         {
             api, channel, token, device, clientId = TwitchClientId, word = reward is KickReward r ? Word(r) : null, hours, down, spend, refund, claim, claimId, kinds = ChannelOffers.KindWords(), titles = ChannelOffers.OfficialTitles(),
@@ -777,7 +801,7 @@ internal sealed class PointsRedeemer
                 return true;
             _channels.TryGetValue(channel, out var c);
             if (claim && root.TryGetProperty("claimId", out var id) && id.ValueKind == JsonValueKind.String
-                && (c is null || DateTime.Now >= c.ClaimRetryAt))
+                && (c is null || Now >= c.ClaimRetryAt))
                 return true;
             if (root.TryGetProperty("points", out var p) && p.TryGetInt32(out int points)
                 && root.TryGetProperty("cost", out var k) && k.TryGetInt32(out int cost))
@@ -850,7 +874,7 @@ internal sealed class PointsRedeemer
         if (!_channels.TryGetValue(channel, out var c))
             _channels[channel] = c = new Channel();
         // Conferida de novo depois de um tempo sem: a live abriu (de novo) agora.
-        var checkedNow = DateTime.Now;
+        var checkedNow = Now;
         if (c.CheckedAt is not DateTime last || checkedNow - last > TimeSpan.FromMinutes(5))
             c.OpenSince = checkedNow;
         c.CheckedAt = checkedNow;
@@ -888,7 +912,7 @@ internal sealed class PointsRedeemer
             error = "a live não respondeu";
             // O script que podia resgatar, com saldo para isso, sumiu: o resgate pode ter passado sem a resposta chegar.
             if (wasSpending && c.Points is int known && c.Cost is int needed && known >= needed)
-                c.UnansweredAt = DateTime.Now;
+                c.UnansweredAt = Now;
         }
 
         // O baú (só na Twitch): pegou, ou deu errado e espera 30 min para tentar de novo naquele canal. NOT_FOUND é o
@@ -898,7 +922,7 @@ internal sealed class PointsRedeemer
             Log?.Invoke($"{channel}: {fell}");
         if (claimed)
         {
-            c.ClaimedAt = DateTime.Now;
+            c.ClaimedAt = Now;
             c.ClaimError = null;
             Log?.Invoke($"{channel}: pegou o baú (+50" + (points is int now ? $", saldo {now})" : ")"));
         }
@@ -907,7 +931,7 @@ internal sealed class PointsRedeemer
         else if (claimError is not null)
         {
             c.ClaimError = claimError;
-            c.ClaimRetryAt = DateTime.Now + RetryWait;
+            c.ClaimRetryAt = Now + RetryWait;
             Log?.Invoke($"{channel}: o baú não passou ({claimError}); tento de novo em 30 min");
         }
         string bonus = c.ClaimError is string why ? $", baú: {why}" : c.ClaimedAt is DateTime got ? $", baú {got:HH:mm}" : "";
@@ -917,8 +941,21 @@ internal sealed class PointsRedeemer
             c.Text = error ?? "a live não respondeu";
             return null;
         }
+        // Parado por "pontos voltaram" e o saldo desse canal caiu de verdade (o resgate foi cobrado): volta a resgatar.
+        string? note = null;
+        if (Stopped is not null && _stopChannel == channel && _stopBalance is int stoppedAt && balance <= stoppedAt - DropLimit)
+        {
+            Log?.Invoke($"{channel}: o saldo caiu de {stoppedAt} para {balance}: o resgate foi cobrado de verdade; volto a resgatar nesta conta");
+            Stopped = null;
+            _stopChannel = null;
+            _stopBalance = null;
+            _spendHeld = true;
+            c.Points = balance;
+            c.RefundSeenAt = null;
+            note = $"{Site}: o resgate voltou a funcionar (o saldo caiu, então os pontos não tinham voltado)";
+        }
         // Antes de anotar o saldo novo: caiu sem resgate do deck?
-        string? note = Dropped(channel, c, balance, claimed ? 50 : 0);
+        note = Dropped(channel, c, balance, claimed ? 50 : 0) ?? note;
         if (cost is not int price)
         {
             // Sem bônus escolhido (só o baú) ou o canal sem o bônus: só o saldo.
@@ -929,17 +966,51 @@ internal sealed class PointsRedeemer
             return note;
         }
 
-        if (RefundAt(c) is int limit && balance >= limit && Stopped is null)
+        // Pontos devolvidos? Só vale com duas leituras em cima do limite, 30 s ou mais uma da outra, e nunca com a leitura
+        // de logo depois do baú ou do resgate (pode ser de antes deles). Leitura que cai para o esperado cancela.
+        bool doubtful = false;
+        if (Stopped is null && RefundAt(c) is null)
+            c.RefundSeenAt = null; // janela de 30 min vencida: a marca antiga morre junto
+        if (Stopped is null && RefundAt(c) is int limit)
         {
-            Stopped = Site == LiveSite.Kick
-                ? "os pontos voltaram (vincule a Kick no jogo, em Bônus na Kick, e salve Lives → Config… de novo)"
-                : "os pontos voltaram (vincule a Twitch no jogo, em Bônus Twitch, e salve Lives → Config… de novo)";
-            note = $"{Site}: os pontos do resgate voltaram ({Site} não vinculada no jogo?); parei de resgatar nesta conta";
-            Log?.Invoke($"{channel}: os pontos do último resgate voltaram (saldo {balance}; {Site} não vinculada no jogo?); " +
-                        "parei de resgatar nesta conta");
+            if (balance >= limit)
+            {
+                doubtful = true;
+                bool settled = !(c.ClaimedAt is DateTime cl && Now - cl < SettleWait) && !(c.RedeemedAt is DateTime rd && Now - rd < SettleWait);
+                if (!settled)
+                {
+                    // Leitura de antes do fim do baú ou do resgate: não vale.
+                }
+                else if (c.RefundSeenAt is not DateTime seen)
+                {
+                    c.RefundSeenAt = Now;
+                    Log?.Invoke($"{channel}: o saldo subiu para {balance} depois do resgate (o esperado era menos de {limit}); confiro de novo antes de parar");
+                }
+                else if (Now - seen >= RefundConfirmGap)
+                {
+                    Stopped = !_spendHeld
+                        ? Site == LiveSite.Kick
+                            ? "os pontos voltaram (vincule a Kick no jogo, em Bônus na Kick, e salve Lives → Config… de novo)"
+                            : "os pontos voltaram (vincule a Twitch no jogo, em Bônus Twitch, e salve Lives → Config… de novo)"
+                        : "os pontos do resgate voltaram duas vezes seguidas (confira o saldo no jogo); retome o resgate pelo menu";
+                    _stopChannel = channel;
+                    _stopBalance = balance;
+                    c.RefundSeenAt = null;
+                    note = $"{Site}: os pontos do resgate voltaram ({balance} em duas leituras); parei de resgatar nesta conta";
+                    Log?.Invoke($"{channel}: os pontos do último resgate voltaram (saldo {balance} em duas leituras; {Site}); " +
+                                "parei de resgatar nesta conta");
+                }
+            }
+            else
+            {
+                c.RefundSeenAt = null;
+                if (!(c.RedeemedAt is DateTime rd2 && Now - rd2 < SettleWait))
+                    _spendHeld = true;
+            }
         }
         c.Cost = price;
-        c.Points = balance;
+        if (!doubtful || Stopped is not null)
+            c.Points = balance;
         c.Paused = paused;
         c.UnansweredAt = null;
         // O de 1 h pausado no canal: o deck está no mais barato liberado (3, 5 ou 10 h).
@@ -948,7 +1019,8 @@ internal sealed class PointsRedeemer
         if (redeemed)
         {
             c.Points = balance - price;
-            c.RedeemedAt = DateTime.Now;
+            c.RedeemedAt = Now;
+            c.RefundSeenAt = null; // marca de "saldo subiu" do resgate anterior nao vale para este
             LastRedeemAt = c.RedeemedAt;
             // Resgate certo não gera aviso no cabeçalho: fica só no registro de resgates (recusa e erro continuam avisando).
             Log?.Invoke($"{channel}: resgatou {title} ({price} pontos; sobraram {balance - price}" + (skipped.Length > 0 ? $"; {skipped}" : "") + ")");
@@ -956,7 +1028,7 @@ internal sealed class PointsRedeemer
         }
         else if (refusal is not null)
         {
-            c.RetryAt = DateTime.Now + RetryWait;
+            c.RetryAt = Now + RetryWait;
             // Um resgate que falha pode ser a lista de recompensas que mudou: relê a do canal na próxima leitura.
             ChannelOffers.MarkStale(Site, channel);
             note =$"{Site}: o resgate em {channel} foi recusado (erro {refusal}); tento de novo em 30 min";

@@ -1,20 +1,18 @@
-# Builds: o exe vai nas Releases. Os dados das contas (logins) nunca entram no repositório.
+# Builds: o exe vai nas Releases. O zip do notebook leva os logins das contas: nunca no repositório.
 bin/
 obj/
-publish/
 .vs/
 *.user
 *.exe
 *.zip
-*.log
-*.png
-*.jpg
-*.jpeg
-*.csv
 teste-dados/
-*-dados/
-deck.json
-assistente/
 tudo-dados/
 tudo-*.txt
 tudo-amostras/
+capturas-fechar/
+
+# Dados de diagnostico e do assistente (podem ter conta, nome e print do jogo) e logs
+diagnostico/
+assistente/
+*.log
+capturas-anuncios/

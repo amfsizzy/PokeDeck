@@ -10,7 +10,8 @@
     <RootNamespace>PokeIdleMulti</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <Product>PokeDeck</Product>
-    <Version>0.3.2</Version>
+    <!-- A versão mostrada em ⋯ → Versão (o projeto todo é beta). -->
+    <Version>0.4.0</Version>
     <Company>PokeDeck</Company>
     <Authors>PokeDeck</Authors>
     <!-- Privacidade do exe: sem o caminho da pasta de quem compilou (o nome de usuario do Windows iria dentro do exe, na referencia ao .pdb)
@@ -25,15 +26,14 @@
     <ApplicationIcon>deck.ico</ApplicationIcon>
   </PropertyGroup>
 
-  <!-- Build de teste (porta de depuração, POKEDECK_TEST_EXT): dotnet build -p:Teste=true. O Release público NÃO define TESTE. -->
+  <!-- Build de teste (servidor falso, porta de depuração): dotnet build -p:Teste=true. O Release público NÃO define TESTE. -->
   <PropertyGroup Condition="'$(Teste)' == 'true'">
     <DefineConstants>$(DefineConstants);TESTE</DefineConstants>
   </PropertyGroup>
-  <!-- Os testes da limpeza do diagnóstico moram em TesteDiagLimpo.cs (fora do export público, tem nomes de mentira de usuário): só entram se o arquivo existir. -->
+  <!-- Os testes da limpeza do diagnóstico moram em TesteDiagLimpo.cs (nomes de mentira de usuário): só entram se o arquivo existir. -->
   <PropertyGroup Condition="'$(Teste)' == 'true' And Exists('TesteDiagLimpo.cs')">
     <DefineConstants>$(DefineConstants);TESTE_DIAG</DefineConstants>
   </PropertyGroup>
-
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
@@ -44,7 +44,15 @@
     <EmbeddedResource Include="autohunt.js" LogicalName="autohunt.js" />
     <EmbeddedResource Include="assistente.js" LogicalName="assistente.js" />
     <EmbeddedResource Include="leitura.js" LogicalName="leitura.js" />
+    <EmbeddedResource Include="vocabulario.txt" LogicalName="vocabulario.txt" />
     <EmbeddedResource Include="hud.html" LogicalName="hud.html" />
+    <EmbeddedResource Include="simulador.html" LogicalName="simulador/simulador.html" />
+    <EmbeddedResource Include="hud/tokens-natal.css" LogicalName="simulador/tokens-natal.css" />
+    <EmbeddedResource Include="simulador.css" LogicalName="simulador/simulador.css" />
+    <EmbeddedResource Include="simulador.js" LogicalName="simulador/simulador.js" />
+    <EmbeddedResource Include="simulador-tradutor.js" LogicalName="simulador/simulador-tradutor.js" />
+    <EmbeddedResource Include="motor.js" LogicalName="simulador/motor.js" />
+    <EmbeddedResource Include="dados.js" LogicalName="simulador/dados.js" />
   </ItemGroup>
 
 </Project>

@@ -7,7 +7,9 @@ namespace PokeIdleMulti;
 internal static class Leitura
 {
     /// <summary>O script da página (leitura.js).</summary>
-    public static string Script { get; } = ReadScript();
+    public static string Script => Seguranca.AplicaTeste(_modelo);
+
+    private static readonly string _modelo = ReadScript();
 
     private static string ReadScript()
     {

@@ -10,7 +10,8 @@ internal sealed partial class DeckForm
 {
     private Noite _noite = new(null);
     private NotifyIcon? _tray;
-    private bool _inTray, _exiting;
+    private bool _inTray, _exiting, _askingClose;
+    private FormWindowState _lastShownState = FormWindowState.Normal, _trayState = FormWindowState.Normal;
     private int _noiteNonce, _wakesLast = -1;
     private object? _noiteState;
     private DateTime _noiteStateAt;
@@ -131,9 +132,18 @@ internal sealed partial class DeckForm
         string mode = _config.TrayClose;
         if (mode == "")
         {
-            int pick = DeckBox.ChooseRemember(this, "Ao fechar o deck, quer mandá-lo para a bandeja do Windows (ele continua farmando, " +
-                "gastando menos) ou desligar as contas e sair de vez?\n\nSe marcar a caixinha, a escolha fica lembrada. Dá para voltar a perguntar no menu ⋯.",
-                "PokeDeck", "Ir pra bandeja", "Desligar contas e sair", "Não perguntar de novo", out bool remember);
+            int pick;
+            bool remember;
+            _askingClose = true; // com a pergunta aberta, minimizar é ignorado (a janela fica onde está)
+            try
+            {
+                pick = DeckBox.ChooseRemember(this, "Fechar o PokeDeck?\n\nNa bandeja, o deck continua farmando. Ao sair, as contas são desligadas e o farm para.",
+                    "PokeDeck", "Continuar farmando na bandeja", "Sair do PokeDeck", "Não perguntar mais", out remember, "Voltar ao PokeDeck");
+            }
+            finally
+            {
+                _askingClose = false;
+            }
             if (pick == 0)
             {
                 e.Cancel = true;
@@ -153,6 +163,35 @@ internal sealed partial class DeckForm
         return true;
     }
 
+    [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hWnd, int msg, int wParam, int lParam);
+
+    private const int WmSysCommand = 0x0112, ScMinimize = 0xF020;
+
+    /// <summary>
+    /// Minimizar (botão, barra de tarefas, Alt+Espaço) manda o deck para a bandeja, inclusive em tela cheia: o botão da
+    /// barra de tarefas não faz sentido para quem deixa o deck farmando. O autoteste continua minimizando de verdade.
+    /// </summary>
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == WmSysCommand && (m.WParam.ToInt64() & 0xFFF0) == ScMinimize && !_selfTest && !_exiting)
+        {
+            if (!_askingClose)
+                BeginInvoke(() => { if (!IsDisposed && !_exiting) GoTray(true); });
+            return;
+        }
+        base.WndProc(ref m);
+    }
+
+    /// <summary>Minimizou por outro caminho (Win+D, Win+Seta): também vai para a bandeja, em vez de ficar na barra de tarefas.</summary>
+    protected override void OnSizeChanged(EventArgs e)
+    {
+        base.OnSizeChanged(e);
+        if (WindowState != FormWindowState.Minimized)
+            _lastShownState = WindowState; // o estado a que a janela volta (Maximized ou Normal)
+        else if (IsHandleCreated && !_inTray && !_selfTest && !_exiting && !_askingClose)
+            BeginInvoke(() => { if (!IsDisposed && !_exiting) GoTray(true); });
+    }
+
     private void EnsureTray()
     {
         if (_tray is not null)
@@ -170,19 +209,32 @@ internal sealed partial class DeckForm
     /// desenhar), a HUD é suspensa e para de receber estado. O jogo NÃO é suspenso: continua rodando (socket, caça, baús,
     /// lives e resgates seguem), só não é pintado na tela.
     /// </summary>
-    internal void GoTray()
+    internal void GoTray() => GoTray(false);
+
+    /// <summary>
+    /// <paramref name="fromMinimize"/>: veio do botão de minimizar (que no deck manda para a bandeja, em vez da barra de
+    /// tarefas). Nesse caso o aviso "continua farmando" sai só na 1ª vez; quem vem do X mantém o aviso de sempre.
+    /// </summary>
+    internal void GoTray(bool fromMinimize)
     {
         if (_inTray)
             return;
         EnsureTray();
         _inTray = true;
+        _trayState = WindowState == FormWindowState.Minimized ? _lastShownState : WindowState;
         _noite.Flush();
         _noite.Add("ev", b: "deck foi para a bandeja");
         SaveWindowBounds();
+        bool firstMinimize = fromMinimize && !_config.MinimizeHintShown;
+        if (firstMinimize)
+            _config.MinimizeHintShown = true;
         SaveConfig();
         Hide();
         _tray!.Visible = true;
-        TrayToast.Popup("PokeDeck na bandeja", "Continua farmando. Clique aqui para abrir.", () => LeaveTray(false));
+        if (!fromMinimize)
+            TrayToast.Popup("PokeDeck na bandeja", "Continua farmando. Clique aqui para abrir.", () => LeaveTray(false));
+        else if (firstMinimize)
+            TrayToast.Popup("PokeDeck na bandeja", "O PokeDeck continua farmando na bandeja.", () => LeaveTray(false));
         if (_hud?.CoreWebView2 is { } core)
             _ = SuspendHudAsync(core);
     }
@@ -208,8 +260,8 @@ internal sealed partial class DeckForm
         TrayToast.Clear();
         _hud?.CoreWebView2?.Resume();
         Show();
-        if (WindowState == FormWindowState.Minimized)
-            WindowState = FormWindowState.Normal;
+        if (WindowState == FormWindowState.Minimized || WindowState != _trayState)
+            WindowState = _trayState; // volta como estava (maximizada continua maximizada)
         Activate();
         _noite.Add("ev", b: "deck voltou da bandeja");
         if (_tray is not null)
@@ -237,6 +289,8 @@ internal sealed partial class DeckForm
         }
         if (cmd == "tray")
             GoTray();
+        else if (cmd == "min")
+            SendMessage(Handle, WmSysCommand, ScMinimize, 0); // o mesmo caminho do clique no botão de minimizar
         else if (cmd == "open")
             LeaveTray(true);
     }

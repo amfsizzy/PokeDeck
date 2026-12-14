@@ -45,6 +45,20 @@ internal sealed class PopupWindow : Form
         core.DocumentTitleChanged += (_, _) => popup.Text = core.DocumentTitle;
         core.WindowCloseRequested += (_, _) => popup.Close();
         core.NewWindowRequested += (_, e) => HandleNewWindow(env, profile, popup, e);
+        if (!closeOnDeactivate)
+        {
+            // Popup de login: a janela pode abrir em "about:blank" e navegar depois, então CADA navegação (e redirecionamento) é conferida
+            // com a mesma lista. Fora dela: cancela e, sendo http ou https, abre no navegador padrão (nunca dentro do perfil da conta).
+            core.NavigationStarting += (_, e) =>
+            {
+                if (Seguranca.NavegacaoDePopupPermitida(e.Uri))
+                    return;
+                e.Cancel = true;
+                AbrirNoNavegador(e.Uri);
+                if (core.Source is "" or "about:blank")
+                    popup.BeginInvoke(popup.Close);
+            };
+        }
         return popup;
     }
 
@@ -56,6 +70,13 @@ internal sealed class PopupWindow : Form
         CoreWebView2Environment env, string profile, Form? owner, CoreWebView2NewWindowRequestedEventArgs e,
         Action<PopupWindow>? created = null)
     {
+        // Só os sites do login e do jogo abrem janela dentro do perfil da conta (com a sessão dela); o resto vai para o navegador padrão.
+        if (!Seguranca.NovaJanelaPermitida(e.Uri))
+        {
+            e.Handled = true;
+            AbrirNoNavegador(e.Uri);
+            return;
+        }
         var deferral = e.GetDeferral();
         try
         {
@@ -78,6 +99,21 @@ internal sealed class PopupWindow : Form
         finally
         {
             deferral.Complete();
+        }
+    }
+
+    /// <summary>Abre o endereço no navegador padrão do Windows, só se for http ou https (nunca file:, javascript: ou programa).</summary>
+    private static void AbrirNoNavegador(string uri)
+    {
+        if (!Uri.TryCreate(uri, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https"))
+            return;
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(u.AbsoluteUri) { UseShellExecute = true });
+        }
+        catch
+        {
+            // Sem navegador padrão, o link simplesmente não abre.
         }
     }
 

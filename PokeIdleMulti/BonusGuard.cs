@@ -17,7 +17,9 @@ internal static class Bonus
 {
     public const string SummaryScript = "window.__deckBonus ? JSON.stringify(window.__deckBonus.summary()) : null";
 
-    public static string Script { get; } = ReadScript();
+    public static string Script => Seguranca.AplicaTeste(_modelo);
+
+    private static readonly string _modelo = ReadScript();
 
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 
@@ -156,8 +158,8 @@ internal sealed class BonusGuard
 
     /// <summary>
     /// Depois do resgate, até quando o jogo tem para mostrar o tempo a mais. A Kick soma com atraso de alguns minutos:
-    /// prova de 07/12/2026, uma conta de teste, canal axt: resgate às 00:11 (o jogo mostrava 14 min), leituras do deck às 00:12
-    /// (13 min, ainda sem somar) e, segundo o usuário, o tempo novo apareceu por volta de 00:15 ("agora foi"): o resgate NÃO foi
+    /// prova de 07/12/2026, conta Conta 1, canal axt: resgate às 00:11 (o jogo mostrava 14 min), leituras do deck às 00:12
+    /// (13 min, ainda sem somar) e, segundo a pessoa, o tempo novo apareceu por volta de 00:15 ("agora foi"): o resgate NÃO foi
     /// perdido. Por isso 5 min era pouco e a guarda dava o resgate como falho; antes de ~10 min nada se lê como falha e nada
     /// é resgatado de novo (não gastar em dobro por causa do atraso).
     /// </summary>

@@ -15,9 +15,12 @@ internal static class Program
         // O que derruba o deck, ou a tarefa que falhou sem ninguém ver, vai para o diagnostico\deck.log.
         // Erro numa tecla/clique da interface: sem isto o WinForms mostra o diálogo de exceção (ou fecha o app) sem deixar rastro.
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
-        Application.ThreadException += (_, e) => Diag.Write("erro na interface (ThreadException): " + e.Exception);
-        AppDomain.CurrentDomain.UnhandledException += (_, e) => Diag.Write("ERRO que fechou o deck: " + e.ExceptionObject);
-        TaskScheduler.UnobservedTaskException += (_, e) => Diag.Write("erro numa tarefa: " + e.Exception.GetBaseException());
+        Application.ThreadException += (_, e) => Diag.Write("erro na interface (ThreadException): " + e.Exception, NivelLog.Erro);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Diag.Write("ERRO que fechou o deck: " + e.ExceptionObject, NivelLog.Erro);
+        TaskScheduler.UnobservedTaskException += (_, e) => Diag.Write("erro numa tarefa: " + e.Exception.GetBaseException(), NivelLog.Erro);
+        // --cdp-port recusada (sem --data-dir de teste, ou com a pasta de dados real): o motivo fica no deck.log.
+        if (AppPaths.CdpRecusado is { } cdpRecusado)
+            Diag.Write(cdpRecusado);
 
         // Importar do PokeMulti pela linha de comando (antes de abrir o deck, com o espaço de destino fechado):
         //   PokeDeck.exe --import-multi=4:1 [--multi-dir <pasta do PokeMulti>] [--only-imported] [--with-lives]
@@ -77,6 +80,7 @@ internal static class Program
             }
             return;
         }
+
         bool selfTest = args.Contains("--self-test");
 #else
         // Release público: --consumo e --self-test não existem (o app abre normal, com as contas de verdade).

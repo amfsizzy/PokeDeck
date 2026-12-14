@@ -8,6 +8,8 @@
 // por ele. O deck só configura (`__deckRecompra.configure`) e lê o resumo (`__deckRecompra.summary`).
 (() => {
   if (window.top !== window || window.__deckRecompra) return;
+  // Só no jogo (pokeidle.io e subdomínios; o C# troca a marca TESTE por deck.test só no autoteste): em qualquer outro site o script não faz nada.
+  if (!(/^(.+\.)?pokeidle\.io$/.test(location.hostname)/*TESTE*/)) return;
 
   const GAP = 4000; // uma compra a cada 4 s
   const MAX_QTY = 9999; // o teto do jogo por pedido (`maxCompraPorOuro`)

@@ -21,6 +21,31 @@ internal static class MemoriaLeve
     /// <summary>Depois de um baú (ou de o player leve abrir), quanto esperar antes de mexer na conta.</summary>
     public static readonly TimeSpan EntreBaus = TimeSpan.FromSeconds(120);
 
+    /// <summary>Com o deck na bandeja ou minimizado ninguém está jogando: a conta pode voltar ao leve já com 1 min parada.</summary>
+    public static readonly TimeSpan LeveEscondido = TimeSpan.FromMinutes(1);
+
+    /// <summary>Com o deck à vista mas sem o foco (a pessoa está em outro programa) ou a conta fora da tela: 3 min parada.</summary>
+    public static readonly TimeSpan LeveSemFoco = TimeSpan.FromMinutes(3);
+
+    /// <summary>
+    /// Quanto tempo parada a conta pode ficar fora do leve: o prazo normal só vale com a conta à vista e o deck em uso;
+    /// nunca passa do prazo normal (o autoteste encurta o normal e o resto acompanha).
+    /// </summary>
+    public static TimeSpan Prazo(TimeSpan normal, bool deckEscondido, bool deckSemFocoOuContaFora) =>
+        deckEscondido ? Min(normal, LeveEscondido) : deckSemFocoOuContaFora ? Min(normal, LeveSemFoco) : normal;
+
+    /// <summary>Quanto além do prazo uma conta ocupada (resgate, voto, recompra, PvP) ainda é esperada antes de voltar ao leve assim mesmo.</summary>
+    public static readonly TimeSpan EsperaOcupada = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// A conta tem algo em andamento e ainda está dentro do tempo de espera: não vai ao leve agora. Passado o limite
+    /// (<see cref="EsperaOcupada"/> depois do prazo), uma conta presa não fica fora do leve para sempre.
+    /// </summary>
+    public static bool SegurarOcupada(bool ocupada, TimeSpan parada, TimeSpan prazo) =>
+        ocupada && parada < prazo + EsperaOcupada;
+
+    private static TimeSpan Min(TimeSpan a, TimeSpan b) => a < b ? a : b;
+
     /// <summary>
     /// A conta saiu do modo leve (o jogador apertou "Voltar ao jogo") e está parada: volta a ele. O deck só mexe
     /// em conta que o ULTRA dele pede ligado (UltraBy), que carregou e que ninguém está usando.

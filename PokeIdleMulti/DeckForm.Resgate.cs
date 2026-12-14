@@ -3,8 +3,8 @@ namespace PokeIdleMulti;
 /// <summary>
 /// A escolha do Auto-resgate (bônus que cada conta resgata sozinha na Kick e na Twitch) nunca pode sumir sem ninguém ver:
 /// toda mudança passa por <see cref="SetRedeem"/> (que registra a origem no registro dos resgates) e, se um valor definido
-/// virar "nenhum" por outro caminho, <see cref="GuardRedeemChoices"/> devolve o valor e avisa.
-/// Origem do problema: o "Não" do Auto-resgate da Kick na HUD apagava a escolha sem aviso nem rastro.
+/// virar "nenhum" por outro caminho, <see cref="GuardRedeemChoices"/> devolve o valor e avisa (ordem ORDEM-KICK-RESGATE, K2).
+/// Origem do problema (07/12/2026 ~23:24): o "Não" do Auto-resgate da Kick na HUD apagava a escolha sem aviso nem rastro.
 /// </summary>
 internal sealed partial class DeckForm
 {

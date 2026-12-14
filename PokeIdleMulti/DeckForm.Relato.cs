@@ -4,6 +4,67 @@ namespace PokeIdleMulti;
 internal sealed partial class DeckForm
 {
     private bool _relatoOpen;
+    private readonly System.Threading.SemaphoreSlim _medicaoTrava = new(1, 1);
+
+    /// <summary>Envia as medições do dia e baixa o agregado, se a opção estiver ligada (senão não faz nada, nem monta o lote).</summary>
+    private async Task EnviarMedicoesAsync()
+    {
+        try
+        {
+            if (!_config.MedicaoEnvio)
+                return;
+            // Uma de cada vez: ligar a opção perto da hora do laço de 2 h não duplica o envio.
+            if (!await _medicaoTrava.WaitAsync(0))
+                return;
+            try
+            {
+                await MedicaoEnvio.EnviarAsync(_config, SaveConfig, Assistente.Folder);
+                await MedicaoEnvio.BaixarAgregadoAsync(_config, SaveConfig, Assistente.Folder);
+            }
+            finally
+            {
+                _medicaoTrava.Release();
+            }
+        }
+        catch (Exception e)
+        {
+            Diag.Write("medições: " + e.Message);
+        }
+    }
+
+    /// <summary>
+    /// Contador anônimo: se ainda não avisou, mostra o aviso UMA vez (com o caminho para desligar) e só então conta.
+    /// O aviso é só um recado na HUD (não trava nada); desligado ou sem servidor, nada é enviado.
+    /// </summary>
+    private async Task IniciarContadorAsync()
+    {
+        try
+        {
+            if (!Servidor.Configurado)
+                return;
+            // O aviso só vale se a HUD já carregou; senão espera ela (o ping só sai depois do aviso).
+            for (var i = 0; i < 60 && !_hudReady && !_exiting && !IsDisposed; i++)
+                await Task.Delay(500);
+            if (!_config.ContadorAvisado)
+            {
+                _config.ContadorAvisado = true;
+                SaveConfig();
+                if (_config.UsageCount)
+                    HudToast("Contagem anônima de uso ligada: 1 vez por dia, só um número aleatório e a versão, nunca nome, conta ou caçada. Desligue em Configurações.");
+            }
+            await ContadorUso.PingarAsync(_config, SaveConfig);
+            // Medições (opt-in, desligado por padrão): 1 envio e 1 download por dia, só com a opção ligada; de tempos em tempos tenta de novo.
+            while (!_exiting && !IsDisposed)
+            {
+                await EnviarMedicoesAsync();
+                await Task.Delay(TimeSpan.FromHours(2));
+            }
+        }
+        catch (Exception e)
+        {
+            Diag.Write("contador: " + e.Message);
+        }
+    }
 
     private async Task ShowRelatoAsync()
     {
@@ -25,6 +86,7 @@ internal sealed partial class DeckForm
                 }
             }
             var secrets = DiagLimpo.Secrets.ForThisPc(extra);
+            Diag.AdicionarSegredos(extra);
             Diag.Write("Reportar bug / sugestão: janela aberta");
             RelatoDialog.Show(this, () => BuildDiagnosticoLimpo(secrets));
         }

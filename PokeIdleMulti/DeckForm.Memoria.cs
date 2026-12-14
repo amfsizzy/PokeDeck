@@ -22,6 +22,15 @@ internal sealed partial class DeckForm
 
     private bool _memTickBusy;
 
+    /// <summary>A medição local da abertura (tempo e pico de memória), contada desde que o processo do deck começou.</summary>
+    private readonly MedicaoAbertura _abertura = new(AberturaInicio());
+
+    private static DateTime AberturaInicio()
+    {
+        try { using var self = System.Diagnostics.Process.GetCurrentProcess(); return self.StartTime; }
+        catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException) { return DateTime.Now; }
+    }
+
     /// <summary>Os eventos registrados no autoteste (nele nada vai para o disco).</summary>
     private readonly List<string> _memEvents = new();
 
@@ -102,7 +111,15 @@ internal sealed partial class DeckForm
                     continue;
                 _config.EnsureEconomy();
                 var idle = IdleOf(i);
-                bool inUse = idle < _memLeveAfter;
+                // Deck escondido (bandeja ou minimizado) ou sem o foco / conta fora da tela: ninguém está jogando nela, o leve volta antes.
+                bool hidden = _inTray || WindowState == FormWindowState.Minimized;
+                // Uma janela filha do deck na frente (lives, voto, recompra) ainda é o deck em uso.
+                bool deckAtivo = ActiveForm is Form af && (af == this || af.Owner == this);
+                bool awayOrOff = !deckAtivo || !pane.Visible;
+                var prazo = MemoriaLeve.Prazo(_memLeveAfter, hidden, awayOrOff);
+                // Resgate, voto, recompra, PvP ou baú/player leve em andamento: a conta espera terminar (com limite) antes de ir ao leve.
+                bool segura = MemoriaLeve.SegurarOcupada(ContaOcupada(i) || pane.PvpOn || pane.PvpGame || !EntreBaus(i), idle, prazo);
+                bool inUse = idle < prazo || segura;
                 string? state = await pane.GetUltraAsync();
                 if (state is "normal" && _ultraSeen[i] is "ligado" or "escolhido" && _config.UltraBy![i])
                     MemLog($"abriu conta {i + 1} (saiu do modo leve)");

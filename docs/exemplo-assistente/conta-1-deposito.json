@@ -1,11 +1,115 @@
 {
- "_aviso": "EXEMPLO FICTICIO: todos os valores abaixo foram inventados.",
- "total": 2,
- "gravados": 2,
+ "total": 7,
+ "gravados": 7,
  "truncado": false,
  "completo": true,
  "pokemons": [
-  { "id": 1, "nome": "Exemplomon", "tipos": ["NORMAL"], "level": 50, "shiny": false, "slot": 0 },
-  { "id": 2, "nome": "Teste", "tipos": ["WATER"], "level": 10, "shiny": true, "slot": 1 }
+  {
+   "id": 263112505,
+   "nome": "Venusaur",
+   "looktype": 60003,
+   "lookShiny": null,
+   "tipos": [
+    "GRASS",
+    "POISON"
+   ],
+   "level": 553,
+   "xp": 2797983219,
+   "xpNivel": 2788115200,
+   "xpProximo": 2803322900,
+   "quality": 1.6,
+   "potencia": 2,
+   "shiny": false,
+   "slot": 0,
+   "hp": 7969,
+   "maxHp": 14592,
+   "poder": 2148,
+   "nota": 3.714,
+   "stats": {
+    "hp": 1216,
+    "atk": 1150,
+    "def": 1159,
+    "spAtk": 1302,
+    "spDef": 1302,
+    "speed": 1216
+   },
+   "ivs": {
+    "hp": 27,
+    "atk": 27,
+    "def": 27,
+    "spAtk": 27,
+    "spDef": 27,
+    "speed": 27
+   },
+   "refino": {
+    "hp": 0,
+    "atk": 0,
+    "def": 0,
+    "spAtk": 0,
+    "spDef": 0
+   },
+   "refinoTotal": 0,
+   "tmElemental": null,
+   "tmAoe": false,
+   "heldItemId": null,
+   "starter": true,
+   "caughtAt": 1796161344011,
+   "caughtBy": true,
+   "especieOrigem": 1,
+   "pisoNivel": 80
+  },
+  {
+   "id": 264661494,
+   "nome": "Diglett",
+   "looktype": 60050,
+   "lookShiny": null,
+   "tipos": [
+    "GROUND"
+   ],
+   "level": 11,
+   "xp": 15728,
+   "xpNivel": 13000,
+   "xpProximo": 17600,
+   "quality": 1.167,
+   "potencia": 1,
+   "shiny": false,
+   "slot": 1,
+   "hp": 96,
+   "maxHp": 96,
+   "poder": 11,
+   "nota": 1.142,
+   "stats": {
+    "hp": 8,
+    "atk": 13,
+    "def": 7,
+    "spAtk": 7,
+    "spDef": 7,
+    "speed": 20
+   },
+   "ivs": {
+    "hp": 27,
+    "atk": 26,
+    "def": 15,
+    "spAtk": 9,
+    "spDef": 4,
+    "speed": 31
+   },
+   "refino": {
+    "hp": 0,
+    "atk": 0,
+    "def": 0,
+    "spAtk": 0,
+    "spDef": 0
+   },
+   "refinoTotal": 0,
+   "tmElemental": null,
+   "tmAoe": false,
+   "heldItemId": null,
+   "starter": false,
+   "caughtAt": 1796178639528,
+   "caughtBy": true,
+   "pisoNivel": 10
+  },
+  "… (+5 itens cortados neste exemplo)"
  ]
 }

@@ -404,6 +404,7 @@ internal sealed class PaneDiag
         })()
         """;
 
+
     /// <summary>Anota o retrato da página e salva um print dela (diagnostico\contaN-data.jpg). Cada parte espera no máximo 5 s.</summary>
     public async Task SnapshotAsync(CoreWebView2 core, string why)
     {
@@ -423,6 +424,11 @@ internal sealed class PaneDiag
         catch (Exception ex)
         {
             Write("  não consegui ler a página: " + ex.Message);
+        }
+        if (!Diag.PrintsLigados)
+        {
+            Write("  print da tela desligado (por privacidade; o retrato em texto acima basta)");
+            return;
         }
         try
         {
@@ -485,13 +491,36 @@ internal sealed class PaneDiag
 internal static class Diag
 {
     /// <summary>A pasta do diagnóstico (diagnostico, na pasta do deck; a do autoteste é outra).</summary>
+    /// <summary>
+    /// O print da página do jogo mostra a conta da pessoa (nome, tela, o que tem), e o zip é feito para ser mandado a outra pessoa. Por isso
+    /// fica DESLIGADO por padrão; o retrato em texto (sem imagem) continua. Só o autoteste liga. A tela para a pessoa ligar fica descrita em
+    /// docs\SEGURANCA-PENDENTE.md.
+    /// </summary>
+    public static bool PrintsLigados { get; set; }
+
     public static string Folder { get; set; } = Path.Combine(
         AppPaths.DataRoot, "diagnostico");
 
     private static readonly Dictionary<string, int> Seen = new();
 
-    /// <summary>Uma linha no deck.log (a mesma mensagem só 5 vezes por abertura do deck).</summary>
-    public static void Write(string text)
+    /// <summary>Os nomes que nunca podem ir para o deck.log (usuário e nome do PC; o deck acrescenta os das contas quando os conhece).</summary>
+    public static DiagLimpo.Secrets Segredos { get; set; } = DiagLimpo.Secrets.ForThisPc(Array.Empty<string?>());
+
+    /// <summary>
+    /// Ensina ao log os nomes que o deck conhece (contas, nicks lidos do jogo): ficam só na memória desta abertura, nunca em disco.
+    /// Seguro para chamar de qualquer thread (usa o mesmo cadeado da escrita).
+    /// </summary>
+    public static void AdicionarSegredos(IEnumerable<string?> nomes)
+    {
+        lock (Seen)
+        {
+            foreach (var n in nomes)
+                Segredos.Add(n);
+        }
+    }
+
+    /// <summary>Uma linha no deck.log, com o nível (INFO, AVISO ou ERRO), mascarada e girando aos 5 MB (a mesma mensagem só 5 vezes por abertura do deck).</summary>
+    public static void Write(string text, NivelLog? nivel = null)
     {
         lock (Seen)
         {
@@ -501,11 +530,7 @@ internal static class Diag
                 return;
             try
             {
-                Directory.CreateDirectory(Folder);
-                string path = Path.Combine(Folder, "deck.log");
-                if (File.Exists(path) && new FileInfo(path).Length > 512 * 1024)
-                    File.WriteAllLines(path, File.ReadAllLines(path).TakeLast(1000));
-                File.AppendAllText(path, $"{DateTime.Now:dd/MM/yy HH:mm:ss}  {text}{Environment.NewLine}");
+                LogDeck.Anexar(Folder, LogDeck.Formatar(DateTime.Now, text, nivel, Segredos));
             }
             catch (IOException)
             {
@@ -640,15 +665,13 @@ internal static class Diag
 
         const string inet = @"Software\Microsoft\Windows\CurrentVersion\Internet Settings";
         var cu = Registry.CurrentUser;
-        lines.Add($"Proxy do Windows: {(Reg(cu, inet, "ProxyEnable") == "1" ? "LIGADO " + Reg(cu, inet, "ProxyServer") : "desligado")}" +
-                  (Reg(cu, inet, "AutoConfigURL") is { Length: > 0 } pac ? $"; script de proxy {pac}" : ""));
+        lines.Add($"Proxy do Windows: {(Reg(cu, inet, "ProxyEnable") == "1" ? "LIGADO " + Seguranca.MascararProxy(Reg(cu, inet, "ProxyServer")) : "desligado")}" +
+                  (Reg(cu, inet, "AutoConfigURL") is { Length: > 0 } pac ? $"; script de proxy {Seguranca.MascararProxy(pac)}" : ""));
         try
         {
             var hosts = File.ReadAllLines(Path.Combine(Environment.SystemDirectory, @"drivers\etc\hosts"))
                 .Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith('#')).ToList();
-            var game = hosts.Where(l => l.Contains("pokeidle", StringComparison.OrdinalIgnoreCase)
-                                        || l.Contains("cloudflare", StringComparison.OrdinalIgnoreCase)).ToList();
-            lines.Add($"Arquivo hosts: {hosts.Count} linhas ativas" + (game.Count > 0 ? "; DO JOGO/CLOUDFLARE: " + string.Join(" | ", game) : ""));
+            lines.Add("Arquivo hosts: " + Seguranca.ResumoHosts(hosts));
         }
         catch
         {
@@ -794,7 +817,7 @@ internal static class Diag
         report.Add("");
         foreach (var pane in panes)
         {
-            report.Add($"== {pane.ProfileName}: {pane.AccountName} ==");
+            report.Add($"== {pane.ProfileName}: {Seguranca.NomeNoDiagnostico(pane.Index)} ==");
             report.Add($"{(pane.Off ? "desligada" : "ligada")}; status {pane.Status} {pane.StatusText}; página {Bare(pane.Core?.Source)}");
             report.Add($"recargas do vigia seguidas {pane.StuckReloads}; cargas {pane.Loads}; recarregou limpo {pane.CleanReloads}; dados apagados {pane.Wipes}");
             if (pane.HeaderInfo.Length > 0)
@@ -831,12 +854,22 @@ internal static class Diag
         {
             using var archive = ZipFile.Open(zip, ZipArchiveMode.Create);
             using (var writer = new StreamWriter(archive.CreateEntry("relatorio.txt").Open(), new UTF8Encoding(true)))
-                writer.Write(string.Join(Environment.NewLine, report));
+                writer.Write(Seguranca.MascararNomes(string.Join(Environment.NewLine, report), panes.OrderBy(p => p.Index).Select(p => p.AccountName).ToList()));
+            var nomes = panes.OrderBy(p => p.Index).Select(p => p.AccountName).ToList();
+            bool Texto(string n) => n.EndsWith(".log", StringComparison.OrdinalIgnoreCase) || n.EndsWith(".txt", StringComparison.OrdinalIgnoreCase);
             void Add(string path, string name)
             {
                 try
                 {
                     using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                    if (Texto(name))
+                    {
+                        // Logs de texto: o apelido que a pessoa deu à conta sai como "conta N", inclusive nos gravados antes.
+                        string conteudo = new StreamReader(source, new UTF8Encoding(false), true).ReadToEnd();
+                        using var escritor = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(true));
+                        escritor.Write(Seguranca.MascararNomes(conteudo, nomes));
+                        return;
+                    }
                     using var target = archive.CreateEntry(name).Open();
                     source.CopyTo(target);
                 }
@@ -845,7 +878,7 @@ internal static class Diag
                 }
             }
             if (Directory.Exists(Folder))
-                foreach (var file in Directory.GetFiles(Folder))
+                foreach (var file in Directory.GetFiles(Folder).Where(f => PrintsLigados || !f.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)))
                     Add(file, "diagnostico/" + Path.GetFileName(file));
             foreach (var name in new[] { "aberturas.log", "consumo.log" })
                 if (File.Exists(Path.Combine(root, name)))

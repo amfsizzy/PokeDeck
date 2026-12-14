@@ -11,6 +11,8 @@
 // ⚔) e lê o resumo (`__deckPvp.status`).
 (() => {
   if (window.top !== window || window.__deckPvp) return;
+  // Só no jogo (pokeidle.io e subdomínios; o C# troca a marca TESTE por deck.test só no autoteste): em qualquer outro site o script não faz nada.
+  if (!(/^(.+\.)?pokeidle\.io$/.test(location.hostname)/*TESTE*/)) return;
 
   const TEST = location.host === 'deck.test'; // o jogo-teste do autoteste não espera
   const TRY = TEST ? 300 : 15000; // entre duas tentativas de entrar na fila

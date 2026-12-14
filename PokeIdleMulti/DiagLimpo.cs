@@ -14,6 +14,9 @@ internal static class DiagLimpo
 {
     public const int MaxLogLines = 100;
     public const int MaxLineChars = 300;
+    public const int MaxLogChars = 600;
+    /// <summary>Linhas de ERRO levam a pilha inteira (achatada em uma linha): teto maior.</summary>
+    public const int MaxLogCharsErro = 6000;
 
     /// <summary>O que o diagnóstico mostra (só números e rótulos fixos; nenhum texto livre).</summary>
     internal sealed record Input(
@@ -56,7 +59,7 @@ internal static class DiagLimpo
 
     // ---------- limpeza ----------
 
-    private static readonly Regex Email = new(@"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+", RegexOptions.Compiled);
+    private static readonly Regex Email = new(@"[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9\-]{1,63}(?:\.[A-Za-z0-9\-]{1,63}){1,8}", RegexOptions.Compiled);
     private static readonly Regex Jwt = new(@"\beyJ[A-Za-z0-9_\-]{5,}(?:\.[A-Za-z0-9_\-]*){0,2}", RegexOptions.Compiled);
     private static readonly Regex Bearer = new(@"\b(?:Bearer|Basic|OAuth)\s+\S+", RegexOptions.Compiled | RegexOptions.IgnoreCase);
     private static readonly Regex Sid = new(@"\bS-1-\d+(?:-\d+){2,}\b", RegexOptions.Compiled);
@@ -67,6 +70,28 @@ internal static class DiagLimpo
     // chave=valor, chave: valor e "chave":"valor" de coisas que carregam segredo.
     private static readonly Regex SecretPair = new(
         @"(?<k>(?:access[_\-]?token|refresh[_\-]?token|id[_\-]?token|token|cookies?|set-cookie|session(?:[_\-]?id)?|sessid|sid|auth(?:orization)?|password|passwd|pwd|secret|api[_\-]?key|key|jwt|csrf|xsrf|login|username|user|e?mail|nick(?:name)?|apelido|senha)""?)(?<sep>\s*[=:]\s*)(?:\[[^\]]*\]|""[^""]*""|'[^']*'|[^\s,;&)}\]]+)",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    // Cookie (e Set-Cookie): vários pares "a=1; b=2" -> o valor vai até o fim da linha.
+    private static readonly Regex CookieLinha = new(@"\b(?<k>(?:set-)?cookies?)(?<sep>(?:\s*[=:]\s*|\s+))[^\r\n]+", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    // Pix, CPF, CNPJ, telefone: pela palavra-chave (com ou sem separador) e pelo formato inconfundível.
+    private static readonly Regex SecretPairBr = new(
+        @"\b(?<k>(?:chave(?:[_\-\s]?pix)?|pix|cpf|cnpj|telefone|celular|whatsapp|zap|fone|tel|vendedor|comprador|jogador|player|seller|buyer|treinador)""?)(?<sep>\s*[=:]\s*)(?:\[[^\]]*\]|""[^""]*""|'[^']*'|[^\s,;&)}\]]+)",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static readonly Regex SecretSemSeparador = new(
+        @"\b(?<k>token|senha|password|passwd|pwd|secret|chave(?:\s+pix)?|pix|cpf|cnpj)\s+(?<v>[^\s,;&)}\]]+)",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static readonly Regex Cpf = new(@"(?<![\d.,/-])\d{3}\.\d{3}\.\d{3}-\d{2}(?![\d])", RegexOptions.Compiled);
+    private static readonly Regex Cnpj = new(@"(?<![\d.,/-])\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}(?![\d])", RegexOptions.Compiled);
+    // Telefone do Brasil: com (DDD), com +55, "11 98765-4321", "98765-4321" ou 11 dígitos colados começando por DDD e 9.
+    // Números de jogo (XP, preço, 1.234.567) não casam: nunca têm esse formato, e os colados exigem DDD válido + 9 + 8 dígitos exatos.
+    private static readonly Regex Telefone = new(
+        @"(?<![\d.,/-])(?:\+55[\s-]?\(?\d{2}\)?[\s-]?9?\d{4}[\s-]?\d{4}|\(\d{2}\)\s?9?\d{4}[\s-]?\d{4}|\d{2}\s9\d{4}[\s-]?\d{4}|9\d{4}-\d{4}|[1-9][1-9]9\d{8})(?![\d]|[.,]\d)",
+        RegexOptions.Compiled);
+    // "nick Fulano123", "jogador Pikachu", "vendedor Fulano": a palavra seguinte, quando parece nome (começa em maiúscula ou tem número/_).
+    private static readonly Regex NickSolto = new(
+        @"\b(?<k>nick(?:name)?|apelido|jogador|player|treinador|trainer|vendedor|seller|comprador|buyer|usu[aá]rio|user(?:name)?|conta|amigo|friend)\s+(?<v>[\p{L}\p{N}_\-.]{3,24})",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     // caminho do Windows (C:\..., \\servidor\...) e do Unix com /Users/ ou /home/.
@@ -98,13 +123,17 @@ internal static class DiagLimpo
         return string.Join("\n", output);
     }
 
-    internal static string CleanLine(string? raw, Secrets? secrets = null)
+    /// <param name="modoLog">
+    /// Para o deck.log: as linhas que falam de conta ou credencial NÃO somem (o segredo é mascarado no lugar, para o erro continuar útil),
+    /// os caminhos ficam (com o nome do usuário e do PC trocados pelo marcador) e a linha pode ir até <see cref="MaxLogChars"/>.
+    /// </param>
+    internal static string CleanLine(string? raw, Secrets? secrets = null, bool modoLog = false, int tetoLog = MaxLogChars)
     {
         if (string.IsNullOrWhiteSpace(raw))
             return "";
         // Caracteres de controle fora (um cookie colado com \0 não passa).
         string s = new string(raw.Where(c => c == '\t' || !char.IsControl(c)).ToArray()).Replace('\t', ' ').Trim();
-        if (DropLine.IsMatch(s))
+        if (!modoLog && DropLine.IsMatch(s))
             return "[linha removida: fala de conta ou credencial]";
 
         // 1) os nomes que o próprio programa conhece (contas, nicks, usuário e nome do PC)
@@ -113,8 +142,13 @@ internal static class DiagLimpo
                 s = Regex.Replace(s, Regex.Escape(name), "[nome]", RegexOptions.IgnoreCase);
 
         // 2) caminhos: só o nome do arquivo fica; o usuário vira %USER%
-        s = WinPath.Replace(s, m => PathTail(m.Value));
-        s = UnixHome.Replace(s, m => PathTail(m.Value));
+        if (!modoLog)
+        {
+            s = WinPath.Replace(s, m => PathTail(m.Value));
+            s = UnixHome.Replace(s, m => PathTail(m.Value));
+        }
+        else
+            s = UnixHome.Replace(s, m => "%USER%");
 
         // 3) endereços: sem usuário, sem ?consulta e sem #pedaço (onde iria um token)
         s = Url.Replace(s, m =>
@@ -129,15 +163,27 @@ internal static class DiagLimpo
         s = Guid.Replace(s, "[id]");
         s = Ipv6.Replace(s, "[ip]");
         s = Ipv4.Replace(s, m => LooksLikeVersion(m.Value) ? m.Value : "[ip]");
+        s = CookieLinha.Replace(s, m => m.Groups["k"].Value + m.Groups["sep"].Value + "[oculto]");
+        s = Cpf.Replace(s, "[oculto]");
+        s = Cnpj.Replace(s, "[oculto]");
+        s = Telefone.Replace(s, "[oculto]");
         s = SecretPair.Replace(s, m => m.Groups["k"].Value + m.Groups["sep"].Value + "[oculto]");
+        s = SecretPairBr.Replace(s, m => m.Groups["k"].Value + m.Groups["sep"].Value + "[oculto]");
+        s = SecretSemSeparador.Replace(s, m => m.Groups["k"].Value + " [oculto]");
+        s = NickSolto.Replace(s, m => ParecNome(m.Groups["v"].Value) ? m.Groups["k"].Value + " [nome]" : m.Value);
 
         // 5) qualquer sequência longa e opaca
         s = Opaque.Replace(s, m => IsOpaque(m.Value) ? "[opaco]" : m.Value);
 
-        if (s.Length > MaxLineChars)
-            s = s[..MaxLineChars] + "…";
+        int teto = modoLog ? tetoLog : MaxLineChars;
+        if (s.Length > teto)
+            s = s[..teto] + "…";
         return s;
     }
+
+    // Parece um nick e não uma palavra comum: começa em maiúscula, ou mistura número/sublinhado, e não é só número ("conta 2", "nível 30").
+    private static bool ParecNome(string v) =>
+        !v.All(c => char.IsDigit(c) || c == '.' || c == '-') && (char.IsUpper(v[0]) || v.Any(char.IsDigit) || v.Contains('_'));
 
     // 4.0.30319.42000 e 120.0.6099.71 são versões, não IPs; um IP de verdade tem cada pedaço ≤ 255 e não passa de 4 números.
     private static bool LooksLikeVersion(string v) => v.Split('.').Any(p => int.TryParse(p, out int n) && n > 255);
@@ -212,10 +258,20 @@ internal static class DiagLimpo
     /// <summary>As últimas <paramref name="count"/> linhas de um arquivo de log (vazio se não existe ou está em uso).</summary>
     internal static List<string> TailLines(string path, int count)
     {
+        var lines = TailLinesUm(path, count);
+        // Logo depois de uma rotação o deck.log é curto: completa com o fim do deck.1.log (o mais velho vem antes).
+        string anterior = Path.Combine(Path.GetDirectoryName(path) ?? "", Path.GetFileNameWithoutExtension(path) + ".1" + Path.GetExtension(path));
+        if (lines.Count < count && File.Exists(anterior))
+            lines = TailLinesUm(anterior, count - lines.Count).Concat(lines).ToList();
+        return lines;
+    }
+
+    private static List<string> TailLinesUm(string path, int count)
+    {
         try
         {
             using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            // O deck.log tem no máximo 512 KB: lê só o fim.
+            // O deck.log tem no máximo 5 MB (depois gira): lê só o fim.
             long start = Math.Max(0, fs.Length - 200_000);
             fs.Seek(start, SeekOrigin.Begin);
             using var reader = new StreamReader(fs, Encoding.UTF8);

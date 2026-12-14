@@ -1,14 +1,100 @@
 {
- "_aviso": "EXEMPLO FICTICIO: todos os valores abaixo foram inventados.",
  "app": "PokeDeck",
- "versao": "0.0.0",
- "gravadoEm": "2030-01-01T12:00:00-03:00",
+ "versao": "1.0.0.0",
+ "gravadoEm": "2026-12-06T23:36:28.0915465-03:00",
  "somenteLeitura": true,
- "contasLigadas": [1],
  "streamersOficiais": {
-  "twitch": { "pct": 15, "minutos": 60, "oficiais": [{ "nome": "CanalExemplo", "aoVivo": false }] },
-  "kick": { "oficiais": [{ "slug": "canal-exemplo", "aoVivo": false }] }
+  "twitch": {
+   "pct": 15,
+   "minutos": 60,
+   "recompensas": [
+    {
+     "tipo": "xp",
+     "titulo": "Bônus +15% XP PokeIdle",
+     "custo": 300
+    },
+    {
+     "tipo": "captura",
+     "titulo": "Bônus de +15% Capture Boost",
+     "custo": 500
+    },
+    "… (+1 itens cortados neste exemplo)"
+   ],
+   "pacotes": [
+    3,
+    5,
+    "… (+1 itens cortados neste exemplo)"
+   ],
+   "oficiais": [
+    {
+     "nome": "PatoPapao",
+     "aoVivo": true,
+     "espectadores": 586,
+     "ativo": true,
+     "canal": "patopapao"
+    },
+    {
+     "nome": "aXtLOL",
+     "aoVivo": true,
+     "espectadores": 514,
+     "ativo": true,
+     "canal": "axtlol"
+    },
+    "… (+21 itens cortados neste exemplo)"
+   ],
+   "streamer": null
+  },
+  "kick": {
+   "pct": 15,
+   "minutos": 60,
+   "recompensas": [
+    {
+     "tipo": "xp",
+     "titulo": "Bônus +15% XP PokeIdle",
+     "custo": 200
+    },
+    {
+     "tipo": "captura",
+     "titulo": "Bônus de +15% Capture Boost",
+     "custo": 500
+    },
+    "… (+1 itens cortados neste exemplo)"
+   ],
+   "pacotes": [
+    3,
+    5,
+    "… (+1 itens cortados neste exemplo)"
+   ],
+   "oficiais": [
+    {
+     "slug": "yetz",
+     "nome": "yetz",
+     "aoVivo": false,
+     "espectadores": 0,
+     "ativo": true
+    },
+    {
+     "slug": "patopapao2",
+     "nome": "PatoPapao2",
+     "aoVivo": true,
+     "espectadores": 1817,
+     "ativo": true
+    },
+    "… (+23 itens cortados neste exemplo)"
+   ],
+   "streamer": null
+  }
  },
- "deckLog": [],
- "resgates": []
+ "contasLigadas": [
+  1
+ ],
+ "deckLog": [
+  "(linhas do deck.log)"
+ ],
+ "resgates": {
+  "conta1": [],
+  "conta2": [],
+  "conta3": [],
+  "conta4": []
+ }
 }

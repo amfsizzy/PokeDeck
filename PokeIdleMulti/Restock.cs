@@ -118,7 +118,9 @@ internal static class Restock
     };
 
     /// <summary>O script que roda em toda página do jogo (embutido no exe).</summary>
-    public static string Script { get; } = ReadScript();
+    public static string Script => Seguranca.AplicaTeste(_modelo);
+
+    private static readonly string _modelo = ReadScript();
 
     /// <summary>Antes de a página contar o que tem: os nomes do catálogo do jogo, para a janela já abrir preenchida.</summary>
     public static readonly RestockOffer[] KnownBalls =

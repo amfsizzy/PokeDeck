@@ -1,30 +1,771 @@
 {
- "_aviso": "EXEMPLO FICTICIO: todos os valores abaixo foram inventados.",
  "conta": 1,
  "nomeNoDeck": "Conta 1",
  "ligada": true,
  "quadro": "ok",
- "gravadoEm": "2030-01-01T12:00:00-03:00",
+ "gravadoEm": "2026-12-06T23:36:28.0915465-03:00",
  "jogo": {
   "conectado": true,
   "estadoCompleto": true,
+  "ultimaAtualizacao": "2026-12-07T02:36:27.348Z",
   "estado": {
    "nick": "NickDaConta",
-   "level": 100,
-   "xp": 1000000,
-   "gold": 1234567,
-   "diamonds": 10,
-   "orbs": 5,
-   "huntSlug": "exemplo_regiao"
+   "level": 554,
+   "xp": 2815621099,
+   "xpNivel": 2803322900,
+   "xpProximo": 2818585800,
+   "gold": 49468329,
+   "diamonds": 0,
+   "orbs": 27,
+   "huntSlug": "barboach_hoenn",
+   "outlandTier": 101,
+   "xpShare": null,
+   "activeId": 263112505,
+   "boss": {
+    "pontos": 0,
+    "vitorias": {},
+    "arena": null,
+    "auto": false,
+    "autoKey": null
+   },
+   "chocadeira": {
+    "total": 1,
+    "ovos": []
+   },
+   "safari": null,
+   "torre": null,
+   "pvp": {
+    "posicao": null,
+    "aguardandoVaga": false,
+    "vagaDecaiu": false,
+    "faltamPosicoes": null,
+    "decaiEm": null,
+    "pontos": 0,
+    "pico": 0,
+    "vitorias": 0,
+    "derrotas": 0,
+    "partidas": 0,
+    "sequencia": 0,
+    "escudo": 0,
+    "tierId": "bronze",
+    "divisao": 1,
+    "divisaoNum": "I",
+    "de": 0,
+    "ate": 100,
+    "progresso": 0,
+    "naFaixa": 0,
+    "larguraFaixa": 100
+   },
+   "pkCoroa": 15843312,
+   "pkMedalha": 2686428,
+   "topCatch": {
+    "s": "2026-12-06",
+    "n": 1,
+    "m": 1,
+    "ini": false,
+    "r": 0
+   },
+   "loja": {
+    "vipAte": 1798770595667,
+    "vip": true,
+    "boosts": {
+     "xp": 1796359652798
+    },
+    "boostsPausados": null,
+    "comprasCooldown": {},
+    "atrasados": null,
+    "alvoAtrasados": 3452,
+    "medianaServidor": 1394,
+    "pityShiny": null,
+    "gender": "female",
+    "looktype": 160,
+    "ownedOutfits": [],
+    "visual": {
+     "cabeca": 78,
+     "corpo": 69,
+     "pernas": 114,
+     "pes": 114
+    },
+    "visualOk": true,
+    "visualTrocaLivreEm": 86400000,
+    "perfilStatsPublico": true
+   },
+   "caixas": {
+    "minhas": [],
+    "tags": [],
+    "tag": null
+   },
+   "evento": {
+    "id": 204,
+    "xpTreinadorPct": 49,
+    "xpPokemonPct": 49,
+    "farmPct": 38,
+    "minutos": 720,
+    "terminaEm": 1796631671685
+   },
+   "servidorAgora": 1796610987153,
+   "automation": {
+    "autoBallAteCapturar": false,
+    "autoBallSemParar": true,
+    "ballIds": [
+     4,
+     1,
+     "… (+1 itens cortados neste exemplo)"
+    ],
+    "autoRevive": true,
+    "reviveIds": [
+     205,
+     206
+    ],
+    "autoPotion": true,
+    "potionIds": [
+     202,
+     203,
+     "… (+4 itens cortados neste exemplo)"
+    ],
+    "hpLimiar": 0.5,
+    "pokemonTravado": [
+     263112505,
+     267663526,
+     "… (+1 itens cortados neste exemplo)"
+    ],
+    "pvpAutoFila": false,
+    "autoLockShiny": true,
+    "autoLockNota9": true,
+    "autoLockNotaMin": 3.5,
+    "bicicletaEquipada": null,
+    "casaEquipada": null,
+    "bicicletaTrocadaEm": 0,
+    "casasEmUso": [],
+    "mercadoFavoritos": [],
+    "mercadoFavItens": [],
+    "mercadoFavEspecies": [],
+    "mercadoFavDiamante": false,
+    "mercadoMutes": [],
+    "autoLockP5": false,
+    "autoVendaDepot": true,
+    "autoVoltarHunt": true,
+    "desistiuHunt": false,
+    "morteXpCobrada": false,
+    "pokedexOutlandV2": true,
+    "bossKills": {},
+    "chocadeira": {
+     "total": 1,
+     "ovos": []
+    },
+    "autoColecao": {
+     "lendario": {
+      "on": true
+     },
+     "shiny": {
+      "on": true
+     },
+     "pot": {
+      "on": false,
+      "min": 3
+     },
+     "qual": {
+      "on": false,
+      "min": 1.5
+     },
+     "iv": {
+      "on": false,
+      "min": {
+       "hp": 1,
+       "atk": 1,
+       "def": 1,
+       "spAtk": 1,
+       "spDef": 1,
+       "speed": 1
+      }
+     },
+     "nota": {
+      "on": true,
+      "min": 3.5
+     },
+     "potencial": {
+      "on": true
+     }
+    }
+   },
+   "pastas": [],
+   "vitrine": [],
+   "bonusXp": {
+    "tr": 2.581425,
+    "pk": 2.581425,
+    "partes": [
+     {
+      "id": "vip",
+      "tr": 1.5,
+      "pk": 1.5,
+      "ate": 1798770595667
+     },
+     {
+      "id": "guild",
+      "tr": 1.05,
+      "pk": 1.05,
+      "rank": 3
+     },
+     "… (+2 itens cortados neste exemplo)"
+    ]
+   },
+   "items": {
+    "23": 1,
+    "40": 258,
+    "49": 1,
+    "87": 2,
+    "109": 252,
+    "133": 2,
+    "139": 1,
+    "142": 39,
+    "203": 33,
+    "205": 83
+   },
+   "balls": {
+    "1": 0,
+    "2": 0,
+    "4": 561
+   },
+   "pokedex": {
+    "1": {
+     "k": 0,
+     "c": 1
+    },
+    "2": {
+     "k": 0,
+     "c": 1
+    },
+    "3": {
+     "k": 0,
+     "c": 1
+    },
+    "10": {
+     "k": 268,
+     "c": 1
+    },
+    "13": {
+     "k": 39,
+     "c": 1
+    },
+    "16": {
+     "k": 92,
+     "c": 0
+    },
+    "19": {
+     "k": 54,
+     "c": 1
+    },
+    "25": {
+     "k": 9,
+     "c": 0
+    },
+    "43": {
+     "k": 159,
+     "c": 1
+    },
+    "50": {
+     "k": 768,
+     "c": 5
+    },
+    "60": {
+     "k": 8,
+     "c": 0
+    },
+    "69": {
+     "k": 160,
+     "c": 1
+    },
+    "74": {
+     "k": 1173,
+     "c": 1
+    },
+    "75": {
+     "k": 1368,
+     "c": 16
+    },
+    "81": {
+     "k": 382,
+     "c": 9
+    },
+    "95": {
+     "k": 2640,
+     "c": 25
+    },
+    "101": {
+     "k": 54,
+     "c": 0
+    },
+    "111": {
+     "k": 288,
+     "c": 0
+    },
+    "112": {
+     "k": 3889,
+     "c": 51
+    },
+    "129": {
+     "k": 6,
+     "c": 1
+    },
+    "140": {
+     "k": 1287,
+     "c": 12
+    },
+    "141": {
+     "k": 502,
+     "c": 4
+    },
+    "147": {
+     "k": 162,
+     "c": 2
+    },
+    "194": {
+     "k": 4986,
+     "c": 49
+    },
+    "223": {
+     "k": 1548,
+     "c": 16
+    },
+    "246": {
+     "k": 675,
+     "c": 11
+    },
+    "247": {
+     "k": 3240,
+     "c": 36
+    },
+    "339": {
+     "k": 5480,
+     "c": 64
+    },
+    "2019": {
+     "k": 25552,
+     "c": 234
+    },
+    "2033": {
+     "k": 5467,
+     "c": 43
+    }
+   }
   },
-  "mercado": {},
-  "pokemonsNoDeposito": 2
+  "mercado": {
+   "mensagens": {
+    "market": [
+     {
+      "em": "2026-12-07T02:36:22.019Z",
+      "dados": {
+       "aba": "especies",
+       "total": 554,
+       "pagina": 0,
+       "porPagina": 24,
+       "ordem": "recentes",
+       "criterios": [],
+       "linhas": [
+        {
+         "nome": "Mow Rotom",
+         "anuncios": 1,
+         "shinys": 0,
+         "minGold": null,
+         "minOrb": 200,
+         "temP5": false,
+         "temTmElemental": false,
+         "temTmAoe": false,
+         "tipos": [
+          "ELECTRIC",
+          "GRASS"
+         ]
+        },
+        {
+         "nome": "Mega Houndoom",
+         "anuncios": 2,
+         "shinys": 0,
+         "minGold": null,
+         "minOrb": 1500,
+         "temP5": true,
+         "temTmElemental": false,
+         "temTmAoe": false,
+         "tipos": [
+          "DARK",
+          "FIRE"
+         ]
+        },
+        "… (+22 itens cortados neste exemplo)"
+       ]
+      }
+     }
+    ]
+   },
+   "http": {},
+   "welcome": {
+    "catalogoBolas": [
+     {
+      "id": 1,
+      "nome": "Poke Ball",
+      "catchRate": 1,
+      "priceGold": 5,
+      "compravel": true
+     },
+     {
+      "id": 2,
+      "nome": "Great Ball",
+      "catchRate": 2,
+      "priceGold": 20,
+      "compravel": true
+     },
+     "… (+3 itens cortados neste exemplo)"
+    ],
+    "itensCompraveis": [
+     {
+      "itemId": 70091,
+      "preco": 20000000,
+      "nome": "Mystery Egg P2"
+     },
+     {
+      "itemId": 70092,
+      "preco": 120000000,
+      "nome": "Mystery Egg P3"
+     },
+     "… (+1 itens cortados neste exemplo)"
+    ],
+    "mercado": {
+     "catalogo": [
+      {
+       "id": 70040,
+       "nome": "Common House",
+       "icone": "/img/itens/casa-comum.png",
+       "categoria": "casa",
+       "tipo": null,
+       "npc": 0
+      },
+      {
+       "id": 70041,
+       "nome": "Uncommon House",
+       "icone": "/img/itens/casa-incomum.png",
+       "categoria": "casa",
+       "tipo": null,
+       "npc": 0
+      },
+      "… (+37 itens cortados neste exemplo)"
+     ],
+     "categorias": [
+      "casa",
+      "bicicleta",
+      "… (+4 itens cortados neste exemplo)"
+     ],
+     "pokemonMin": {
+      "level": 50,
+      "nota": 3.5
+     },
+     "taxaDiaria": 100000,
+     "diasMin": 1,
+     "diasMax": 30,
+     "precoMinOrb": 2,
+     "precoMinGold": 2,
+     "taxaOrbPct": 13,
+     "faixasOrb": [
+      {
+       "ate": 500,
+       "pct": 13
+      },
+      {
+       "ate": 5000,
+       "pct": 10
+      },
+      "… (+1 itens cortados neste exemplo)"
+     ],
+     "taxaGoldPct": 15,
+     "cooldownCompraMs": 120000,
+     "cooldownCompraMin": 2,
+     "esperaEditarItemMin": 30,
+     "reanuncioMin": 30,
+     "maxAnunciosPokemon": 10
+    },
+    "lojaProdutos": [
+     {
+      "id": "beast500",
+      "cat": "mercado",
+      "grupo": "utilitarios",
+      "nome": "Beast Ball ×500",
+      "preco": 10,
+      "desconto": 0,
+      "limiteDias": null
+     },
+     {
+      "id": "beast1000",
+      "cat": "mercado",
+      "grupo": "utilitarios",
+      "nome": "Beast Ball ×1.000",
+      "preco": 18,
+      "desconto": 10,
+      "limiteDias": null
+     },
+     "… (+153 itens cortados neste exemplo)"
+    ]
+   }
+  },
+  "chavesNaoGravadas": [
+   "avisoVisto",
+   "bicicleta",
+   "… (+27 itens cortados neste exemplo)"
+  ],
+  "pokemonsNoDeposito": 7,
+  "tiposDeMensagem": {
+   "chat.fixadas": 1,
+   "chat.interrompido": 1,
+   "chat.fixada": 1,
+   "welcome": 1,
+   "amigos": 1,
+   "pvp": 1,
+   "bloqueios": 1,
+   "chat.historico": 1,
+   "estado": 24,
+   "chat": 14,
+   "batalha": 36,
+   "pong": 1,
+   "market": 1
+  }
  },
- "autohunt": { "modo": "desligado" },
- "pvp": { "fila": false },
- "autoMarketRecompra": { "config": { "ligada": false } },
- "rotomSniper": { "instalado": false },
- "bonusDasLives": { "twitch": null, "kick": null },
- "lives": { "vagas": [] },
- "recursos": { "ramMB": 400, "cpuNucleos": 0.1 }
+ "autohunt": {
+  "modo": "desligado",
+  "estado": null
+ },
+ "pvp": {
+  "filaLigada": false,
+  "estado": {
+   "on": false,
+   "connected": true,
+   "socket": 1,
+   "seen": 84,
+   "welcomed": true,
+   "state": true,
+   "vip": true,
+   "auto": false,
+   "hidden": true,
+   "screen": "off",
+   "wantScreen": "off",
+   "noScene": "economia",
+   "ecoByDeck": false,
+   "wantSpeed": 0,
+   "speedReady": false,
+   "speedError": null,
+   "lastSpeed": 0,
+   "na": false,
+   "naSegundos": 0,
+   "tamanho": 0,
+   "esperaSegundos": 0,
+   "wins": 0,
+   "losses": 0,
+   "points": null,
+   "lastMatch": null,
+   "log": []
+  }
+ },
+ "autoMarketRecompra": {
+  "config": {
+   "on": true,
+   "balls": {
+    "on": true,
+    "id": 4,
+    "buy": 500,
+    "below": 100
+   },
+   "revives": {
+    "on": true,
+    "id": 206,
+    "buy": 10,
+    "below": 3
+   },
+   "potions": {
+    "on": true,
+    "id": 202,
+    "buy": 100,
+    "below": 30
+   },
+   "potionFirst": true,
+   "goldFloor": 5000000
+  },
+  "estado": {
+   "configured": true,
+   "on": true,
+   "connected": true,
+   "nick": "NickDaConta",
+   "gold": 49468329,
+   "balls": [
+    {
+     "id": 1,
+     "name": "Poke Ball",
+     "price": 5,
+     "have": 0,
+     "heal": 0,
+     "cost": null,
+     "healPct": 0
+    },
+    {
+     "id": 2,
+     "name": "Great Ball",
+     "price": 20,
+     "have": 0,
+     "heal": 0,
+     "cost": null,
+     "healPct": 0
+    },
+    "… (+2 itens cortados neste exemplo)"
+   ],
+   "revives": [
+    {
+     "id": 205,
+     "name": "Revive",
+     "price": 600,
+     "have": 83,
+     "heal": 0,
+     "cost": null,
+     "healPct": 0
+    },
+    {
+     "id": 206,
+     "name": "Max Revive",
+     "price": 2500,
+     "have": 0,
+     "heal": 0,
+     "cost": null,
+     "healPct": 0
+    }
+   ],
+   "potions": [
+    {
+     "id": 200,
+     "name": "Small Potion",
+     "price": 50,
+     "have": 0,
+     "heal": 60,
+     "cost": 0.8333333333333334,
+     "healPct": 0
+    },
+    {
+     "id": 201,
+     "name": "Great Potion",
+     "price": 150,
+     "have": 0,
+     "heal": 150,
+     "cost": 1,
+     "healPct": 0
+    },
+    "… (+4 itens cortados neste exemplo)"
+   ],
+   "potionId": 202,
+   "maxHp": 14592,
+   "threshold": 0.5,
+   "queueFirst": 202,
+   "paused": false,
+   "log": [
+    "23:35:48 recompra ligada"
+   ],
+   "reviveHave": 83,
+   "potionHave": 33
+  }
+ },
+ "rotomSniper": {
+  "instalado": false,
+  "ligado": null,
+  "config": null
+ },
+ "bonusDasLives": {
+  "connected": true,
+  "twitch": {
+   "linked": false,
+   "left": {
+    "xp": 0,
+    "captura": 0,
+    "shiny": 0
+   },
+   "channels": [
+    {
+     "live": true
+    },
+    {
+     "live": true
+    },
+    "… (+21 itens cortados neste exemplo)"
+   ]
+  },
+  "kick": {
+   "linked": false,
+   "left": {
+    "xp": 0,
+    "captura": 0,
+    "shiny": 0
+   },
+   "channels": []
+  }
+ },
+ "lives": {
+  "on": false,
+  "summary": "",
+  "slots": [],
+  "favs": {
+   "t": [
+    "biscoitao",
+    "brtt",
+    "… (+12 itens cortados neste exemplo)"
+   ],
+   "k": [
+    "biscoitao",
+    "yetz",
+    "… (+2 itens cortados neste exemplo)"
+   ]
+  },
+  "guard": {
+   "t": [
+    "bad",
+    "Conta não vinculada a este site no jogo."
+   ],
+   "k": [
+    "bad",
+    "Conta não vinculada a este site no jogo."
+   ]
+  },
+  "autoT": null,
+  "autoK": null,
+  "guardOn": true,
+  "notes": [],
+  "log": [],
+  "chans": {
+   "t": [
+    {
+     "ch": "biscoitao",
+     "up": null,
+     "pts": null
+    },
+    {
+     "ch": "brtt",
+     "up": null,
+     "pts": null
+    },
+    "… (+12 itens cortados neste exemplo)"
+   ],
+   "k": [
+    {
+     "ch": "biscoitao",
+     "up": null,
+     "pts": null
+    },
+    {
+     "ch": "yetz",
+     "up": null,
+     "pts": null
+    },
+    "… (+2 itens cortados neste exemplo)"
+   ]
+  },
+  "shut": 0,
+  "offRedeem": {
+   "t": true,
+   "k": true
+  }
+ },
+ "recursos": {
+  "ramMB": 291,
+  "cpuNucleos": 0.99
+ }
 }

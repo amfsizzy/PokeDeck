@@ -14,19 +14,21 @@ internal sealed partial class DeckForm
     private bool _assistBusy;
     private bool _assistAgain;
 
+    /// <summary>
+    /// O interruptor único "Modo assistente": ligado = assistente + leitura (ampla e de telas) juntos; desligado = nenhum dos dois (e o que a leitura abriu fecha).
+    /// A leitura não tem mais campo nem interruptor próprio (<see cref="DeckConfig.Leitura"/> é derivada).
+    /// </summary>
     private async Task SetAssistenteAsync(bool on)
     {
         _config.Assistente = on;
-        // A Leitura total só existe com o Modo assistente ligado: desligar o modo desliga a pílula também.
-        bool leituraCai = !on && _config.Leitura;
-        if (leituraCai)
-            _config.Leitura = false;
         SaveConfig();
         foreach (var pane in _panes)
         {
-            if (leituraCai)
+            if (!on)
                 await pane.SetLeituraAsync(false);
             await pane.SetAssistenteAsync(on);
+            if (on)
+                await pane.SetLeituraAsync(true);
         }
         if (on)
         {
@@ -38,22 +40,6 @@ internal sealed partial class DeckForm
             _assistWatcher = null;
             Assistente.DeleteFolder();
         }
-        PushHud();
-    }
-
-    /// <summary>Pílula "Leitura": liga ou desliga a leitura total (só navegar e ler). Só vale com o Modo assistente ligado; desligar fecha o que a leitura abriu.</summary>
-    private async Task SetLeituraAsync(bool on)
-    {
-        if (on && !_config.Assistente)
-        {
-            PushHud();
-            return;
-        }
-        _config.Leitura = on;
-        SaveConfig();
-        foreach (var pane in _panes)
-            await pane.SetLeituraAsync(on);
-        Diag.Write("Modo assistente: leitura total " + (on ? "ligada" : "desligada"));
         PushHud();
     }
 
@@ -310,6 +296,7 @@ internal sealed partial class DeckForm
         Directory.CreateDirectory(folder);
         string now = DateTime.Now.ToString("o");
         var running = new JsonArray();
+        var indiceContas = new JsonArray(); // a leitura ampla de cada conta, resumida no índice
         JsonNode? official = null; // a lista oficial de streamers do jogo (igual em todas as contas): vai no geral.json
         for (int i = 0; i < Accounts; i++)
         {
@@ -341,6 +328,13 @@ internal sealed partial class DeckForm
                 conta["jogo"] = jogo;
                 official ??= HasOfficial(parsed["conta"]?["streamersOficiais"]) ? parsed["conta"]!["streamersOficiais"]!.DeepClone() : null;
                 deposito = parsed["deposito"]?.DeepClone();
+                if (Assistente.LeituraAmpla && parsed["leitura"] is JsonObject leitura)
+                {
+                    MedicaoDisco.Gravar(folder, i + 1, leitura["contadores"]?["medicao"]); // medicao por cacada: so numeros e slug, um arquivo por conta
+                    string arquivo = $"conta-{i + 1}-leitura.json";
+                    Assistente.WriteAtomic(Path.Combine(folder, arquivo), Assistente.ToText(Assistente.CleanLeitura(leitura)!));
+                    indiceContas.Add(Assistente.IndexEntry(i + 1, arquivo, leitura));
+                }
             }
             conta["autohunt"] = new JsonObject
             {
@@ -381,6 +375,18 @@ internal sealed partial class DeckForm
             Assistente.WriteAtomic(Path.Combine(folder, $"conta-{i + 1}.json"), Assistente.ToText(Assistente.Clean(conta)!));
             var dep = deposito ?? new JsonObject { ["total"] = 0, ["pokemons"] = new JsonArray(), ["aviso"] = "sem leitura da página" };
             Assistente.WriteAtomic(Path.Combine(folder, $"conta-{i + 1}-deposito.json"), Assistente.ToText(Assistente.Clean(dep)!));
+        }
+
+        if (Assistente.LeituraAmpla)
+        {
+            var indice = new JsonObject
+            {
+                ["esquema"] = Assistente.LeituraSchema,
+                ["gravadoEm"] = now,
+                ["aviso"] = "Chat, amigos, bloqueios e autenticação não são lidos (nem contados). Nomes de outros jogadores vêm como [jogador].",
+                ["contas"] = indiceContas,
+            };
+            Assistente.WriteAtomic(Path.Combine(folder, Assistente.IndexFile), Assistente.ToText(Assistente.CleanLeitura(indice)!));
         }
 
         var geral = new JsonObject

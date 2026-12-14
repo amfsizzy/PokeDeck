@@ -25,12 +25,10 @@ internal sealed partial class DeckForm : Form
     internal static string BrowserArguments =>
         "--disable-background-timer-throttling --disable-backgrounding-occluded-windows " +
         "--disable-renderer-backgrounding --autoplay-policy=no-user-gesture-required --process-per-site" +
-#if TESTE
-        // Só no build de teste: a porta de depuração e POKEDECK_EXTRA_ARGS não existem no Release público.
-        (AppPaths.CdpPort > 0 ? " --remote-debugging-port=" + AppPaths.CdpPort + " --remote-allow-origins=*" : "") +
-        (AppPaths.CdpPort > 0 && Environment.GetEnvironmentVariable("POKEDECK_EXTRA_ARGS") is { Length: > 0 } extra ? " " + extra : "") +
-#endif
-        "";
+        (AppPaths.CdpPort > 0 ? " --remote-debugging-port=" + AppPaths.CdpPort + " --remote-allow-origins=http://127.0.0.1:" + AppPaths.CdpPort : "") +
+        // --cdp-port só vale com --data-dir fora da pasta de dados real (AppPaths.PortaDeTesteAceita); a origem aceita é só a do próprio 127.0.0.1.
+        // POKEDECK_EXTRA_ARGS (só testes de memória): argumentos a mais do navegador, para medir um por vez; mesma regra da porta.
+        (AppPaths.CdpPort > 0 && Environment.GetEnvironmentVariable("POKEDECK_EXTRA_ARGS") is { Length: > 0 } extra ? " " + extra : "");
 
     private static string DataRoot => AppPaths.DataRoot;
 
@@ -112,6 +110,9 @@ internal sealed partial class DeckForm : Form
         _selfTest = selfTest;
         ChannelOffers.FactoryOfficial = s => s == LiveSite.Twitch ? DeckConfig.OfficialTwitch : DeckConfig.OfficialKick;
         LivesWindow.NoFocus = selfTest;
+        // O autoteste usa sites de mentira (deck.test...) e confere os prints do diagnóstico: nas duas conferências de segurança ele passa.
+        Seguranca.ModoTeste = selfTest;
+        Diag.PrintsLigados = selfTest;
         // O autoteste usa perfis e páginas de teste separados, para não mexer nas suas contas.
         _root = selfTest ? Path.Combine(DataRoot, "selftest") : DataRoot;
         _configPath = Path.Combine(_root, "deck.json");
@@ -131,6 +132,7 @@ internal sealed partial class DeckForm : Form
         if (selfTest && Directory.Exists(_root))
             foreach (var old in Directory.GetFiles(_root, "resgates*.log"))
                 File.Delete(old);
+        Diag.AdicionarSegredos(_config.AccountNames);
         _redeemLog = new RedeemLog(_root, _config.AccountNames);
         _redeemLog.ChestClaimed += OnChestClaimed;
         InitRedeemKnown();
@@ -361,7 +363,7 @@ internal sealed partial class DeckForm : Form
         _status.Items.Add(_diagStatus);
         // A assinatura, no fim da barra de baixo.
         _status.Items.Add(new ToolStripStatusLabel("·") { ForeColor = Theme.Muted });
-        _status.Items.Add(new ToolStripStatusLabel("PokeDeck 0.3.2 BETA") { ForeColor = Theme.Muted });
+        _status.Items.Add(new ToolStripStatusLabel("PokeDeck " + Atualizador.Atual + " BETA") { ForeColor = Theme.Muted });
         _status.Items.Add(new ToolStripStatusLabel("base: artbruno (PokeIdle Multi)") { ForeColor = Theme.Muted });
     }
 
@@ -374,9 +376,9 @@ internal sealed partial class DeckForm : Form
         try
         {
             await InitializeAsync();
-            // Contador anônimo: 1 aviso por dia (sem servidor configurado ou desligado, não faz nada).
-            if (!_selfTest)
-                _ = ContadorUso.PingarAsync(_config, SaveConfig);
+            // Contador anônimo: aviso uma vez e 1 contagem por dia (desligado ou sem servidor, não faz nada).
+            if (!_selfTest && SeguirAbertura())
+                _ = IniciarContadorAsync();
         }
         catch (Exception ex)
         {
@@ -386,7 +388,9 @@ internal sealed partial class DeckForm : Form
                 Close();
                 return;
             }
-            Diag.Write("ERRO ao abrir o navegador embutido: " + ex);
+            if (_exiting || IsDisposed || _aberturaCts.IsCancellationRequested)
+                return; // o deck está fechando: nada de aviso de erro
+            Diag.Write("ERRO ao abrir o navegador embutido: " + ex, NivelLog.Erro);
             DeckBox.Show(this, "Não consegui abrir o navegador embutido.\n\n" + ex.Message, Text, DeckBoxIcon.Error);
         }
     }
@@ -409,13 +413,33 @@ internal sealed partial class DeckForm : Form
         // Conta desligada nem cria o navegador: só abre quando for ligada.
         foreach (var pane in _panes.Where(p => _config.Off[p.Index]))
             pane.SetOff(true);
-        await Task.WhenAll(_panes.Where(p => !p.Off).Select(p =>
-            p.InitializeAsync(_env, GameUrlForDeck, _config.Zoom[p.Index], _config.Muted[p.Index], SelfTestSetup, RepairExtensions)));
+        // As contas abrem escalonadas (a atual primeiro, as outras com um pequeno intervalo): quatro jogos subindo no mesmo
+        // instante empilham o pico de memória e de CPU da abertura. O autoteste abre todas juntas.
+        var abrir = _panes.Where(p => !p.Off).OrderBy(p => p.Index == _current ? 0 : 1).ThenBy(p => p.Index).ToList();
+        await Task.WhenAll(abrir.Select(async (p, k) =>
+        {
+            var espera = AberturaEscalonada.Espera(k, _selfTest);
+            if (espera > TimeSpan.Zero)
+            {
+                try { await Task.Delay(espera, _aberturaCts.Token); }
+                catch (OperationCanceledException) { return; } // o deck está fechando
+            }
+            await AbrirContaAsync(p);
+        }));
+        if (!SeguirAbertura())
+            return; // o deck fechou durante a abertura: nem relógio nem lives
+        _abertura.ContasIniciadas(DateTime.Now);
         await RefreshExtensionButtonsAsync();
         await InstallTestExtensionAsync();
         foreach (int account in _config.LivesAccounts.Where(a => a is >= 1 and <= Accounts).ToList())
+        {
+            if (!SeguirAbertura())
+                return;
             await OpenLivesAsync(account - 1);
+        }
 
+        if (!SeguirAbertura())
+            return;
         _clock.Start();
         OnClock();
         if (_selfTest)
@@ -428,6 +452,47 @@ internal sealed partial class DeckForm : Form
             var lines = imported.Select(r =>
                 $"{_panes.FirstOrDefault(p => p.ProfileName == r.Profile)?.AccountName ?? r.Profile}: {r.Result}");
             DeckBox.Show(this, "Configurações de extensão trazidas.\n\n" + string.Join("\n", lines), Text);
+        }
+    }
+
+    // Cancelado ao fechar: a abertura escalonada que ainda espera não cria navegador num deck que está saindo. O cancelamento é
+    // definitivo de propósito: a partir do cancelamento em OnFormClosing o deck sai (o X que manda à bandeja retorna antes, em
+    // InterceptClose, e nenhum outro código cancela o fechamento); se um dia houver cancelamento, recriar este token ali.
+    private readonly CancellationTokenSource _aberturaCts = new();
+    private readonly bool[] _abrindo = new bool[Accounts];
+
+    private bool SeguirAbertura() => AberturaEscalonada.Seguir(_exiting, _aberturaCts.IsCancellationRequested, IsDisposed);
+
+    /// <summary>
+    /// Cria o navegador da conta uma vez só. Roda na tela (sem corrida entre o escalonamento e o liga/desliga da pessoa): quem
+    /// chega depois de a conta ser desligada, de o navegador existir ou de outra abertura estar em curso não faz nada.
+    /// </summary>
+    private async Task AbrirContaAsync(AccountPane pane)
+    {
+        int i = pane.Index;
+        if (_env is null || !AberturaEscalonada.PodeAbrir(_exiting || IsDisposed, pane.Off, pane.Core is not null, _abrindo[i]))
+            return;
+        _abrindo[i] = true;
+        try
+        {
+            await pane.InitializeAsync(_env, GameUrlForDeck, _config.Zoom[i], _config.Muted[i], SelfTestSetup, RepairExtensions);
+        }
+        catch (Exception ex)
+        {
+            // O navegador pode já existir, só meio montado: a conta fica em "falhou" (não reabre por cima) e as outras seguem.
+            switch (AberturaEscalonada.TratarFalha(_selfTest, _exiting || IsDisposed || _aberturaCts.IsCancellationRequested))
+            {
+                case FalhaAbertura.Propagar:
+                    throw;
+                case FalhaAbertura.Registrar:
+                    Diag.Write($"ERRO ao abrir a conta {i + 1}: {ex.Message}", NivelLog.Erro);
+                    pane.MarcarFalhaAbertura();
+                    break;
+            }
+        }
+        finally
+        {
+            _abrindo[i] = false;
         }
     }
 
@@ -761,6 +826,7 @@ internal sealed partial class DeckForm : Form
             return;
         }
         DisposeTray();
+        _aberturaCts.Cancel();
         _clock.Stop();
         SaveWindowBounds();
         SaveConfig();
@@ -1340,6 +1406,12 @@ internal sealed partial class DeckForm : Form
                 _cpuBefore.Remove(gone);
 
             _acctUse = acct;
+            if (!_selfTest)
+            {
+                _abertura.Amostra(DateTime.Now, parts.Values.Sum(p => p.Bytes), MedicaoAbertura.TodasProntas(_panes.Select(p => (p.Off, p.Status == PaneStatus.Ok))));
+                if (_abertura.Linha(DateTime.Now) is string abertura)
+                    AppendUsage(new[] { abertura });
+            }
             Usage = parts.Select(p => new UsagePart(p.Key, p.Value.Bytes, p.Value.Cores, p.Value.Processes)).ToList();
             long total = Usage.Sum(p => p.Bytes);
             double cores = Usage.Sum(p => p.Cores);
@@ -1414,9 +1486,11 @@ internal sealed partial class DeckForm : Form
             $"{DateTime.Now:dd/MM/yy HH:mm}  RAM {Gb(total)} GB, CPU {cores:0.00} núcleos | " +
             string.Join(" | ", Usage.Select(p => $"{p.Name} {p.Bytes / 1024 / 1024} MB {p.Cores:0.00}")),
         };
-        // Na Twitch leve, quantas vezes o player abriu para o baú e o resgate (~4 por hora por live) e quantas não deram.
+        // Memória e CPU de cada conta (por número, sem apelido): o histórico passa a mostrar qual conta pesa.
+        lines.Add(MedicaoAbertura.LinhaPorConta(DateTime.Now, _acctUse.Select(u => (u.Bytes, u.Cores)).ToList()));
+        // Na Twitch leve, quantas vezes o player abriu para o baú e o resgate (~4 por hora por live) e quantas não deram (por número da conta).
         var wakes = Enumerable.Range(0, Accounts).Where(i => _lives[i] is { Wakes: > 0 })
-            .Select(i => $"{_config.AccountNames[i]} {_lives[i]!.Wakes}× ({_lives[i]!.WakeFailures} sem abrir)").ToList();
+            .Select(i => $"conta {i + 1} {_lives[i]!.Wakes}× ({_lives[i]!.WakeFailures} sem abrir)").ToList();
         if (wakes.Count > 0)
             lines.Add($"{DateTime.Now:dd/MM/yy HH:mm}  player leve abriu: {string.Join(", ", wakes)}");
         AppendUsage(lines);
@@ -1713,11 +1787,15 @@ internal sealed partial class DeckForm : Form
             MemLog($"abriu conta {index + 1} (ligou)");
             pane.SetOff(false);
             if (pane.Core is CoreWebView2 core)
-                core.Navigate(GameUrlForDeck);
+            {
+                // Abertura da mesma conta ainda em curso: ela mesma navega no fim (Off já é false); navegar aqui carregaria o jogo duas vezes.
+                if (AberturaEscalonada.NavegarAoLigar(_abrindo[index]))
+                    core.Navigate(GameUrlForDeck);
+            }
             else if (_env is not null)
             {
-                // Estava desligada desde que o deck abriu: o navegador dela é criado agora.
-                await pane.InitializeAsync(_env, GameUrlForDeck, _config.Zoom[index], _config.Muted[index], SelfTestSetup, RepairExtensions);
+                // Estava desligada desde que o deck abriu (ou a abertura escalonada ainda não chegou nela): o navegador é criado agora, uma vez só.
+                await AbrirContaAsync(pane);
                 await RefreshExtensionButtonsAsync();
             }
             _voteRefreshAt[index] = DateTime.Now;
@@ -1883,11 +1961,6 @@ internal sealed partial class DeckForm : Form
     /// </summary>
     private async Task InstallTestExtensionAsync()
     {
-#if !TESTE
-        // Release público: POKEDECK_TEST_EXT não existe.
-        await Task.CompletedTask;
-        return;
-#else
         string? folder = Environment.GetEnvironmentVariable("POKEDECK_TEST_EXT");
         if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
             return;
@@ -1906,7 +1979,6 @@ internal sealed partial class DeckForm : Form
         {
             Diag.Write("extensão de teste falhou: " + e.Message);
         }
-#endif
     }
 
     // ---------- AutoHunt ----------
@@ -2335,6 +2407,7 @@ internal sealed partial class DeckForm : Form
         if (string.IsNullOrWhiteSpace(name))
             return;
         _config.AccountNames[index] = name;
+        Diag.AdicionarSegredos(new[] { name });
         _panes[index].AccountName = name;
         _panes[index].RefreshHeader();
         SaveConfig();
@@ -2375,7 +2448,7 @@ internal sealed partial class DeckForm : Form
     /// <summary>O deck agora, para o relatório do diagnóstico: as contas, as opções que mexem no jogo, as lives e o consumo.</summary>
     private IEnumerable<string> DeckLines()
     {
-        yield return "contas: " + string.Join("; ", _panes.Select(p => $"{p.ProfileName} {p.AccountName} {(_config.Off[p.Index] ? "desligada" : "ligada")}"));
+        yield return "contas: " + string.Join("; ", _panes.Select(p => $"{p.ProfileName} {Seguranca.NomeNoDiagnostico(p.Index)} {(_config.Off[p.Index] ? "desligada" : "ligada")}"));
         yield return $"zoom {_config.Zoom[0]:0.##}; menos animações {_config.ReduceMotion}; quadros {_config.GameFps}/s; sprites {_config.SpriteMs} ms; " +
                      $"ULTRA {_config.Ultra}; layout {_config.Layout}";
         yield return "lives nas contas: " + string.Join(", ", _config.LivesAccounts) + $"; Twitch {_config.TwitchLives}, Kick {_config.KickLives}";
@@ -2392,6 +2465,13 @@ internal sealed partial class DeckForm : Form
     {
         if (_diagBusy)
             return;
+        // O print mostra a tela da conta (nome, itens, ouro): só entra se a pessoa escolher, a cada vez (padrão: sem print).
+        int printEscolha = DeckBox.Choose(this,
+            "Incluir um print do jogo de cada conta no arquivo?\n\nO print mostra a tela da conta (nome, itens, ouro). Só inclua se quem vai ler o arquivo precisa ver a tela. Sem print, o arquivo ainda leva o log e as informações do PC.",
+            Text, "Sem print", "Com print");
+        if (printEscolha == 0)
+            return;
+        Diag.PrintsLigados = printEscolha == 2;
         _diagBusy = true;
         _diagStatus.Text = "🩺 gerando o diagnóstico…";
         try
@@ -2401,7 +2481,7 @@ internal sealed partial class DeckForm : Form
             string zip = await Diag.CreateReportAsync(folder, _env, _panes, DeckLines().ToList(), _root, outside: true);
             DeckBox.Show(this,
                 $"Pronto: {Path.GetFileName(zip)}, na {(folder == desktop ? "Área de trabalho" : folder)}.\n\n" +
-                "Mande este arquivo para quem cuida do deck. Ele tem o log da carga do jogo de cada conta, prints das contas e as " +
+                "Mande este arquivo para quem cuida do deck. Ele tem o log da carga do jogo de cada conta, prints das contas (só se você escolheu incluir) e as " +
                 "informações do PC e da rede; não tem senha, token nem cookie.", Text);
             try
             {
@@ -2414,11 +2494,12 @@ internal sealed partial class DeckForm : Form
         }
         catch (Exception ex)
         {
-            Diag.Write("ERRO ao gerar o diagnóstico: " + ex);
+            Diag.Write("ERRO ao gerar o diagnóstico: " + ex, NivelLog.Erro);
             DeckBox.Show(this, "Não consegui gerar o diagnóstico.\n\n" + ex.Message, Text, DeckBoxIcon.Error);
         }
         finally
         {
+            Diag.PrintsLigados = false;
             _diagStatus.Text = "🩺 Gerar diagnóstico";
             _diagBusy = false;
         }
@@ -4616,7 +4697,7 @@ internal sealed partial class DeckForm : Form
                 {
                     settings = new Dictionary<string, object>
                     {
-                        [info.Id] = new { location = 4, path = @"D:\OutroPC\AppData\Local\PokeDeck\extensions\" + Path.GetFileName(folder) },
+                        [info.Id] = new { location = 4, path = @"C:\Dados\OutroPC\AppData\Local\PokeDeck\extensions\" + Path.GetFileName(folder) },
                         ["daquimesmo"] = new { location = 4, path = folder },
                         ["donavegador"] = new { location = 5, path = @"C:\nao\existe" },
                     },
@@ -5756,11 +5837,13 @@ internal sealed partial class DeckForm : Form
             // deck.json: o de antes (um resgate para todas as contas) vira o mesmo bônus em cada conta; um número fora
             // da lista vira o XP; de fábrica nenhuma conta resgata.
             var redeemPath = Path.Combine(_root, "deck-resgate.json");
-            // Leitura total do assistente: desligada de fábrica e num deck.json de antes (sem o campo); o verbo `tela` só passa com a pílula ligada e ação da lista.
-            File.WriteAllText(redeemPath, "{ \"Assistente\": true }");
+            // Leitura (total e ampla) e Modo assistente são UMA coisa só: a leitura é derivada do Modo assistente (sem campo próprio). Deck.json antigo com Assistente ligado
+            // abre com a leitura ligada (o estado do Modo assistente não se perde); com o campo Leitura/LeituraAmpla solto, o valor antigo é ignorado. O verbo `tela` só passa com a leitura ligada e ação da lista.
+            File.WriteAllText(redeemPath, "{ \"Assistente\": true, \"Leitura\": false, \"LeituraAmpla\": false }");
             var leituraAntiga = DeckConfig.Load(redeemPath);
-            Check("leitura total: desligada de fábrica e num deck.json antigo; `tela` recusado desligada, e ligada só aceita ação da lista (abrir/ler/fechar sim; comprar/clicar/vender não)",
-                !new DeckConfig().Leitura && !leituraAntiga.Leitura && leituraAntiga.Assistente
+            Check("leitura = Modo assistente (uma coisa só, migra deck.json antigo); `tela` recusado desligada, e ligada só aceita ação da lista (abrir/ler/fechar sim; comprar/clicar/vender não)",
+                !new DeckConfig().Leitura && !new DeckConfig().LeituraAmpla && leituraAntiga.Assistente && leituraAntiga.Leitura && leituraAntiga.LeituraAmpla
+                && !new DeckConfig { Assistente = false }.Leitura && new DeckConfig { Assistente = true }.Leitura && !System.Text.Json.JsonSerializer.Serialize(leituraAntiga).Contains("\"Leitura")
                 && Assistente.ParseQuery("tela conta=1 acao=ler", Accounts).Refusal is string off && off.Contains("desligada")
                 && Assistente.ParseQuery("tela conta=1 acao=ler", Accounts, true) is ("tela", 1, null)
                 && Assistente.ParseQuery("tela conta=1 acao=abrir alvo=mercado", Accounts, true) is ("tela", 1, null)

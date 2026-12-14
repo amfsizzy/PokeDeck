@@ -1,6 +1,8 @@
 # EXEMPLO: nada aqui é real. Copie para wrangler.toml de verdade só quando for implantar (veja LEIA-ME.md).
 # Nenhum segredo vai neste arquivo: GITHUB_TOKEN e STATS_KEY (e, se quiser, PEPPER) entram com `wrangler secret put`.
-name = "pokedeck-contador"
+# O NOME do Worker decide o endereço (<nome>.<subdominio>.workers.dev). O Worker que já está no ar responde em
+# https://pokedeck.pokedeck-app.workers.dev, então o nome tem de ser "pokedeck" (outro nome cria um Worker NOVO, em outro endereço).
+name = "pokedeck"
 main = "worker.js"
 compatibility_date = "2025-01-01"
 
@@ -17,8 +19,10 @@ crons = ["*/30 * * * *"]
 GITHUB_REPO = "SEU-USUARIO/SEU-REPOSITORIO"
 MAX_RELATOS_DIA = "50"
 
-# Guarda só os hashes diários (o id da instalação nunca é gravado) e a fila curta de relatos. Crie com
-# `wrangler kv namespace create USO` e cole o id que o comando mostrar no lugar do texto abaixo.
-[[kv_namespaces]]
-binding = "USO"
-id = "COLE-AQUI-O-ID-DO-KV"
+# Banco D1 (SQLite do Cloudflare): guarda só os hashes diários (o id da instalação nunca é gravado), a trava de relatos do dia
+# e a fila curta de relatos. Crie com `npx wrangler d1 create pokedeck-contador` e cole o database_id que o comando mostrar
+# no lugar do texto abaixo (SÓ no seu computador: não coloque o id verdadeiro de volta no repositório).
+[[d1_databases]]
+binding = "DB"
+database_name = "pokedeck-contador"
+database_id = "COLE-AQUI-O-ID-DO-D1"
