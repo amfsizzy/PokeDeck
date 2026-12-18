@@ -17,9 +17,20 @@ Versão atual: **0.7.0-beta** (a 1.0 está em preparação; o que muda está em 
 
 **Rodar junto com o PokeMulti / instâncias de teste:** o PokeDeck usa a pasta `%LOCALAPPDATA%\PokeDeck` e o próprio mutex, então abre ao lado do PokeMulti. `PokeDeck.exe --data-dir <pasta>` usa outra pasta de dados (e outro mutex), para testes.
 
+## Novidades da 0.7.0 beta
+
+- Visual novo: barras mais finas, barra do topo só com ícones e tema Natal vinho opcional.
+- Painel do simulador arrastável pela borda, com a largura lembrada.
+- Relato de problema com prévia, limpeza automática de dados pessoais e pergunta antes de enviar o que parece senha ou nick. Continua virando uma issue pública.
+- Botão "i" nos envios do menu mostrando o que seria enviado; calibração com outros jogadores opcional e desligada por padrão.
+- Ajudante local só de leitura: resumo da noite, explicação do "Vale comprar?" e sugestão de caçada, tudo no seu PC.
+- Aviso antes de abrir mais uma conta com pouca memória livre, e atualizador que confere o SHA-256.
+
+Lista completa e download: [Release 0.7.0 beta](https://github.com/amfsizzy/PokeDeck/releases/tag/v0.7.0).
+
 ## Baixar e abrir
 
-1. Em [**Releases**](https://github.com/artbruno35/PokeIdleMulti/releases/latest), baixe o `PokeDeck.exe` da versão mais nova.
+1. Em [**Releases**](https://github.com/amfsizzy/PokeDeck/releases), baixe o `PokeDeck.exe` da versão mais nova.
 2. Ponha numa pasta qualquer e abra. Não precisa instalar nem do .NET: o exe já leva tudo.
 3. Precisa do **WebView2 Runtime** da Microsoft, que já vem no Windows 10/11 atualizado. Se faltar, o deck
    avisa e dá o link para baixar.
@@ -305,7 +316,7 @@ levar o deck para outro PC, copie essa pasta inteira (com o deck fechado) ou ent
   ~9% de um núcleo; a 1ª live de cada site numa conta ~280 MB, e cada uma a mais ~115 MB. As lives de um site
   numa conta dividem um processo. Com o 💰 aberto, a página de cada canal soma mais uns 200 MB até fechar. A
   barra de baixo mostra quanto o jogo, as lives e o navegador estão usando. Num notebook com 8 GB, abra poucas lives, use o ULTRA e desligue as contas que não usa.
-- **Memória por número de contas (medida em 15/12/2026, build de teste, 12 núcleos; 1 a 3 contas na versão 0.7.1, 4 contas no ramo 1.10):** deck aberto sem login, sem lives, sem simulador, uma instância por vez. É a memória privada somada do deck e do navegador embutido, já estável (a partir do 3º minuto; os primeiros minutos têm um pico bem maior).
+- **Memória por número de contas (medida em 15/12/2026, build de teste, 12 núcleos):** deck aberto sem login, sem lives, sem simulador, uma instância por vez. É a memória privada somada do deck e do navegador embutido, já estável (a partir do 3º minuto; os primeiros minutos têm um pico bem maior).
 
   | Contas abertas | Total estável | Jogo (páginas) | GPU | Navegador | Deck |
   |---|---|---|---|---|---|
