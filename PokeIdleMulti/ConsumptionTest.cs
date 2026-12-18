@@ -172,7 +172,7 @@ internal sealed class ConsumptionTest : Form
         var videos = urls.Length == 0 ? new List<string>() : await window.EvalAsync(VideoState);
         // Os processos utility (rede, áudio, storage e o DRM, que tem uns 68 MB) e a janela, para ver os cortes de 05/11.
         var utility = new List<long>();
-        foreach (var info in (await env.GetProcessExtendedInfosAsync()).Where(p => p.ProcessInfo.Kind == CoreWebView2ProcessKind.Utility))
+        foreach (var info in (await Infos(env)).Where(p => p.ProcessInfo.Kind == CoreWebView2ProcessKind.Utility))
             try
             {
                 using var process = Process.GetProcessById(info.ProcessInfo.ProcessId);
@@ -198,11 +198,14 @@ internal sealed class ConsumptionTest : Form
         await Task.Delay(TimeSpan.FromSeconds(10));
     }
 
+    private static Task<IReadOnlyList<CoreWebView2ProcessExtendedInfo>> Infos(CoreWebView2Environment env) =>
+        ProcessosNavegador.ListarOuVazioAsync(async () => (IReadOnlyList<CoreWebView2ProcessExtendedInfo>)await env.GetProcessExtendedInfosAsync());
+
     /// <summary>O tempo de CPU de cada processo do navegador (e do próprio deck, no -1), com o tipo dele.</summary>
     private static async Task<Dictionary<int, (string Kind, TimeSpan Time)>> CpuAsync(CoreWebView2Environment env)
     {
         var result = new Dictionary<int, (string, TimeSpan)>();
-        foreach (var info in await env.GetProcessExtendedInfosAsync())
+        foreach (var info in await Infos(env))
         {
             try
             {
@@ -222,7 +225,7 @@ internal sealed class ConsumptionTest : Form
     private static async Task<long> RamAsync(CoreWebView2Environment env)
     {
         long bytes = 0;
-        foreach (var info in await env.GetProcessExtendedInfosAsync())
+        foreach (var info in await Infos(env))
         {
             try
             {

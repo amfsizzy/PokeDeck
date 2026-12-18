@@ -256,13 +256,52 @@
       const certa = agregado.celulas.filter((c) => c && num(c.n) >= 5 && c.xpMin && num(c.xpMin.mediana) > 0);
       const igual = certa.find((c) => c.nivelMin === medido.nivelMin && c.nivelMax === medido.nivelMax);
       const c = igual || certa.find((x) => medido.nivelMin != null && x.nivelMin <= medido.nivelMax && x.nivelMax >= medido.nivelMin);
-      if (!c) return null;
+      // Opção ligada, mas sem célula com 5 jogadores ou mais para esta caçada (inclui k = 4): diz isso, sem número nenhum.
+      if (!c) return { n: null, semDados: true, boaAmostra: false, diferencaPct: null, texto: 'Comparação com outros jogadores: sem dados suficientes ainda (só mostro com 5 jogadores ou mais medindo esta caçada).' };
       const meu = medido.xpPorHora, med = c.xpMin.mediana * 60;
       if (!(meu > 0) || !(med > 0)) return null;
       const dif = Math.round((meu - med) / med * 100);
       const quanto = Math.abs(dif) < 3 ? 'no mesmo nível da' : Math.abs(dif) + '% ' + (dif > 0 ? 'acima da' : 'abaixo da');
       const amostra = num(c.n) >= 20 ? '' : ' (amostra pequena)';
-      return { n: num(c.n), boaAmostra: num(c.n) >= 20, diferencaPct: dif, texto: 'Seu XP por hora está ' + quanto + ' mediana de ' + num(c.n) + ' jogadores nesta caçada (mediana: ' + compacto(med) + ' por hora)' + amostra + '.' };
+      return { n: num(c.n), semDados: false, boaAmostra: num(c.n) >= 20, diferencaPct: dif, texto: 'Sua medição: XP por hora ' + quanto + ' mediana de ' + num(c.n) + ' jogadores nesta caçada (mediana: ' + compacto(med) + ' por hora)' + amostra + '.' };
+    }
+
+    /**
+     * Painel de caçada medida: o que o assistente já mediu, por caçada (slug) e pokémon. Só trechos confiáveis; só números, o slug e o nome
+     * da espécie (da lista de pokémons que o simulador já lê). Média ponderada pelo tempo ativo. Nada daqui vai para fora do computador.
+     */
+    function historicoMedido(med, pokemons) {
+      if (!med || typeof med !== 'object') return [];
+      const lista = [];
+      if (Array.isArray(med.anteriores)) for (const x of med.anteriores) lista.push(x);
+      if (med.atual) lista.push(med.atual);
+      const grupos = new Map();
+      lista.forEach((x, ordem) => {
+        if (!x || !x.confiavel || !x.porMinuto || typeof x.slug !== 'string' || !(num(x.tempoAtivoSeg) > 0)) return;
+        const chave = x.slug + '|' + x.ativoId;
+        let g = grupos.get(chave);
+        if (!g) { g = { slug: x.slug, ativoId: x.ativoId, trechos: 0, seg: 0, abates: 0, xp: 0, ouro: 0, drops: 0, nivelMin: null, nivelMax: null, ordem }; grupos.set(chave, g); }
+        const w = num(x.tempoAtivoSeg), pm = x.porMinuto;
+        g.trechos++; g.seg += w; g.ordem = ordem;
+        g.abates += (num(pm.abates) || 0) * w; g.xp += (num(pm.xpTreinador) || 0) * w; g.ouro += (num(pm.ouro) || 0) * w; g.drops += (num(pm.drops) || 0) * w;
+        if (num(x.nivelMin) != null) g.nivelMin = g.nivelMin == null ? num(x.nivelMin) : Math.min(g.nivelMin, num(x.nivelMin));
+        if (num(x.nivelMax) != null) g.nivelMax = g.nivelMax == null ? num(x.nivelMax) : Math.max(g.nivelMax, num(x.nivelMax));
+      });
+      const fichas = Array.isArray(pokemons) ? pokemons.filter((p) => p && typeof p === 'object') : [];
+      return [...grupos.values()].sort((a, b) => b.ordem - a.ordem).slice(0, 12).map((g) => {
+        const ficha = fichas.find((p) => p.id === g.ativoId);
+        const cac = cacadaDoEstado({ huntSlug: g.slug }, null);
+        const porHora = (soma) => soma / g.seg * 60;
+        return {
+          slug: g.slug,
+          cacada: cac.cacada ? cac.cacada.nome : g.slug,
+          pokemon: ficha && typeof ficha.nome === 'string' ? ficha.nome : 'outro pokémon',
+          trechos: g.trechos,
+          minutos: Math.round(g.seg / 6) / 10,
+          nivelMin: g.nivelMin, nivelMax: g.nivelMax,
+          abatesPorHora: porHora(g.abates), xpPorHora: porHora(g.xp), ouroPorHora: porHora(g.ouro), dropsPorHora: porHora(g.drops),
+        };
+      });
     }
 
     /** snapshot = { conta: { estado }, deposito: { pokemons } } (ou null); escolhas = { [idDoPokemon]: { mega, z } }; medidos = { selvagensPorOnda, tempoFixo } (opcional). */
@@ -326,6 +365,7 @@
         numeros,
         medido: medido && medido.estado ? medido : null,
         comparacao: compararAgregado(medido, snapshot.agregado),
+        historico: historicoMedido(snapshot.medicao, lista),
         palpites,
         detalhes,
         perguntas: fc.perguntas,
@@ -397,12 +437,12 @@
       if (ra.extrapolado || ro.extrapolado) faltas.push('caçada até o nível 850 (acima disso a conta é só estimativa)');
       if (pctXp === null) faltas.push('XP por hora do seu pokémon (ele não aguenta esta caçada, não há o que comparar)');
       // horas para pagar: o ouro extra por hora vem do ouro MEDIDO da sua caçada, escalado pela diferença de abates do modelo
-      let horasParaPagar = null;
+      let horasParaPagar = null, ouroExtraHora = null;
       let textoHoras;
       const med = medidoDe(snapshot.medicao, estado.huntSlug, estado.activeId);
       if (med && med.estado === 'medido' && med.ouroPorHora > 0 && ra.abatesPorHora > 0 && preco > 0) {
         const extra = med.ouroPorHora * (ro.abatesPorHora / ra.abatesPorHora - 1);
-        if (extra > 0) { horasParaPagar = Math.round((preco / extra) * 10) / 10; textoHoras = 'o preço se paga em cerca de ' + decimal(horasParaPagar, 1) + ' horas de caçada'; }
+        if (extra > 0) { ouroExtraHora = extra; horasParaPagar = Math.round((preco / extra) * 10) / 10; textoHoras = 'o preço se paga em cerca de ' + decimal(horasParaPagar, 1) + ' horas de caçada'; }
         else textoHoras = 'com este pokémon o ouro por hora não sobe, então o preço não se paga em ouro';
       } else {
         textoHoras = 'horas para se pagar: falta medir o ouro (alguns minutos de caçada com o Modo assistente ligado)';
@@ -418,10 +458,37 @@
       const pctTxt = pctXp === null ? '' : (pctXp >= 0 ? '+' : '') + decimal(pctXp, 1) + '% de XP por hora';
       const cab = { vale: 'Vale comprar', 'nao-vale': 'Não vale', margem: 'Diferença dentro da margem de erro (' + MARGEM_VALE_PCT + '%), não dá para dizer que vale', 'nao-da': 'Não dá para dizer' }[veredito];
       const texto = cab + (motivo ? ': ' + motivo : '') + (pctTxt ? '. ' + pctTxt : '') + '; ' + textoHoras + '.';
-      return { veredito, motivo, pctXp, margemPct: MARGEM_VALE_PCT, horasParaPagar, textoHoras, sobrevive: ro.sobrevive, texto };
+      // Explicação em frases (IA local 0.9): modelo de texto fixo. NÃO calcula nada: só escreve os números que o motor já devolveu (ra/ro/med) e o veredito acima.
+      const numeros = {
+        xpHoraAtivo: ra.xpPorHora, xpHoraOferecido: ro.xpPorHora, abatesHoraAtivo: ra.abatesPorHora, abatesHoraOferecido: ro.abatesPorHora,
+        pctXp, margemPct: MARGEM_VALE_PCT, preco: preco, horasParaPagar, ouroExtraHora, ouroHoraMedido: med && med.estado === 'medido' ? med.ouroPorHora : null, sobrevive: ro.sobrevive,
+      };
+      const explicacao = explicarVale({ veredito, motivo, numeros, caca: cac.cacada ? cac.cacada.nome : '' });
+      return { veredito, motivo, pctXp, margemPct: MARGEM_VALE_PCT, horasParaPagar, textoHoras, sobrevive: ro.sobrevive, texto, numeros, explicacao };
     }
 
-    return { responder, fichaParaCandidato, cacadaDoEstado, valeComprar, sim };
+    /**
+     * Texto da explicação do "Vale comprar?": só repete os números de `v.numeros` (que são a saída do motor) com o mesmo formato de milhar() e decimal().
+     * Sem cálculo próprio e sem número que o motor não tenha dado; campo ausente vira "sem número" em vez de inventar.
+     */
+    function explicarVale(v) {
+      const n = v.numeros || {};
+      const tem = (x) => typeof x === 'number' && isFinite(x);
+      const l = [];
+      const onde = v.caca ? ' em ' + v.caca : '';
+      if (tem(n.xpHoraAtivo) && tem(n.xpHoraOferecido)) {
+        l.push('Pela conta do motor' + onde + ', o pokémon que você usa rende ' + milhar(n.xpHoraAtivo) + ' XP por hora (' + milhar(n.abatesHoraAtivo) + ' abates por hora) e o oferecido rende ' + milhar(n.xpHoraOferecido) + ' XP por hora (' + milhar(n.abatesHoraOferecido) + ' abates por hora).');
+      } else l.push('O motor não deu o XP por hora de um dos dois pokémon, então não há número para comparar.');
+      if (tem(n.pctXp)) l.push('A diferença é de ' + (n.pctXp >= 0 ? '+' : '') + decimal(n.pctXp, 1) + '% de XP por hora; o veredito só muda para "vale" ou "não vale" quando passa de ' + n.margemPct + '%, que é a margem de erro do cálculo.');
+      if (tem(n.horasParaPagar) && tem(n.preco) && tem(n.ouroExtraHora)) l.push('Na sua caçada o ouro medido é ' + milhar(n.ouroHoraMedido) + ' por hora; com o pokémon oferecido o ouro extra é ' + milhar(n.ouroExtraHora) + ' por hora. O preço de ' + milhar(n.preco) + ' de ouro dividido por esse ouro extra dá ' + decimal(n.horasParaPagar, 1) + ' horas para se pagar.');
+      else if (tem(n.preco)) l.push('Preço digitado: ' + milhar(n.preco) + ' de ouro; não há número de horas para se pagar' + (v.motivo ? ' (' + v.motivo + ')' : '') + '.');
+      if (n.sobrevive === 'morre') l.push('O motor diz que o pokémon oferecido não aguenta esta caçada.');
+      else if (n.sobrevive === 'apertado') l.push('O motor diz que o pokémon oferecido aguenta, mas no limite.');
+      l.push(v.veredito === 'vale' ? 'Conclusão: vale comprar.' : v.veredito === 'nao-vale' ? 'Conclusão: não vale comprar.' : v.veredito === 'margem' ? 'Conclusão: a diferença está dentro da margem de erro, não dá para dizer que vale.' : 'Conclusão: não dá para dizer' + (v.motivo ? ' (' + v.motivo + ')' : '') + '.');
+      return l;
+    }
+
+    return { responder, fichaParaCandidato, cacadaDoEstado, valeComprar, explicarVale, sim };
   }
 
   return { criar, compacto, milhar, bonusXpDaConta, SELVAGENS_POR_ONDA_HOENN };

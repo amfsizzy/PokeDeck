@@ -1,6 +1,6 @@
 // O AutoHunt do deck: com ele ligado numa conta, a conta fica sempre na melhor caçada que a extensão "/hunt for PokeIdle" mostra.
 //
-// O que ele FAZ: manda `hunt.select` ao jogo quando a /hunt mostra outra caçada no topo da lista que a pessoa está vendo (o filtro
+// O que ele FAZ: manda `hunt.select` ao jogo quando a /hunt mostra outra caçada no topo da lista que a dona do projeto está vendo (o filtro
 // de região e a ordem XP/h, ouro/h, Shiny ou fragmento que ela escolheu na /hunt valem aqui também).
 // O que ele NÃO faz: não escuta o socket do jogo (quem lê é a /hunt; aqui só se assina o barramento `PIH.on` dela), não tem
 // fórmula nem ranking próprio (a conta é a da própria /hunt: `PIH.engine.analisar`, com o contexto e as opções dela), não
@@ -88,7 +88,7 @@
     });
   }
 
-  // O AutoHunt ligado com a página já aberta (o caso comum: a pessoa liga no menu) chega depois que o jogo abriu o socket, então o
+  // O AutoHunt ligado com a página já aberta (o caso comum: a dona do projeto liga no menu) chega depois que o jogo abriu o socket, então o
   // `new WebSocket` acima não o viu; e o jogo guarda o socket só dentro do módulo dele (nunca em `window.__activeGameWs`).
   // Solução: o primeiro `send` do jogo (ele manda sinal de vida o tempo todo) entrega o socket. Só se lê `this`; o envio segue
   // intacto, na mesma ordem e com os mesmos argumentos.
@@ -189,7 +189,7 @@
   }
 
   // Assinatura barata do que a /hunt está mostrando (região/ordem gravadas por ela + opções e pokémon ativo): só leitura, sem
-  // rodar a análise. Mudou entre dois ticks = a pessoa mexeu no filtro.
+  // rodar a análise. Mudou entre dois ticks = a dona do projeto mexeu no filtro.
   function filterSignature(h) {
     let raw = '';
     try {

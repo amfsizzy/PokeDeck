@@ -1,0 +1,114 @@
+/* tokens.css (era tokens-natal.css; marco 0.7, variante B). Tokens do visual "vidro roxo" (mockup aprovado em _pokeidle/simulador/mockup-natal).
+   As CORES não mudaram nem um valor; o fim do arquivo traz os tokens novos (espaço, raio, sombra, tipografia, movimento, estados, alvo de 44 px).
+   Só variáveis de cor/sombra: nenhuma regra de seletor aqui, para a janela do simulador copiar ou importar este bloco inteiro.
+   Escuro é o padrão; o claro vem de [data-theme=light] / [data-tema=claro] ou, sem escolha explícita, do tema do Windows.
+   Nomes e uso: docs/VISUAL-NATAL.md. */
+:root{
+  color-scheme:dark;
+  /* texto (contraste AA sobre --back, --raise e os vidros nos dois temas) */
+  --text:#f3f0fb;--soft:#d9d3ec;--muted:#bdb6d4;--faint:#b3acce;
+  /* uma cor por conta (marco 0.7: antes fixas no hud.js, ilegíveis no tema claro); sempre com o nome da conta ao lado */
+  --acc-0:#c4b0ff;--acc-1:#6fb7ff;--acc-2:#f0b45a;--acc-3:#6fd6a0;--on-acc:#14101f;
+  /* estados: cada cor tem uma função (ok, atenção, erro) */
+  --ok-bg:#17322a;--ok-line:#2f6b4f;--ok-text:#8fe8b8;
+  --warn-bg:#3a3016;--warn-line:#7a6428;--warn-text:#f6cf6a;
+  --bad-bg:#3a1a22;--bad-line:#8a3445;--bad-text:#ff9aa8;
+  /* tons de apoio (detalhe; nunca sozinhos para dizer algo) */
+  --gold:#f2c75c;--red:#f06a82;--green:#4cc38a;
+  /* vidro: superfícies translúcidas, linha clara, brilho de borda e halo roxo */
+  --glass:rgba(40,31,68,.58);--glass-btn:rgba(255,255,255,.07);--glass-btn-hover:rgba(255,255,255,.14);
+  --glass-line:rgba(255,255,255,.18);--glass-hi:rgba(255,255,255,.09);--glow:rgba(140,100,255,.45);
+  /* painéis grandes (menus, barra) */
+  --painel-solid:#150f26;
+  --painel-glass:linear-gradient(180deg,rgba(46,34,92,.72),rgba(18,13,34,.82));
+  --painel-glow:rgba(130,95,240,.30);
+  --fundo:radial-gradient(60% 45% at 18% 22%,#46318f 0,transparent 70%),radial-gradient(50% 50% at 85% 80%,#2b2060 0,transparent 70%),#0f0b1c;
+  /* botão principal (roxo em degradê) */
+  --btn-top:#7a5cec;--btn-bot:#5a3dc8;--btn-line:#a48cff;
+  /* anel de foco do teclado */
+  --focus:#c4b0ff;--focus-halo:rgba(160,130,255,.30);
+  /* sombra dos painéis */
+  --sombra-painel:rgba(8,4,24,.55);
+}
+:root[data-theme=light],:root[data-tema=claro]{
+  color-scheme:light;
+  --text:#1d1830;--soft:#3b3459;--muted:#4f4770;--faint:#504872;
+  --acc-0:#4c30b0;--acc-1:#0b4f93;--acc-2:#7a4100;--acc-3:#0d5634;--on-acc:#ffffff;
+  --ok-bg:#dff5ea;--ok-line:#8ed0b0;--ok-text:#0b4f2f;
+  --warn-bg:#fff0c7;--warn-line:#d9b24d;--warn-text:#6d4900;
+  --bad-bg:#fde4e8;--bad-line:#e59aa8;--bad-text:#9c1f33;
+  --gold:#7d5200;--red:#b01f35;--green:#0e7a47;
+  --glass:rgba(255,255,255,.66);--glass-btn:rgba(255,255,255,.6);--glass-btn-hover:rgba(255,255,255,.9);
+  --glass-line:rgba(98,64,208,.26);--glass-hi:rgba(255,255,255,.85);--glow:rgba(98,64,208,.30);
+  --painel-solid:#f4f1fb;
+  --painel-glass:linear-gradient(180deg,rgba(247,243,255,.80),rgba(232,224,250,.86));
+  --painel-glow:rgba(130,95,240,.20);
+  --fundo:radial-gradient(60% 45% at 18% 22%,#cdbcf5 0,transparent 70%),radial-gradient(50% 50% at 85% 80%,#e0d4fa 0,transparent 70%),#efeaf9;
+  --btn-top:#7a5cec;--btn-bot:#5a3dc8;--btn-line:#5b3cc4;
+  --focus:#5b3cc4;--focus-halo:rgba(98,64,208,.28);
+  --sombra-painel:rgba(60,40,120,.28);
+}
+@media (prefers-color-scheme:light){
+  :root:not([data-theme=dark]):not([data-tema=escuro]):not([data-tema=vinho]){
+    color-scheme:light;
+    --text:#1d1830;--soft:#3b3459;--muted:#4f4770;--faint:#504872;
+    --acc-0:#4c30b0;--acc-1:#0b4f93;--acc-2:#7a4100;--acc-3:#0d5634;--on-acc:#ffffff;
+  --acc-0:#4c30b0;--acc-1:#0b4f93;--acc-2:#7a4100;--acc-3:#0d5634;--on-acc:#ffffff;
+    --ok-bg:#dff5ea;--ok-line:#8ed0b0;--ok-text:#0b4f2f;
+    --warn-bg:#fff0c7;--warn-line:#d9b24d;--warn-text:#6d4900;
+    --bad-bg:#fde4e8;--bad-line:#e59aa8;--bad-text:#9c1f33;
+    --gold:#7d5200;--red:#b01f35;--green:#0e7a47;
+    --glass:rgba(255,255,255,.66);--glass-btn:rgba(255,255,255,.6);--glass-btn-hover:rgba(255,255,255,.9);
+    --glass-line:rgba(98,64,208,.26);--glass-hi:rgba(255,255,255,.85);--glow:rgba(98,64,208,.30);
+    --painel-solid:#f4f1fb;
+    --painel-glass:linear-gradient(180deg,rgba(247,243,255,.80),rgba(232,224,250,.86));
+    --painel-glow:rgba(130,95,240,.20);
+    --fundo:radial-gradient(60% 45% at 18% 22%,#cdbcf5 0,transparent 70%),radial-gradient(50% 50% at 85% 80%,#e0d4fa 0,transparent 70%),#efeaf9;
+    --btn-top:#7a5cec;--btn-bot:#5a3dc8;--btn-line:#5b3cc4;
+    --focus:#5b3cc4;--focus-halo:rgba(98,64,208,.28);
+    --sombra-painel:rgba(60,40,120,.28);
+  }
+}
+
+/* ===== Tema "Natal vinho" (opcional, escolhido em Configurações > Aparência; <html data-tema="vinho">) =====
+   Só troca as variáveis: o resto do CSS lê os mesmos nomes. Sempre escuro (ignora o tema claro do Windows). Os nomes de superfície do começo do hud.html
+   (--back, --pane...) também são refeitos aqui, para o fundo e os menus mudarem junto. Contraste conferido por scripts/prova-contraste-tokens.cjs. */
+:root[data-tema=vinho]{
+  color-scheme:dark;
+  --back:#1a0c12;--pane:#12080c;--bar:#241018;--raise:#2a121c;--raise2:#331925;--chip:#35192a;--button:#3d1c2c;--button-hover:#522538;
+  --active:#b0304f;--brand:#ff9db3;--brand-bg:#4a1a2c;--brand-line:#8a3350;--border:#4a2133;--line2:#5a2a3e;--line3:#331a28;
+  --text:#fbeff2;--soft:#ecd3da;--muted:#d6b6c0;--faint:#cbaab5;
+  --acc-0:#ffb0c2;--acc-1:#7cc0ff;--acc-2:#f0b45a;--acc-3:#6fd6a0;--on-acc:#1a0a10;
+  --glass:rgba(74,22,38,.58);--glass-btn:rgba(255,255,255,.07);--glass-btn-hover:rgba(255,255,255,.14);
+  --glass-line:rgba(255,255,255,.18);--glass-hi:rgba(255,255,255,.09);--glow:rgba(214,64,98,.45);
+  --painel-solid:#1c0a12;
+  --painel-glass:linear-gradient(180deg,rgba(96,26,48,.72),rgba(32,9,18,.82));
+  --painel-glow:rgba(214,64,98,.30);
+  --fundo:radial-gradient(60% 45% at 18% 22%,#6e1d38 0,transparent 70%),radial-gradient(50% 50% at 85% 80%,#4a1428 0,transparent 70%),#160810;
+  --btn-top:#b0304f;--btn-bot:#82203a;--btn-line:#f08aa4;
+  --focus:#ffb0c2;--focus-halo:rgba(255,150,176,.30);
+  --sombra-painel:rgba(20,2,8,.55);
+}
+
+/* ===== Tokens novos do marco 0.7 (não são cores do tema) ===== */
+:root{
+  /* espaçamento (base 4 px) */
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;
+  /* raio */
+  --r-sm:8px;--r-md:12px;--r-lg:16px;--r-pill:999px;
+  /* sombra (usa a cor de sombra do tema) */
+  --sh-1:0 1px 2px var(--sombra-painel);--sh-2:0 6px 18px var(--sombra-painel);--sh-3:0 16px 40px var(--sombra-painel);
+  /* tipografia: uma família, sem serifa */
+  --font:"Segoe UI Variable Text","Segoe UI",-apple-system,BlinkMacSystemFont,sans-serif;
+  --fs-xs:11.5px;--fs-sm:12.5px;--fs-md:14px;--fs-lg:17px;--fs-xl:24px;--fs-hero:34px;
+  --lh-tight:1.2;--lh-body:1.45;--fw-reg:400;--fw-semi:600;--fw-bold:700;
+  /* movimento (some com "reduzir movimento": ver componentes.css) */
+  --dur-fast:.12s;--dur:.2s;--dur-slow:.4s;--ease:cubic-bezier(.2,.7,.2,1);
+  /* estados de toque */
+  --st-hover:rgba(255,255,255,.10);--st-press:rgba(0,0,0,.18);--st-disabled:.5;
+  /* alvo mínimo de toque: 44 px (cresce com a fonte do sistema) */
+  --alvo:max(44px,2.75rem);
+  --on-btn:#ffffff;
+}
+:root[data-theme=light],:root[data-tema=claro]{--st-hover:rgba(98,64,208,.10);--st-press:rgba(40,20,100,.14)}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]):not([data-tema=escuro]):not([data-tema=vinho]){--st-hover:rgba(98,64,208,.10);--st-press:rgba(40,20,100,.14)}}

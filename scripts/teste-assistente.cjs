@@ -13,14 +13,14 @@ const ALL_SECRETS = [JWT, 'joao.silva@gmail.com', 'Bearer abc123', 'a'.repeat(48
 
 ok('sanitize remove chaves com cara de segredo em qualquer nível', () => {
   const out = A.sanitize({
-    nick: 'Fulano', level: 10, token: 'x', cookie: 'y', senha: 'z', password: 'p', email: 'a@b.com', sessionId: 's',
+    nick: 'dona do projeto', level: 10, token: 'x', cookie: 'y', senha: 'z', password: 'p', email: 'a@b.com', sessionId: 's',
     nested: { authToken: 't', refresh_token: 'r', ok: 1, deeper: { 'set-cookie': 'c', gold: 5, sid: '9' } },
     lista: [{ csrf: 'c', valor: 3 }],
   });
   const text = JSON.stringify(out);
   for (const bad of ['"token"', '"cookie"', '"senha"', '"password"', '"email"', '"sessionId"', 'authToken', 'refresh_token', 'set-cookie', '"sid"', 'csrf'])
     assert(!text.includes(bad), 'sobrou ' + bad);
-  assert.strictEqual(out.nick, 'Fulano');
+  assert.strictEqual(out.nick, 'dona do projeto');
   assert.strictEqual(out.nested.deeper.gold, 5);
   assert.strictEqual(out.lista[0].valor, 3);
 });
@@ -46,7 +46,7 @@ ok('sanitize limita profundidade, tamanho de texto e descarta função/NaN', () 
 
 ok('só chaves da lista de permitidos entram no estado', () => {
   A.onMessage(JSON.stringify({ t: 'welcome', estado: {
-    nick: 'Fulano', level: 7, gold: 1000, token: 'SEGREDO', cookie: 'SEGREDO', emailConta: 'x@y.com', desconhecida: { a: 1 },
+    nick: 'dona do projeto', level: 7, gold: 1000, token: 'SEGREDO', cookie: 'SEGREDO', emailConta: 'x@y.com', desconhecida: { a: 1 },
     items: { 200: 5 }, pokemons: [{ id: 1, name: 'Rattata', sessionToken: 'SEGREDO', preco: 10 }, { id: 2, name: 'Pidgey' }],
     lojaPrecos: { 1: 100 }, jwt: JWT,
   } }));
@@ -55,7 +55,7 @@ ok('só chaves da lista de permitidos entram no estado', () => {
   assert(!text.includes('SEGREDO'));
   assert(!text.includes('x@y.com'));
   assert(!text.includes(JWT));
-  assert.strictEqual(snap.conta.estado.nick, 'Fulano');
+  assert.strictEqual(snap.conta.estado.nick, 'dona do projeto');
   assert.strictEqual(snap.conta.estado.gold, 1000);
   assert.deepStrictEqual(snap.conta.estado.lojaPrecos, { 1: 100 }); // casa com a chave de mercado
   assert(!('desconhecida' in snap.conta.estado));
@@ -71,7 +71,7 @@ ok('deltas: pkMud atualiza, pkFora remove, chave ausente = não mudou', () => {
   A.onMessage(JSON.stringify({ t: 'estado', estado: { gold: 2000, pkMud: [{ id: 1, preco: 99 }], pkFora: [2] } }));
   const snap = JSON.parse(A.snapshot());
   assert.strictEqual(snap.conta.estado.gold, 2000);
-  assert.strictEqual(snap.conta.estado.nick, 'Fulano');
+  assert.strictEqual(snap.conta.estado.nick, 'dona do projeto');
   assert.strictEqual(snap.deposito.total, 1);
   assert.strictEqual(snap.deposito.pokemons[0].preco, 99);
   assert.strictEqual(snap.deposito.pokemons[0].name, 'Rattata');
@@ -146,7 +146,7 @@ ok('o codigo de envio (ALLOW, enviar, VERBOS, HTTP_PERMITIDOS) esta byte a byte 
   assert(a > 0 && b > a, 'marcas do trecho nao achadas');
   const e = src.indexOf('\n', b);
   const h = crypto.createHash('sha256').update(src.slice(a, e)).digest('hex');
-  assert.strictEqual(h, '68001d61bf4cec02b7526' + 'd74d8cb90f7c0f98460f1' + 'a6604667b5bfa9c0711a65');
+  assert.strictEqual(h, '68001d61bf4cec02b7526d74d8cb90f7c0f98460f1a6604667b5bfa9c0711a65');
 });
 
 const msgB = (ev) => JSON.stringify({ t: 'batalha', ev });

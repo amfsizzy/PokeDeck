@@ -290,7 +290,8 @@ internal sealed class AccountPane : UserControl
             {
                 // A sessão nova fecha estas janelas (elas pertencem à página que vai sair).
                 _popups.RemoveAll(w => w.IsDisposed);
-                _popups.Add(popup);
+                // Sai da lista quando a janela fecha (sem isso a lista guardava janela morta até a próxima sessão nova).
+                JanelasAbertas.Registrar(_popups, popup, remover => popup.FormClosed += (_, _) => remover());
             });
         };
         core.WebMessageReceived += (_, e) =>
@@ -626,6 +627,58 @@ internal sealed class AccountPane : UserControl
     private bool _checkingOpen;
     private string? _url;
 
+    // ---------- "Aberta em outro lugar" (leitura periódica, só leitura) ----------
+
+    /// <summary>O estado "aberta em outro lugar" desta conta (uma ocorrência por vez que o aviso do jogo aparece).</summary>
+    public SessaoTomada Tomada { get; } = new();
+
+    /// <summary>O aviso do jogo apareceu (de novo): o deck registra a noite e abre a janela única da conta.</summary>
+    public event Action<AccountPane>? SessaoTomadaNova;
+
+    private DateTime _tomadaLidaEm;
+
+    /// <summary>SÓ LEITURA: o aviso #sessao-tomada está visível? Não clica, não navega, não escreve na página.</summary>
+    private const string TomadaScript = "(() => { const e = document.getElementById('sessao-tomada'); return !!e && !e.classList.contains('hidden'); })()";
+
+    /// <summary>A cada ~15 s (o deck chama a cada 5 s), com o jogo aberto ou não: lê o aviso. Nunca recarrega: quem decide é a pessoa, na janela.</summary>
+    public async Task CheckSessaoTomadaAsync()
+    {
+        if (Core is null || Off || _parked || _wiping || !OnGame || DateTime.Now - _tomadaLidaEm < TimeSpan.FromSeconds(14))
+            return;
+        _tomadaLidaEm = DateTime.Now;
+        bool visivel;
+        try
+        {
+            visivel = JsonSerializer.Deserialize<bool>(await WebView.ExecuteScriptAsync(TomadaScript));
+        }
+        catch
+        {
+            return; // a página estava trocando: tenta na próxima
+        }
+        AplicarTomada(visivel);
+    }
+
+    private void AplicarTomada(bool visivel)
+    {
+        var mudanca = Tomada.Ver(visivel, DateTime.Now);
+        if (mudanca == MudancaTomada.Nenhuma)
+            return;
+        if (mudanca == MudancaTomada.Nova)
+        {
+            Diag?.Write("aviso: a conta foi aberta em outro lugar (o deck não recarrega sozinho)");
+            SessaoTomadaNova?.Invoke(this);
+        }
+        RefreshHeader();
+    }
+
+    /// <summary>"Retomar aqui": a pessoa decidiu. Recarrega a página UMA vez (o jogo toma a sessão de volta); se o aviso voltar, é outra decisão dela.</summary>
+    public void RetomarAqui()
+    {
+        Tomada.Retomou(DateTime.Now);
+        Reload();
+        RefreshHeader();
+    }
+
     /// <summary>
     /// Onde o jogo está: "jogo" (o socket conectou), um aviso do jogo por cima da tela ("aberta em outro lugar", quando
     /// outro aparelho pegou a sessão; "aviso do jogo: …", o aviso da conta: limite de contas no mesmo IP, sessão inválida,
@@ -706,6 +759,8 @@ internal sealed class AccountPane : UserControl
                 // adiantaria); fica o aviso no cabeçalho.
                 if (state == "aberta em outro lugar" || state.StartsWith("aviso do jogo"))
                     Note($"{state}: o deck não recarrega");
+                if (state == "aberta em outro lugar")
+                    AplicarTomada(true);
                 return;
             }
             // Da 2ª tentativa em diante, recarrega limpo (o cache e os service workers do site podem ser o que prende).
@@ -1579,6 +1634,8 @@ internal sealed class AccountPane : UserControl
         if (off != Off)
             Diag?.Write(off ? "conta desligada" : "conta ligada");
         Off = off;
+        if (off)
+            Tomada.Reset(); // desligada não está "aberta em outro lugar"; ao religar, um aviso novo conta como ocorrência nova
         if (off && _parked)
         {
             _parked = false;
@@ -1693,6 +1750,7 @@ internal sealed class AccountPane : UserControl
             _ => Theme.Muted,
         };
         var info = DateTime.Now < _noteUntil ? "· " + _note
+            : Tomada.Ativa ? "· aberta em outro lugar"
             : _statusText is not null ? "· " + _statusText
             : _loginScreen ? "· na tela de login: entre ou desligue a conta"
             : StartedAt is DateTime started ? "· rodando há " + FormatUptime(DateTime.Now - started)

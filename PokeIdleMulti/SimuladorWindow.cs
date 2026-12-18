@@ -9,7 +9,7 @@ namespace PokeIdleMulti;
 internal readonly record struct SimConta(int Numero, string Nome, bool Pronta);
 
 /// <summary>
-/// O painel do simulador de farm: coluna fixa (largura de <see cref="Largura"/> px) encaixada à direita DENTRO do deck, entre a barra e o rodapé;
+/// O painel do simulador de farm: coluna encaixada à direita DENTRO do deck, entre a barra e o rodapé (largura de 320 a 720 px a 96 dpi, arrastável pela borda e lembrada; ver <see cref="PainelLargura"/>);
 /// enquanto aberto, a área das contas encolhe (as contas continuam rodando). Começa fechado e abre/fecha pelo botão Simulador. Só LÊ: pede ao deck o resumo
 /// que o Modo assistente já guarda de uma conta (ReadAssistenteAsync) e mostra três números e uma frase. Nunca manda nada ao jogo, nunca escreve
 /// na página do jogo (o botão "Ligar o Modo assistente" muda o estado do deck por clique da pessoa e não toca o jogo), e a própria página do simulador não alcança a rede (todo pedido que não seja dos arquivos embutidos é recusado aqui).
@@ -18,8 +18,6 @@ internal readonly record struct SimConta(int Numero, string Nome, bool Pronta);
 internal sealed class SimuladorWindow : Panel
 {
     private const string Host = "simulador.deck";
-    /// <summary>Largura fixa do painel, em pixels a 96 dpi.</summary>
-    public const int Largura = 400;
 
     private readonly CoreWebView2Environment _env;
     private readonly Func<IReadOnlyList<SimConta>> _contas;
@@ -53,16 +51,111 @@ internal sealed class SimuladorWindow : Panel
         Dock = DockStyle.Right;
         Visible = false;
         BackColor = Theme.Back;
-        Padding = new Padding(1, 0, 0, 0); // fio de 1 px entre o painel e as contas
+        Padding = new Padding(0); // a alça de arraste (D7) faz o papel do fio entre o painel e as contas
+        CriarAlca();
         Width = LarguraPx();
     }
 
-    private int LarguraPx() => (int)Math.Round(Largura * DeviceDpi / 96.0);
+    /// <summary>D7: a largura atual a 96 dpi (começa no padrão de 400; o deck põe aqui a que a pessoa deixou da última vez).</summary>
+    public int LarguraLogica { get; set; } = PainelLargura.Padrao;
+
+    /// <summary>Avisa a largura nova (a 96 dpi) quando a pessoa termina de arrastar, para o deck lembrar.</summary>
+    public event EventHandler<int>? LarguraMudou;
+
+    private int LarguraPx() => PainelLargura.ParaPx(PainelLargura.AoMudarODeck(LarguraLogica, Parent?.ClientSize.Width ?? 0, DeviceDpi), DeviceDpi);
+
+    private Control? _paiVigiado;
+
+    // O deck encolheu (janela restaurada, resolução menor): o painel é relimitado para as contas manterem 480 px. A largura lembrada (LarguraLogica) não muda.
+    protected override void OnParentChanged(EventArgs e)
+    {
+        base.OnParentChanged(e);
+        if (_paiVigiado is not null)
+            _paiVigiado.Resize -= AoRedimensionarODeck;
+        _paiVigiado = Parent;
+        if (_paiVigiado is not null)
+            _paiVigiado.Resize += AoRedimensionarODeck;
+    }
+
+    private void AoRedimensionarODeck(object? sender, EventArgs e)
+    {
+        if (_aberto)
+            Width = LarguraPx();
+    }
+
+    private Panel? _alca;
+
+    /// <summary>A alça de arraste na borda esquerda: faixa visível de <see cref="PainelLargura.Alca"/> px com cursor de redimensionar, foco por teclado (setas) e duplo clique volta ao padrão.</summary>
+    private void CriarAlca()
+    {
+        _alca = new AlcaPainel { Dock = DockStyle.Left, Width = PainelLargura.ParaPx(PainelLargura.Alca, DeviceDpi), Cursor = Cursors.SizeWE, TabStop = true, AccessibleName = "Largura do painel", AccessibleRole = AccessibleRole.Grip };
+        var arraste = new ArrastePainel();
+        void Terminar()
+        {
+            if (arraste.Terminar())
+                LarguraMudou?.Invoke(this, LarguraLogica); // uma vez só: soltar o botão e perder a captura chegam os dois
+        }
+        _alca.MouseDown += (_, e) =>
+        {
+            if (e.Button != MouseButtons.Left) return;
+            arraste.Iniciar(Cursor.Position.X, Width); _alca.Capture = true; _alca.Focus();
+        };
+        _alca.MouseMove += (_, e) =>
+        {
+            if (arraste.Mover(Cursor.Position.X) is int px)
+                AplicarLargura(px, salvar: false);
+        };
+        _alca.MouseUp += (_, e) => { _alca.Capture = false; Terminar(); };
+        _alca.MouseCaptureChanged += (_, _) => { if (!_alca.Capture) Terminar(); }; // Alt+Tab ou tecla Windows no meio do arraste: o MouseUp não vem
+        _alca.MouseDoubleClick += (_, _) => { AplicarLargura(PainelLargura.ParaPx(PainelLargura.Padrao, DeviceDpi), salvar: true); };
+        _alca.KeyDown += (_, e) =>
+        {
+            int passo = PainelLargura.ParaPx(PainelLargura.PassoTeclado, DeviceDpi);
+            if (e.KeyCode == Keys.Left) { AplicarLargura(Width + passo, salvar: true); e.Handled = true; }
+            else if (e.KeyCode == Keys.Right) { AplicarLargura(Width - passo, salvar: true); e.Handled = true; }
+        };
+        _alca.PreviewKeyDown += (_, e) => { if (e.KeyCode is Keys.Left or Keys.Right) e.IsInputKey = true; };
+        Controls.Add(_alca);
+    }
+
+    /// <summary>Muda a largura (em pixels reais), sempre dentro dos limites.</summary>
+    internal void AplicarLargura(int px, bool salvar)
+    {
+        int deck = Parent is null ? 0 : PainelLargura.ParaLogica(Parent.ClientSize.Width, DeviceDpi);
+        LarguraLogica = PainelLargura.Limitar(PainelLargura.ParaLogica(px, DeviceDpi), deck);
+        Width = PainelLargura.ParaPx(LarguraLogica, DeviceDpi);
+        if (salvar)
+            LarguraMudou?.Invoke(this, LarguraLogica);
+    }
+
+    /// <summary>A faixa em si: pinta um fio e três pontos no centro para a pessoa ver onde pegar (muda de cor ao passar o mouse, no arraste e com foco).</summary>
+    private sealed class AlcaPainel : Panel
+    {
+        private bool _sobre;
+        public AlcaPainel() { SetStyle(ControlStyles.Selectable | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true); BackColor = Theme.Bar; }
+        protected override void OnMouseEnter(EventArgs e) { _sobre = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { _sobre = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            bool ativo = _sobre || Capture || Focused;
+            e.Graphics.Clear(ativo ? Theme.AccentDim : Theme.Bar);
+            using var fio = new Pen(ativo ? Theme.Accent : Theme.AccentLine, Math.Max(1, DeviceDpi / 96));
+            int x = Width - 1;
+            e.Graphics.DrawLine(fio, x, 0, x, Height);
+            using var ponto = new SolidBrush(ativo ? Theme.Text : Theme.Muted);
+            int d = Math.Max(3, DeviceDpi / 32), cx = (Width - d) / 2, cy = Height / 2;
+            for (int i = -1; i <= 1; i++)
+                e.Graphics.FillEllipse(ponto, cx, cy + i * (d * 2), d, d);
+        }
+    }
 
     protected override void OnDpiChangedAfterParent(EventArgs e)
     {
         base.OnDpiChangedAfterParent(e);
         Width = LarguraPx();
+        if (_alca is not null) _alca.Width = PainelLargura.ParaPx(PainelLargura.Alca, DeviceDpi);
     }
 
     /// <summary>Abre (encaixa à direita do deck, a área das contas encolhe) ou fecha o painel.</summary>
@@ -77,6 +170,7 @@ internal sealed class SimuladorWindow : Panel
         {
             _view = new WebView2 { DefaultBackgroundColor = Color.FromArgb(21, 15, 38), Dock = DockStyle.Fill };
             Controls.Add(_view);
+            Controls.SetChildIndex(_view, 0); // o Fill é o último a ser acomodado: a alça (Left) pega a borda antes dele
         }
         if (Parent is null)
             deck.Controls.Add(this); // entra atrás da HUD (que fica na frente) e docka antes da grade das contas (que preenche o resto)
@@ -275,7 +369,11 @@ internal sealed class SimuladorWindow : Panel
     protected override void Dispose(bool disposing)
     {
         if (disposing)
+        {
+            if (_paiVigiado is not null)
+                _paiVigiado.Resize -= AoRedimensionarODeck;
             _view?.Dispose();
+        }
         base.Dispose(disposing);
     }
 }

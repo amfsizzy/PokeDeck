@@ -13,19 +13,13 @@ eco de cliques e o Modo ULTRA Economia em todas as contas de uma vez.
 > Projeto de fã, não oficial, sem ligação com o pokeidle.io. As automações usam os mesmos pedidos dos
 > botões do próprio jogo, mas use por sua conta e respeite as regras do jogo.
 
-> **Versão 0.4.0 BETA (pré-lançamento).** Ainda em teste: pode ter erros. Se achar um, use ⋯ → Reportar bug / sugestão.
-
-## Baixar
-
-- **[Baixar o PokeDeck.exe (0.4.0 beta)](https://github.com/amfsizzy/PokeDeck/releases/download/v0.4.0/PokeDeck.exe)**
-- [Código-fonte (zip)](https://github.com/amfsizzy/PokeDeck/archive/refs/tags/v0.4.0.zip)
-- [Todas as versões](https://github.com/amfsizzy/PokeDeck/releases)
+Versão atual: **0.7.0-beta** (a 1.0 está em preparação; o que muda está em [UPDATE-LOG.md](UPDATE-LOG.md)). Como o deck trata os seus dados e as suas senhas: [SEGURANCA.md](SEGURANCA.md).
 
 **Rodar junto com o PokeMulti / instâncias de teste:** o PokeDeck usa a pasta `%LOCALAPPDATA%\PokeDeck` e o próprio mutex, então abre ao lado do PokeMulti. `PokeDeck.exe --data-dir <pasta>` usa outra pasta de dados (e outro mutex), para testes.
 
 ## Baixar e abrir
 
-1. Em [**Releases**](https://github.com/amfsizzy/PokeDeck/releases/latest), baixe o `PokeDeck.exe` da versão mais nova.
+1. Em [**Releases**](https://github.com/artbruno35/PokeIdleMulti/releases/latest), baixe o `PokeDeck.exe` da versão mais nova.
 2. Ponha numa pasta qualquer e abra. Não precisa instalar nem do .NET: o exe já leva tudo.
 3. Precisa do **WebView2 Runtime** da Microsoft, que já vem no Windows 10/11 atualizado. Se faltar, o deck
    avisa e dá o link para baixar.
@@ -248,7 +242,7 @@ Deixa o assistente (Claude, no mesmo PC) ler o estado das contas sem foto e sem 
 
 O contador de uso fica ligado e avisa uma vez: 1 vez por dia manda só um número aleatório (sem relação com você, o PC ou as contas) e a versão do app, para saber quantas instalações existem. Desliga em Configurações.
 
-Ajudar a calibrar o simulador é outra opção, **desligada por padrão**, em Configurações. Ligada, 1 vez por dia manda por caçada e faixa de nível só: tempo ativo, abates e taxas por minuto de XP, ouro, abates e drops, todos arredondados (2 algarismos), a data (sem hora) e um número aleatório próprio que muda todo mês. Nunca vão: nome, nick, número da conta, ficha ou id de pokémon, itens, horário, o número do contador. "Ver o que seria enviado" mostra o texto exato, sem enviar. Em troca, o app baixa 1 vez por dia a mediana dos jogadores por caçada (só com 5 instalações ou mais) para comparar com a sua medição; isso nunca altera o que você mediu. Desligar apaga o número, o histórico de envios e o agregado baixado.
+Ajudar a calibrar o simulador é outra opção, **desligada por padrão**, em Configurações. Ligada, 1 vez por dia manda por caçada e faixa de nível só: tempo ativo, abates e taxas por minuto de XP, ouro, abates e drops, todos arredondados (2 algarismos), a data (sem hora) e um número aleatório próprio que muda todo mês. Nunca vão: nome, nick, número da conta, ficha ou id de pokémon, itens, horário, o número do contador. "Ver o que seria enviado" mostra o texto exato, sem enviar. Em troca, o app baixa 1 vez por dia a mediana dos jogadores por caçada (só com 5 instalações ou mais) para comparar com a sua medição; isso nunca altera o que você mediu. Desligar apaga o número, o histórico de envios e o agregado baixado. O que o servidor guarda e por quanto tempo está em [`docs/PRIVACIDADE-MEDICAO.md`](docs/PRIVACIDADE-MEDICAO.md). Abaixo de 5 jogadores o simulador diz "sem dados suficientes" e não mostra número.
 
 ### 🗳 Voto no IdleHub.io
 
@@ -311,6 +305,16 @@ levar o deck para outro PC, copie essa pasta inteira (com o deck fechado) ou ent
   ~9% de um núcleo; a 1ª live de cada site numa conta ~280 MB, e cada uma a mais ~115 MB. As lives de um site
   numa conta dividem um processo. Com o 💰 aberto, a página de cada canal soma mais uns 200 MB até fechar. A
   barra de baixo mostra quanto o jogo, as lives e o navegador estão usando. Num notebook com 8 GB, abra poucas lives, use o ULTRA e desligue as contas que não usa.
+- **Memória por número de contas (medida em 15/12/2026, build de teste, 12 núcleos; 1 a 3 contas na versão 0.7.1, 4 contas no ramo 1.10):** deck aberto sem login, sem lives, sem simulador, uma instância por vez. É a memória privada somada do deck e do navegador embutido, já estável (a partir do 3º minuto; os primeiros minutos têm um pico bem maior).
+
+  | Contas abertas | Total estável | Jogo (páginas) | GPU | Navegador | Deck |
+  |---|---|---|---|---|---|
+  | 1 | ~546 MB | ~227 MB | ~177 MB | ~65 MB | ~41 MB |
+  | 2 | ~645 MB | ~305 MB | ~185 MB | ~72 MB | ~44 MB |
+  | 3 | ~760 MB | ~395 MB | ~193 MB | ~80 MB | ~52 MB |
+  | 4 | ~819 MB | ~452 MB | ~195 MB | ~86 MB | ~44 MB |
+
+  Pico dos primeiros minutos: 1 conta ~1,1 GB, 2 contas ~1,5 GB, 3 contas ~2,4 GB, 4 contas ~2,4 GB. Crescimento em 2 h com 4 contas (medido em 15/12/2026, build de teste do HEAD 5f23620): plano, de 816 MB (10 min) para 823 MB (2 h), +0,9%, dentro do ruído. Com contas logadas o jogo gasta mais (ver `MEDICAO-FINAL.md`); estes números são só da tela de login.
 - **O bônus das lives** vale para a conta do jogo vinculada à Twitch/Kick logada nas lives daquela conta.
   Marque em Lives só a conta vinculada.
 - **Kick:** os pontos só contam com o vídeo tocando; o deck confere e recarrega, mas acompanhe o ▶ na barra de
@@ -332,6 +336,8 @@ dotnet publish PokeIdleMulti.csproj -c Release -r win-x64 --self-contained true 
 
 O exe sai em `publish\PokeDeck.exe`. Com `--self-contained false` ele
 fica com ~1,5 MB, mas aí o PC precisa do .NET 8 Desktop Runtime.
+
+**Testes do Worker:** `node --test servidor/teste/*.test.mjs`. Os testes do aplicativo ficam fora deste repositório (usam dados de teste que não são publicados).
 
 **Autoteste:** `PokeDeck.exe --self-test` abre contas de teste (em `%LOCALAPPDATA%\PokeDeck\selftest`,
 sem mexer nas suas), confere tudo e grava o resultado em `%TEMP%\PokeDeck-selftest.txt`. A janela dele
@@ -357,4 +363,4 @@ abre no monitor principal. Apague a pasta `selftest` antes de cada rodada.
 
 ## Licença
 
-[MIT](LICENSE).
+[MIT](LICENSE), com o copyright do PokeIdle Multi original (Artur Bruno). As peças de terceiros que o PokeDeck usa e as marcas citadas estão em [NOTICE.md](NOTICE.md).

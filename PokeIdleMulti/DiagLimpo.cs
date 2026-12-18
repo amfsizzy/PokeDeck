@@ -39,18 +39,34 @@ internal static class DiagLimpo
     {
         public List<string> Names { get; } = new();
 
-        public Secrets Add(string? value)
+        /// <summary>
+        /// Os nomes que só são LIMPOS no texto do relato, sem bloquear o envio: usuário do Windows e nome do PC (palavras comuns como "administrador" não podem travar um relato).
+        /// Um nome que depois entra como conta ou nick do jogo sai daqui e volta a bloquear.
+        /// </summary>
+        public HashSet<string> SoLimpar { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public Secrets Add(string? value) => Add(value, bloqueia: true);
+
+        public Secrets Add(string? value, bool bloqueia)
         {
             value = value?.Trim();
             // Nomes de 1–2 letras trocariam pedaços de qualquer palavra; "Conta 1…4" é o nome de fábrica (não identifica ninguém).
-            if (value is { Length: >= 3 } && !Regex.IsMatch(value, @"^Conta \d$", RegexOptions.IgnoreCase) && !Names.Contains(value, StringComparer.OrdinalIgnoreCase))
+            if (value is not { Length: >= 3 } || Regex.IsMatch(value, @"^Conta \d$", RegexOptions.IgnoreCase))
+                return this;
+            if (!Names.Contains(value, StringComparer.OrdinalIgnoreCase))
+            {
                 Names.Add(value);
+                if (!bloqueia)
+                    SoLimpar.Add(value);
+            }
+            else if (bloqueia)
+                SoLimpar.Remove(value);
             return this;
         }
 
         public static Secrets ForThisPc(IEnumerable<string?> extra)
         {
-            var s = new Secrets().Add(Environment.UserName).Add(Environment.MachineName).Add(Environment.UserDomainName);
+            var s = new Secrets().Add(Environment.UserName, bloqueia: false).Add(Environment.MachineName, bloqueia: false).Add(Environment.UserDomainName, bloqueia: false);
             foreach (var e in extra)
                 s.Add(e);
             return s;

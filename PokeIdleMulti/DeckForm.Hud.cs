@@ -26,7 +26,7 @@ internal sealed partial class DeckForm
     private int _current;
     private bool _hudMenuOpen;
     private readonly List<(Rectangle Box, string Kind)> _hudRects = new();
-    private int _barCss = 46, _footCss = 34;
+    private int _barCss = 40, _footCss = 34;
     private readonly System.Windows.Forms.Timer _hudOutside = new() { Interval = 60 };
     private bool? _sniperOn;
     private Dictionary<string, JsonElement>? _sniperCfg;
@@ -265,7 +265,7 @@ internal sealed partial class DeckForm
             {
                 name = _config.AccountNames[i],
                 off = pane.Off,
-                status = Tone(pane.Status),
+                status = pane.Tomada.Ativa ? "warn" : Tone(pane.Status),
                 ultra = _config.UltraBy![i],
                 anim = _config.ReduceMotionBy![i],
                 fps = _config.GameFpsBy![i],
@@ -302,6 +302,7 @@ internal sealed partial class DeckForm
             simulador = _simulador is { Aberto: true },
             assist = _config.Assistente,
             usage = _config.UsageCount,
+            avisoPrivacidade = _config.UsageCount && !_config.ContadorAvisado && Servidor.Configurado,
             medicao = _config.MedicaoEnvio,
             chest = _config.ClaimTwitchBonus,
             memoria = new { leve = _config.LeveFora, renovar = _config.RenovarParadas, mb = _config.RenovarMb, horas = _config.RenovarHoras },
@@ -377,7 +378,7 @@ internal sealed partial class DeckForm
             slots = TestSlots();
             summary = (slots.Count(s => s.ch is not null) is var nCh2 && nCh2 == 1 ? "1 canal" : $"{nCh2} canais");
             on = true;
-            // Os mesmos textos que a pessoa viu no aviso amarelo grande (entre na Twitch com os "cookies", Kick fechadas, carregando).
+            // Os mesmos textos que a dona do projeto viu no aviso amarelo grande (entre na Twitch com os "cookies", Kick fechadas, carregando).
             notes = ShortNotes(new[]
             {
                 "Twitch: entre na Twitch (Lives → Mostrar) [6 cookies da Twitch, sem auth-token do login]",
@@ -784,8 +785,14 @@ internal sealed partial class DeckForm
                     if (_config.MedicaoEnvio)
                         _ = EnviarMedicoesAsync();
                     break;
-                case "more:medprev":
-                    BeginInvoke(() => MedicaoPrevia.Show(this, MedicaoEnvio.Previa(_config, Assistente.Folder)));
+                case "info:assist":
+                case "info:usage":
+                case "info:medicao":
+                    BeginInvoke(() =>
+                    {
+                        var info = InfoEnvios.Descrever(act[5..], _config, _config.Assistente, Assistente.Folder);
+                        MedicaoPrevia.Show(this, info.Titulo, info.Dupla);
+                    });
                     break;
                 case "more:relato":
                     BeginInvoke(async () => await ShowRelatoAsync());
@@ -798,6 +805,12 @@ internal sealed partial class DeckForm
                     break;
                 case "verBack":
                     BeginInvoke(VoltarVersao);
+                    break;
+                case "privClose":
+                    // D4: a pessoa fechou o aviso de privacidade; só agora o primeiro ping pode sair.
+                    _config.ContadorAvisado = true;
+                    SaveConfig();
+                    PushHud(true);
                     break;
                 case "verSeen":
                     _verAviso = false;
@@ -828,7 +841,7 @@ internal sealed partial class DeckForm
                     PushHud(true);
                     break;
                 case "more:noite":
-                    BeginInvoke(ShowNoite);
+                    BeginInvoke(() => ShowNoite());
                     break;
                 case "more:askclose":
                     // Voltar a perguntar ao fechar: o X volta a abrir a pergunta (TrayClose vazio = perguntar sempre).
@@ -964,7 +977,7 @@ internal sealed partial class DeckForm
         _swapGuard.Swap(index, site, from, to);
         // A escolha da pessoa vence a proteção de 10 min das trocas automáticas: a vaga é reavaliada na hora.
         _swapGuard.ClearProtect(index, site);
-        // Etapa 6: a escolha da pessoa fica enquanto o canal estiver no ar (a regra do maior saldo só preenche vaga livre).
+        // Etapa 6: a escolha da dona do projeto fica enquanto o canal estiver no ar (a regra do maior saldo só preenche vaga livre).
         if (!_manualLive.TryGetValue((index, site), out var manual))
             _manualLive[(index, site)] = manual = new HashSet<string>();
         manual.Remove(from);

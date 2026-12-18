@@ -13,6 +13,7 @@ internal sealed partial class DeckForm
     private bool _inTray, _exiting, _askingClose;
     private FormWindowState _lastShownState = FormWindowState.Normal, _trayState = FormWindowState.Normal;
     private int _noiteNonce, _wakesLast = -1;
+    private DateTime? _noiteVoltou;
     private object? _noiteState;
     private DateTime _noiteStateAt;
     private readonly Dictionary<string, double> _ptsLast = new();
@@ -31,7 +32,7 @@ internal sealed partial class DeckForm
         if (text.Contains(": resgatou "))
             _noite.Add("bonus", $"{_config.AccountNames[account]} · {site}", text);
         else if (System.Text.RegularExpressions.Regex.Match(text, @"^(.+?): pegou o baú \(\+(\d+)") is { Success: true } chest)
-            _noite.Add("bau", chest.Groups[1].Value, "", double.Parse(chest.Groups[2].Value));
+            _noite.Add("bau", site.ToString(), "", double.Parse(chest.Groups[2].Value)); // a plataforma, nunca o nome do canal
     }
 
     // ---------- A cada 5 s e a cada minuto ----------
@@ -88,13 +89,15 @@ internal sealed partial class DeckForm
         if (_noiteState is not null && (now - _noiteStateAt).TotalSeconds < 20)
             return _noiteState;
         var recs = _noite.Snapshot();
-        var resumo = Noite.Build(recs, _noite.Since(now), now);
+        var noite = Noite.ResumoDaNoite(recs, now, NoiteRegras(), _noiteVoltou);
+        var resumo = noite ?? Noite.Build(recs, _noite.Since(now), now);
         long Ms(DateTime d) => new DateTimeOffset(d).ToUnixTimeMilliseconds();
         _noiteStateAt = now;
         return _noiteState = new
         {
             nonce = _noiteNonce,
             lines = Noite.Linhas(resumo),
+            night = noite is null ? null : NoiteParaHud(noite),
             semUso = Math.Round(resumo.SemUsoSeg),
             chart = Noite.Serie(recs, now).Select(s => new[] { Ms(s.At), s.Mb }).ToList(),
             marks = Noite.Marcas(recs, now).Select(m => new object[] { Ms(m.At), m.Mb, m.Evento }).ToList(),
@@ -103,9 +106,45 @@ internal sealed partial class DeckForm
         };
     }
 
-    /// <summary>Abre o resumo na HUD (ao abrir o app, ao voltar da bandeja).</summary>
-    private void ShowNoite()
+    /// <summary>As regras da noite do deck.json (valores absurdos voltam ao padrão).</summary>
+    internal Noite.Regras NoiteRegras()
     {
+        var padrao = new Noite.Regras();
+        return new Noite.Regras(
+            _config.NoiteHoraInicio is >= 0 and <= 23 ? _config.NoiteHoraInicio : padrao.HoraInicio,
+            _config.NoiteInatividadeMin is >= 1 and <= 600 ? _config.NoiteInatividadeMin : padrao.InatividadeMin,
+            _config.NoiteMinimoHoras is >= 0 and <= 24 ? _config.NoiteMinimoHoras : padrao.MinimoHoras,
+            _config.NoiteJanelaHoras is >= 1 and <= 23 ? _config.NoiteJanelaHoras : padrao.JanelaHoras);
+    }
+
+    /// <summary>A noite que vale mostrar sozinha agora: a que terminou e ainda não foi vista (null = não mostrar nada).</summary>
+    internal Noite.Resumo? NoiteParaMostrar(DateTime now) => Noite.ResumoDaNoite(_noite.Snapshot(), now, NoiteRegras(), now, true);
+
+    /// <summary>O resumo da noite para a página: números grandes no topo e a lista curta agrupada embaixo (sem nome de conta; o canal só no detalhe recolhível).</summary>
+    private static object NoiteParaHud(Noite.Resumo r) => new
+    {
+        de = r.From.ToString("dd/MM HH:mm"),
+        ate = r.To.ToString("dd/MM HH:mm"),
+        duracao = Noite.Duracao((r.To - r.From).TotalSeconds),
+        farm = Noite.Duracao(r.FarmSeg),
+        semUso = Noite.Duracao(r.SemUsoSeg),
+        pontos = Math.Round(r.Pontos.Values.Sum()),
+        pontosPor = r.Pontos.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => $"{p.Key} +{p.Value:0}").ToList(),
+        bonus = r.Bonus.Count,
+        plataformas = Noite.PlataformasTexto(r),
+        bonusHoras = Noite.BonusPorHora(r).Select(h => new { hora = h.Hora, n = h.N, canais = h.Canais }).ToList(),
+        baus = r.Baus,
+        bausPontos = Math.Round(r.BausPontos),
+        pausas = Noite.PausasPorConta(r),
+        pausasTotal = r.Pausas.Count,
+        pico = r.PicoMb <= 0 ? "" : $"{(r.PicoMb / 1024).ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))} GB às {r.PicoAt:HH:mm}",
+        tomadas = r.Tomadas,
+    };
+
+    /// <summary>Abre o resumo na HUD (ao abrir o app, ao voltar da bandeja).</summary>
+    private void ShowNoite(DateTime? voltouEm = null)
+    {
+        _noiteVoltou = voltouEm ?? _noiteVoltou;
         _noiteNonce++;
         _noiteState = null;
         PushHud(true);
@@ -115,8 +154,34 @@ internal sealed partial class DeckForm
     /// <summary>As linhas do resumo para o assistente (só leitura) e para os testes.</summary>
     internal List<string> NoiteLinhas()
     {
+        return Noite.Linhas(ResumoParaAssistente());
+    }
+
+    /// <summary>O resumo da noite em frases (IA local 0.9: modelo de texto fixo com os mesmos números das linhas).</summary>
+    internal List<string> NoiteNarrativa()
+    {
+        return IaLocal.NarrativaNoite(ResumoParaAssistente());
+    }
+
+    /// <summary>A última noite de verdade; sem nenhuma ainda, o período antigo (até 24 h) para a consulta nunca voltar vazia.</summary>
+    private Noite.Resumo ResumoParaAssistente()
+    {
         var now = DateTime.Now;
-        return Noite.Linhas(Noite.Build(_noite.Snapshot(), _noite.Since(now), now));
+        return Noite.ResumoDaNoite(_noite.Snapshot(), now, NoiteRegras(), _noiteVoltou) ?? Noite.Build(_noite.Snapshot(), _noite.Since(now), now);
+    }
+
+    /// <summary>medicao-conta-N.json da pasta do assistente (só números e slug); sumiu, grande demais ou quebrado = null.</summary>
+    private static System.Text.Json.Nodes.JsonNode? LerMedicaoDisco(int conta)
+    {
+        try
+        {
+            string arq = Path.Combine(Assistente.Folder, $"medicao-conta-{conta}.json");
+            return File.Exists(arq) && new FileInfo(arq).Length <= 2_000_000 ? System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(arq)) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            return null;
+        }
     }
 
     // ---------- Bandeja ----------
@@ -267,8 +332,8 @@ internal sealed partial class DeckForm
         if (_tray is not null)
             _tray.Visible = false;
         PushHud(true);
-        if (summary || Noite.Build(_noite.Snapshot(), _noite.Since(DateTime.Now), DateTime.Now).SemUsoSeg >= 300)
-            ShowNoite();
+        if (summary || NoiteParaMostrar(DateTime.Now) is not null)
+            ShowNoite(DateTime.Now);
     }
 
     /// <summary>Só nos testes (porta de depuração): o arquivo tray.cmd na pasta do deck manda "tray" ou "open" (e é apagado).</summary>

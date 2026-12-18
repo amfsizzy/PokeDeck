@@ -36,6 +36,10 @@ internal static class DeckBox
             _ => 0,
         };
 
+    /// <summary>Dois verbos, sem "Cancelar": 1 para <paramref name="verb"/>, 2 para <paramref name="alt"/> (Esc e o X valem como <paramref name="alt"/>, a opção segura).</summary>
+    public static int Dois(IWin32Window? owner, string text, string title, string verb, string alt) =>
+        Run(owner, text, title, DeckBoxIcon.Question, verb, null, false, alt) == DialogResult.OK ? 1 : 2;
+
     /// <summary>
     /// Como <see cref="Choose"/>, com uma caixinha (desmarcada) embaixo do texto, ex.: "Não perguntar de novo". <paramref name="remember"/>
     /// diz se ela ficou marcada quando a pessoa escolheu um dos dois verbos.
@@ -109,8 +113,12 @@ internal static class DeckBox
             no = new UiButton(cancel, UiLook.Outline) { DialogResult = DialogResult.Cancel };
             buttons.Add(no);
         }
+        UiButton? altButton = null;
         if (alt is not null)
-            buttons.Add(new UiButton(alt, danger ? UiLook.Danger : UiLook.Outline) { DialogResult = DialogResult.Yes });
+        {
+            altButton = new UiButton(alt, danger ? UiLook.Danger : UiLook.Outline) { DialogResult = DialogResult.Yes };
+            buttons.Add(altButton);
+        }
         buttons.Add(main);
         var footer = new UiFooter(null, buttons.ToArray());
 
@@ -121,10 +129,11 @@ internal static class DeckBox
             bodyHeight + footer.Height);
         form.Controls.Add(body);
         form.Controls.Add(footer);
-        form.CancelButton = no ?? main;
+        form.CancelButton = no ?? altButton ?? main;
+        bool doisVerbos = cancel is null && altButton is not null; // sem "Cancelar": Enter fica na opção segura (alt), nunca no verbo cheio
         if (!danger)
-            form.AcceptButton = main;
-        form.Shown += (_, _) => (danger && no is not null ? no : main).Focus();
+            form.AcceptButton = doisVerbos ? altButton : main;
+        form.Shown += (_, _) => (doisVerbos ? altButton! : danger && no is not null ? no : main).Focus();
         form.KeyDown += (_, e) =>
         {
             if (e.Control && e.KeyCode == Keys.C)

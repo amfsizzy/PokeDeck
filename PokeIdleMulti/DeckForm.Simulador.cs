@@ -14,13 +14,17 @@ internal sealed partial class DeckForm
     {
         if (_env is null)
             return;
-        SimuladorFiltro.AgregadoDe = slug => _config.MedicaoEnvio ? MedicaoEnvio.AgregadoDa(Assistente.Folder, slug) : null;
+        SimuladorFiltro.AgregadoDe = slug => _config.MedicaoEnvio ? MedicaoEnvio.AgregadoDa(Assistente.Folder, slug) ?? new System.Text.Json.Nodes.JsonObject { ["celulas"] = new System.Text.Json.Nodes.JsonArray() } : null;
         if (_simulador is null)
         {
-            _simulador = new SimuladorWindow(_env, ContasDoSimulador, LerContaDoSimuladorAsync, () => SetAssistenteAsync(true));
+            _simulador = new SimuladorWindow(_env, ContasDoSimulador, LerContaDoSimuladorAsync, () => SetAssistenteAsync(true))
+            {
+                LarguraLogica = PainelLargura.LidaDoDeck(_config.PainelDireitoLargura, ClientSize.Width, DeviceDpi),
+            };
+            _simulador.LarguraMudou += (_, l) => { _config.PainelDireitoLargura = l; SaveConfig(); }; // lembra entre aberturas
             _simulador.AbertoChanged += (_, _) => PushHud(); // o botão da barra (aria-pressed) acompanha o painel, inclusive o fechar de dentro dele
         }
-        // Abrir o simulador liga o Modo assistente sozinho (decisao da pessoa); a leitura ampla vem ligada de fabrica. So muda o estado do deck, nao toca o jogo.
+        // Abrir o simulador liga o Modo assistente sozinho (decisao da dona do projeto); a leitura ampla vem ligada de fabrica. So muda o estado do deck, nao toca o jogo.
         if (!_config.Assistente && !_simulador.Aberto)
             _ = SetAssistenteAsync(true);
         _simulador.Alternar(this);

@@ -11,7 +11,7 @@ internal enum NivelLog { Info, Aviso, Erro }
 /// </summary>
 internal static class LogDeck
 {
-    /// <summary>Tamanho máximo de cada arquivo do log (5 MB, a confirmar com a pessoa) e quantos arquivos ficam (3).</summary>
+    /// <summary>Tamanho máximo de cada arquivo do log (5 MB, a confirmar com a dona do projeto) e quantos arquivos ficam (3).</summary>
     public const long TetoBytes = 5L * 1024 * 1024;
     public const int Arquivos = 3;
 

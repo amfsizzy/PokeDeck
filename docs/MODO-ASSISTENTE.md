@@ -19,7 +19,7 @@ O assistente cria o arquivo `assistente\pedido.txt` (conteúdo livre). O deck v�
 
 ## Consultas sob pedido (só leitura)
 
-O assistente pode **pesquisar sozinho**, sem a pessoa abrir o mercado nem digitar nada. O pedido é o mesmo `assistente\pedido.txt`, agora com **uma linha por consulta**: `verbo conta=N chave=valor chave="valor com espaço"`. Pedido sem nenhuma linha com `=` (texto livre) continua pedindo o instantâneo de antes.
+O assistente pode **pesquisar sozinho**, sem a dona do projeto abrir o mercado nem digitar nada. O pedido é o mesmo `assistente\pedido.txt`, agora com **uma linha por consulta**: `verbo conta=N chave=valor chave="valor com espaço"`. Pedido sem nenhuma linha com `=` (texto livre) continua pedindo o instantâneo de antes.
 
 ### Pedidos aceitos
 
@@ -33,7 +33,9 @@ O assistente pode **pesquisar sozinho**, sem a pessoa abrir o mercado nem digita
 | `precos conta=1 pagina=0` | Tabela de preços (últimas vendas do mercado, 30 por página) | `market.historicoGlobal` |
 | `ranking conta=1 aba=nivel` | ranking; abas `nivel poder medalhas capturas torre coins gemas elo pvpMensal bosses guild guildGlobal` (padrão `nivel`; `bosses` aceita `boss=<chave>`) | `ranking.pedir` |
 | `perfil conta=1 nick=Bezeno` | perfil público de um jogador (nível, capturas, vitrine de pokémons…) | `ranking.perfil` |
-| `resumo` | o **resumo da noite** do deck (as mesmas linhas do menu Configurações → Resumo da noite: pontos, bônus, baús, pausas, RAM, tempo farmando sem ninguém mexer). Leitura do diário local do deck: **não pede `conta=`**, não fala com o jogo e não conta no limite de 3 s / 120 por hora. A resposta vem em `resumo` (lista de linhas de texto) | nenhuma (nada vai ao jogo) |
+| `resumo` | o **resumo da noite** do deck (as mesmas linhas do menu Configurações → Resumo da noite: pontos, bônus, baús, pausas, RAM, tempo farmando sem ninguém mexer). Leitura do diário local do deck: **não pede `conta=`**, não fala com o jogo e não conta no limite de 3 s / 120 por hora. A resposta vem em `resumo` (lista de linhas de texto) e em `texto` (as mesmas contas em frases, IA local 0.9) | nenhuma (nada vai ao jogo) |
+| `anomalias` | relatório de anomalias por regra fixa (RAM, pausas do AutoHunt, tempo farmado, trecho medido que caiu); sem parâmetro, sem `conta=`; lê só o diário e a medição locais. Resposta em `anomalias` e `regras` | nenhuma (nada vai ao jogo) |
+| `cacada` | sugestão de caçada só entre caçadas medidas e confiáveis, do mesmo pokémon, margem de 15%; sem parâmetro, sem `conta=`. Resposta em `sugestao` e `medidas` | nenhuma (nada vai ao jogo) |
 | `guilda conta=1 id=168` ou `nome=BRUTALITY` | detalhe de uma guilda (membros, times); `nome=` acha o id no ranking global (2 mensagens) | `guild.detalhe` (+ `ranking.pedir`) |
 
 ### Telas do jogo (todas as páginas, só leitura)
@@ -59,7 +61,7 @@ Cada tela do jogo ganhou a consulta de **leitura** equivalente à que o cliente 
 | Depósito | arquivo `conta-N-deposito.json` (instantâneo, abaixo) | estado guardado | todos os pokémons | `colecao.mover`, `team.move`, `pokemon.*` |
 | Ranking, Perfil, Guilda | `ranking`, `perfil`, `guilda` (acima) | `ranking.*`, `guild.detalhe` | acima | `guild.entrar/doar/convidar/…` |
 
-Sem tela de Missões/Conquistas no jogo (só as "conquistas" de torneio dentro de `campeonato`). Telas abertas pela pessoa não são redesenhadas: as consultas que usam o socket (todas menos `wiki`, `loja`, `mapa`, `inventario`, `pokedex` sem `fichas`, `passe`) são **recusadas** com o modal aberto. As que não usam o socket só leem o que já está na página ou fazem um GET de arquivo do próprio site (mesma sessão da página, nunca outro endereço).
+Sem tela de Missões/Conquistas no jogo (só as "conquistas" de torneio dentro de `campeonato`). Telas abertas pela dona do projeto não são redesenhadas: as consultas que usam o socket (todas menos `wiki`, `loja`, `mapa`, `inventario`, `pokedex` sem `fichas`, `passe`) são **recusadas** com o modal aberto. As que não usam o socket só leem o que já está na página ou fazem um GET de arquivo do próprio site (mesma sessão da página, nunca outro endereço).
 
 Pedido com parâmetro fora da lista (`ginasios conta=1 desafiar=1`, `casas conta=1 tipo=comprar`, `torneio conta=1 tipo=inscrever`…) é recusado antes de existir mensagem.
 
@@ -90,7 +92,7 @@ Recusa ou erro: `"ok": false` e `"recusado"` com o motivo (ou `"erro"`, por exem
 - **Lista de permitidos em duas camadas.** (1) No deck: só os verbos acima, `conta=` obrigatório. (2) No `assistente.js` (único código que fala com o jogo): a mensagem tem de casar **exatamente** com um dos 21 tipos de consulta (os 8 acima + 13 das telas: `ginasio.info`, `campeonato.info`, `showdown.info`, `comunidade.info`, `casas.listar`, `bicicletas.listar`, `raid.info`, `raid.fichas`, `torre.info`, `pvp.info`, `guild.pvp.info`, `pvp.tabela`, `pvp.mensal`) (comparação exata do `t`), só com os campos listados e cada valor validado (texto curto sem aspas/barra, números dentro de faixa, abas conhecidas). Qualquer coisa fora disso é recusada **antes** de existir mensagem. O pedido nunca vira texto de mensagem: o objeto é montado campo a campo e serializado, então injeção (`","t":"market.comprar`) não passa.
 - Comprar, vender, anunciar, cancelar, trocar, mover pokémon, loja NPC, doar, entrar em guilda, chat, e também **desafiar ginásio, inscrever/cancelar em torneio, criar copa, craftar/fabricar/entrar em casa, comprar na loja ou no passe, resgatar o passe, entrar na torre/boss, entrar na fila do PvP, salvar time, escolher caçada**: **não existem** neste caminho. O teste automático confere os tipos de mensagem que o cliente do jogo manda (`scripts\tipos-do-cliente.txt`, 246): só os 21 de consulta passam e todo o resto é recusado; o código nem cita os tipos de ação e há um só `send` e um só `fetch` (método GET, só os caminhos `/diamantes/precos` e `/assets/world/map-markers.json`) no arquivo.
 - **Limite por conta:** no máximo 1 consulta a cada 3 s (um pedido com várias linhas espera entre elas; consulta de 2 mensagens também) e 120 por hora; passou disso, a linha é recusada com o motivo. Só com o Modo assistente ligado; sem pedido, nada roda (nenhum timer, nenhuma consulta em segundo plano).
-- **Sem roubar a tela:** a consulta é mandada pelo socket sem abrir nada no jogo (o mercado responde mesmo com a tela fechada). Se a pessoa está com **qualquer tela aberta** no jogo da conta (modal), a consulta é recusada com "há uma tela aberta no jogo desta conta", para a resposta não redesenhar a tela dela. Nada de foco, clique ou troca de aba.
+- **Sem roubar a tela:** a consulta é mandada pelo socket sem abrir nada no jogo (o mercado responde mesmo com a tela fechada). Se a dona do projeto está com **qualquer tela aberta** no jogo da conta (modal), a consulta é recusada com "há uma tela aberta no jogo desta conta", para a resposta não redesenhar a tela dela. Nada de foco, clique ou troca de aba.
 - A resposta passa pelo mesmo filtro de segredos do resto do modo (chaves e textos com cara de token/e-mail/sessão saem).
 
 ### O que dá e o que não dá para consultar

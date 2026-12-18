@@ -37,9 +37,9 @@
   const Z_ALVOS_DIAGONAL = 3;
   const VELOCIDADE_BIKE = { nenhuma: 0, comum: 1, incomum: 1.2, rara: 1.6, mitica: 2, lendaria: 2.5 };
   const IV_MEDIO_SELVAGEM = 16.5; // IV medio do sorteio 1 a 32
-  const XP_MULT_CONTA = 1.98; // informado pela pessoa
-  // FATO: shared/sell-value.mjs do jogo (xpDoNivel): ate o nivel 150, 0,6 x n^2 + 8 (arredondado para baixo); acima, 13.500 x (n/150)^1,25.
-  // Conferido contra o socket: nivel 150 = 13.508 e nivel 500 = 60.804, os dois exatos.
+  const XP_MULT_CONTA = 1.98; // informado pela dona do projeto
+  // AJUSTADO A 2 PONTOS MEDIDOS no socket (nivel 150 = 13.508 e nivel 500 = 60.804), os dois exatos. Ate o 150 a forma 0,6 x n^2 + 8 e a do jogo;
+  // acima, 13.500 x (n/150)^1,25 e INFERIDA desses 2 pontos (a fonte do jogo nao esta no repositorio): so ha 1 ponto acima de 150, pedir mais coleta.
   const XP_ANCORA = 0.6 * 150 * 150;
   const xpPorAbate = (n) => (n <= 150 ? Math.floor((6 * n * n) / 10) + 8 : Math.round(XP_ANCORA * Math.pow(n / 150, 1.25)));
 

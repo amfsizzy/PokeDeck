@@ -151,7 +151,7 @@ internal sealed partial class DeckForm
                 }
             case "late":
                 {
-                    // O cenário real da pessoa: no arranque o status no ar já chegou, mas os saldos ainda não (Kick, 2 vagas).
+                    // O cenário real da dona do projeto: no arranque o status no ar já chegou, mas os saldos ainda não (Kick, 2 vagas).
                     var kick = _testLives[LiveSite.Kick];
                     kick.Channels = new List<string> { "yoda", "biscoitao", "daniels", "surskity" };
                     kick.Live = new Dictionary<string, bool?> { ["yoda"] = false, ["biscoitao"] = true, ["daniels"] = true, ["surskity"] = true };

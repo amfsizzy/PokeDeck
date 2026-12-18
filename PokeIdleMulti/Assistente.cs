@@ -452,7 +452,7 @@ internal static class Assistente
 
     /// <summary>Os únicos pedidos de consulta aceitos (nenhum deles compra, vende, anuncia, cancela, troca ou move pokémon).</summary>
     public static readonly string[] QueryVerbs = { "mercado", "precos", "ranking", "perfil", "guilda",
-        "ginasios", "torneio", "casas", "bosses", "torre", "pvp", "pokedex", "loja", "mapa", "wiki", "inventario", "passe", "resumo" };
+        "ginasios", "torneio", "casas", "bosses", "torre", "pvp", "pokedex", "loja", "mapa", "wiki", "inventario", "passe", "resumo", "anomalias", "cacada" };
 
     /// <summary>As únicas ações do verbo `tela` (Leitura total): navegar e ler. Nenhuma compra, venda, anúncio ou confirmação existe aqui.</summary>
     public static readonly string[] TelaActions = { "abrir", "aba", "rolar", "pagina", "ler", "ofertas", "ficha", "comparar", "fechar", "buscar", "capturar" };
@@ -507,6 +507,9 @@ internal static class Assistente
         // O resumo da noite é do próprio deck (lê o diário local, não fala com o jogo): não pede conta.
         if (verb == "resumo")
             return (verb, 0, null);
+        // Anomalias e sugestão de caçada (IA local, 0.9): leem só arquivos do próprio PC e não aceitam parâmetro nenhum (o verbo sozinho).
+        if (verb is "anomalias" or "cacada")
+            return (verb, 0, line.Trim().Contains(' ') || line.Contains('=') ? "esta consulta não aceita parâmetros: peça só \"" + verb + "\"" : null);
         var m = Regex.Match(line, @"(?:^|\s)conta=(\d+)(?:\s|$)", RegexOptions.IgnoreCase);
         if (!m.Success)
             return (verb, 0, "falta conta=N (1 a " + accounts + ")");
@@ -596,16 +599,20 @@ internal static class Assistente
     /// <summary>Apaga a pasta assistente inteira (modo desligado).</summary>
     public static void DeleteFolder()
     {
-        try
+        // Um arquivo ainda aberto por outro programa (o Claude do usuário) pode segurar a pasta por instantes: tenta de novo algumas vezes.
+        for (int tentativa = 0; tentativa < 3; tentativa++)
         {
-            if (Directory.Exists(Folder))
-                Directory.Delete(Folder, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
-        catch (UnauthorizedAccessException)
-        {
+            try
+            {
+                if (Directory.Exists(Folder))
+                    Directory.Delete(Folder, recursive: true);
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                if (tentativa < 2)
+                    Thread.Sleep(150);
+            }
         }
     }
 

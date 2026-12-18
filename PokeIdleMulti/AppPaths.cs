@@ -123,6 +123,9 @@ internal static class AppPaths
         foreach (var arg in args)
             if (arg.StartsWith("--servidor-url=", StringComparison.Ordinal))
                 Servidor.Substituto = arg["--servidor-url=".Length..].Trim('"');
+        foreach (var arg in args)
+            if (arg.StartsWith("--ram-livre-mb=", StringComparison.Ordinal) && long.TryParse(arg["--ram-livre-mb=".Length..], out long ram))
+                PisoRam.SimuladoMb = ram;
 #endif
         int pedida = 0;
         foreach (var arg in args)

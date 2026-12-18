@@ -16,3 +16,40 @@ diagnostico/
 assistente/
 *.log
 capturas-anuncios/
+
+# Capturas de tela (0.5, D6): podem mostrar o menu de lives (canais da Kick) e o do café (chave Pix). Ficam no disco, fora do repositório.
+# Uma captura revisada e sem esses dados entra de propósito com: git add -f <arquivo>
+capturas*/**/*.png
+capturas*/**/*.jpg
+capturas*/**/*.jpeg
+capturas*/**/*.gif
+capturas*/**/*.webp
+capturas*/**/*.bmp
+capturas*/*.png
+capturas*/*.jpg
+capturas*/*.jpeg
+capturas*/*.gif
+capturas*/*.webp
+capturas*/*.bmp
+
+# D6 (dona do projeto 15/12): as PASTAS de capturas inteiras ficam fora do GitHub (print pode mostrar o menu das lives, canais da Kick, chave Pix, nick ou conta).
+# Regra: nunca enviar print de tela ao repositorio. Os arquivos de texto que ja estao rastreados continuam rastreados; so o que for novo e ignorado.
+capturas/
+capturas-*/
+capturas-natal*/
+capturas-visual*/
+capturas-painel/
+capturas-menu/
+capturas-integracao/
+capturas-integrado/
+capturas-simulador/
+capturas-aviso/
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.bmp
+# Excecao deliberada: o icone e o logo do programa.
+!PokeIdleMulti/deck.ico
+!logo/*.png

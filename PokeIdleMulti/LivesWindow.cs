@@ -348,29 +348,16 @@ internal sealed class LivesWindow : Form
                 page.Stalls = 0;
                 continue;
             }
-            // "pausado prontidão tempo": andando = não pausado e o tempo passou desde a última conferência.
-            var parts = (page.Loaded ? await PlaybackAsync(page) : "carregando").Split(' ');
-            bool moving = false;
-            if (parts.Length == 3 && parts[0] == "false"
-                && double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out double time))
-            {
-                moving = page.VideoTime is not double last || time > last;
-                page.VideoTime = time;
-            }
-            if (moving)
-            {
-                page.Stalls = 0;
-                page.Retries = 0;
-                page.Playing = true;
-                continue;
-            }
-            page.Playing = false;
-            if (++page.Stalls >= 2 << Math.Min(page.Retries, 2))
-            {
-                page.Reloads++;
-                page.Retries++;
+            // "pausado prontidão tempo": andando = não pausado e o tempo passou desde a última conferência (a regra fica em PlayerParado, testada sem tela).
+            var (novo, andando, recarregar) = PlayerParado.Avaliar(new PlayerParado.Estado(page.VideoTime, page.Stalls, page.Retries, page.Reloads),
+                page.Loaded ? await PlaybackAsync(page) : "carregando");
+            page.VideoTime = novo.VideoTime;
+            page.Stalls = novo.Stalls;
+            page.Retries = novo.Retries;
+            page.Reloads = novo.Reloads;
+            page.Playing = andando;
+            if (recarregar)
                 Navigate(page, page.Url, page.Channel);
-            }
         }
     }
 

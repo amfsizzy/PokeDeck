@@ -11,7 +11,7 @@ namespace PokeIdleMulti;
 /// Cada linha do arquivo: <c>aaaa-MM-ddTHH:mm:ss \t tipo \t a \t b \t número</c>. Tipos: pts (a = site, número = pontos
 /// ganhos), bonus (a = site, b = texto), bau (a = canal, número = pontos), hunt (a = conta, b = motivo da pausa), ev
 /// (b = acontecimento, só para marcar o gráfico), ram (número = MB no pico daquele minuto), tempo (número = segundos com
-/// alguma conta farmando; a = segundos em que o deck estava em uso), visto (o resumo foi mostrado).
+/// alguma conta farmando; a = segundos em que o deck estava em uso), tomada (a = "conta N": o jogo avisou que a conta foi aberta em outro lugar), visto (o resumo foi mostrado).
 /// Só guarda os últimos <see cref="KeepDays"/> dias. Nada aqui sai do PC.
 /// </summary>
 internal sealed class Noite
@@ -137,8 +137,11 @@ internal sealed class Noite
 
     public sealed record Resumo(DateTime From, DateTime To, Dictionary<string, double> Pontos, List<string> Bonus, int Baus,
         double BausPontos, List<(DateTime At, string Conta, string Motivo)> Pausas, double PicoMb, DateTime PicoAt,
-        double FarmSeg, double UsoSeg)
+        double FarmSeg, double UsoSeg, int Tomadas = 0, List<(DateTime At, string Plataforma, string Canal)>? BonusDet = null)
     {
+        /// <summary>Cada bônus resgatado com a plataforma e o canal (o canal só aparece no detalhe recolhível, nunca na lista principal).</summary>
+        public List<(DateTime At, string Plataforma, string Canal)> Detalhe => BonusDet ?? new();
+
         /// <summary>Segundos farmando sem ninguém mexer no deck.</summary>
         public double SemUsoSeg => Math.Max(0, FarmSeg - UsoSeg);
     }
@@ -148,7 +151,8 @@ internal sealed class Noite
         var pts = new Dictionary<string, double>();
         var bonus = new List<string>();
         var pausas = new List<(DateTime, string, string)>();
-        int baus = 0;
+        var det = new List<(DateTime, string, string)>();
+        int baus = 0, tomadas = 0;
         double bausPts = 0, peak = 0, farm = 0, used = 0;
         var peakAt = from;
         foreach (var r in recs.Where(r => r.At >= from && r.At <= to))
@@ -156,14 +160,18 @@ internal sealed class Noite
             switch (r.K)
             {
                 case "pts": pts[r.A] = pts.GetValueOrDefault(r.A) + r.N; break;
-                case "bonus": bonus.Add($"{r.At:HH:mm} {r.A}: {r.B}"); break;
+                case "bonus":
+                    bonus.Add($"{r.At:HH:mm} {r.A}: {r.B}");
+                    det.Add((r.At, Plataforma(r.A), Canal(r.B)));
+                    break;
                 case "bau": baus++; bausPts += r.N; break;
                 case "hunt": pausas.Add((r.At, r.A, r.B)); break;
+                case "tomada": tomadas++; break;
                 case "ram": if (r.N > peak) { peak = r.N; peakAt = r.At; } break;
                 case "tempo": farm += r.N; used += double.TryParse(r.A, NumberStyles.Float, CultureInfo.InvariantCulture, out double u) ? u : 0; break;
             }
         }
-        return new Resumo(from, to, pts, bonus, baus, bausPts, pausas, peak, peakAt, farm, used);
+        return new Resumo(from, to, pts, bonus, baus, bausPts, pausas, peak, peakAt, farm, used, tomadas, det);
     }
 
     /// <summary>"3 h 05 min", "12 min", "menos de 1 min".</summary>
@@ -183,13 +191,128 @@ internal sealed class Noite
         };
         l.Add(r.Pontos.Count == 0 ? "Pontos das lives: nenhum ganho registrado"
             : "Pontos das lives: " + string.Join(" · ", r.Pontos.OrderBy(p => p.Key).Select(p => $"{p.Key} +{p.Value:0}")));
-        l.Add(r.Bonus.Count == 0 ? "Bônus resgatados: nenhum" : $"Bônus resgatados: {r.Bonus.Count}");
-        l.AddRange(r.Bonus.TakeLast(5).Select(b => "  " + b));
+        l.Add(r.Bonus.Count == 0 ? "Bônus resgatados: nenhum" : $"Bônus resgatados: {r.Bonus.Count} ({PlataformasTexto(r)})");
         l.Add(r.Baus == 0 ? "Baús: nenhum" : $"Baús: {r.Baus} (+{r.BausPontos:0} pontos)");
-        l.Add(r.Pausas.Count == 0 ? "AutoHunt: sem pausas" : $"AutoHunt: {r.Pausas.Count} pausa(s)");
-        l.AddRange(r.Pausas.TakeLast(4).Select(p => $"  {p.At:HH:mm} {p.Conta}: {p.Motivo}"));
+        var grupos = PausasPorConta(r);
+        l.Add(grupos.Count == 0 ? "AutoHunt: sem pausas" : $"AutoHunt: {r.Pausas.Count} pausa(s)");
+        l.AddRange(grupos.Select(g => "  " + g));
+        if (r.Tomadas > 0)
+            l.Add($"Conta aberta em outro lugar: {r.Tomadas} {(r.Tomadas == 1 ? "vez" : "vezes")}");
         l.Add(r.PicoMb <= 0 ? "Pico de RAM: sem medição" : $"Pico de RAM: {r.PicoMb / 1024:0.0} GB às {r.PicoAt:HH:mm}");
         return l;
+    }
+
+
+    // ---------- Resumo: agrupamentos (sem nome de conta, de pessoa nem de canal na lista principal) ----------
+
+    /// <summary>"Conta 1 · Kick" vira "Kick". O nome da conta nunca sai daqui.</summary>
+    public static string Plataforma(string a)
+    {
+        int i = a.LastIndexOf(" · ", StringComparison.Ordinal);
+        return (i < 0 ? a : a[(i + 3)..]).Trim();
+    }
+
+    /// <summary>"yoda: resgatou Bônus (...)" vira "yoda" (só para o detalhe recolhível).</summary>
+    public static string Canal(string b)
+    {
+        int i = b.IndexOf(':');
+        return i <= 0 ? "" : b[..i].Trim();
+    }
+
+    /// <summary>"Twitch" ou "Twitch 2 · Kick 1" (uma plataforma só vem sem número).</summary>
+    public static string PlataformasTexto(Resumo r)
+    {
+        var g = r.Detalhe.GroupBy(d => d.Plataforma).OrderBy(x => x.Key, StringComparer.Ordinal).ToList();
+        if (g.Count == 0)
+            return "";
+        return g.Count == 1 ? g[0].Key : string.Join(" · ", g.Select(x => $"{x.Key} {x.Count()}"));
+    }
+
+    /// <summary>Os bônus por hora cheia (início da hora), com os canais de cada uma (detalhe recolhível).</summary>
+    public static List<(string Hora, int N, List<string> Canais)> BonusPorHora(Resumo r) =>
+        r.Detalhe.GroupBy(d => new DateTime(d.At.Year, d.At.Month, d.At.Day, d.At.Hour, 0, 0)).OrderBy(g => g.Key)
+            .Select(g => ($"{g.Key:HH}h", g.Count(), g.Select(d => d.Canal).Where(c => c.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList())).ToList();
+
+    private static readonly System.Text.RegularExpressions.Regex ContaN = new(@"^conta\s+(\d+)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>"Conta 2" (diário novo grava "conta 2"); diário antigo com o nome da conta vira "Outra conta", para o nome não aparecer.</summary>
+    public static string RotuloConta(string a) => ContaN.Match(a.Trim()) is { Success: true } m ? "Conta " + m.Groups[1].Value : "Outra conta";
+
+    /// <summary>"Conta 2: 2 pausas sem conexão", uma linha por conta (motivos diferentes: "3 pausas (sem conexão 2, /hunt desligado 1)").</summary>
+    public static List<string> PausasPorConta(Resumo r) =>
+        r.Pausas.GroupBy(p => RotuloConta(p.Conta)).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g =>
+        {
+            var motivos = g.GroupBy(p => p.Motivo.Trim()).OrderByDescending(m => m.Count()).ThenBy(m => m.Key, StringComparer.Ordinal).ToList();
+            string pausas = g.Count() == 1 ? "1 pausa" : $"{g.Count()} pausas";
+            if (motivos.Count == 1)
+                return motivos[0].Key.Length == 0 ? $"{g.Key}: {pausas}" : $"{g.Key}: {pausas} {motivos[0].Key}";
+            return $"{g.Key}: {pausas} ({string.Join(", ", motivos.Select(m => $"{(m.Key.Length == 0 ? "sem motivo" : m.Key)} {m.Count()}"))})";
+        }).ToList();
+
+    // ---------- A noite: período definido pela inatividade real ----------
+
+    /// <summary>As regras da noite (configuráveis no deck.json): a hora em que a noite pode começar (22), os minutos sem ninguém mexer (30), a duração mínima em horas (2) e quantas horas depois do início a pessoa ainda pode ter saído (10).</summary>
+    public sealed record Regras(int HoraInicio = 22, int InatividadeMin = 30, double MinimoHoras = 2, int JanelaHoras = 10);
+
+    public sealed record Periodo(DateTime De, DateTime Ate);
+
+    private static readonly string[] EvAtividade = { "deck foi para a bandeja", "deck voltou da bandeja" };
+
+    /// <summary>Quando alguém mexeu no deck, só pelos sinais que o deck já grava: minuto com tempo de uso, ida ou volta da bandeja e "Marcar como visto".</summary>
+    public static List<DateTime> Atividade(IEnumerable<Rec> recs) =>
+        recs.Where(r => r.K == "visto" || (r.K == "ev" && EvAtividade.Contains(r.B))
+                || (r.K == "tempo" && double.TryParse(r.A, NumberStyles.Float, CultureInfo.InvariantCulture, out double u) && u > 0))
+            .Select(r => r.At).OrderBy(t => t).Distinct().ToList();
+
+    /// <summary>
+    /// A última noite COMPLETA (a pessoa já voltou): um intervalo sem ninguém mexer de pelo menos <see cref="Regras.InatividadeMin"/> minutos
+    /// que começa dentro da janela noturna (se a pessoa saiu de dia, a noite conta a partir de <see cref="Regras.HoraInicio"/>), com no mínimo
+    /// <see cref="Regras.MinimoHoras"/> h. <paramref name="voltouEm"/> é o momento em que a pessoa acabou de voltar (abrir o app, sair da bandeja).
+    /// Com <paramref name="soNaoVista"/> só vale noite que terminou depois do último "Marcar como visto". Sem noite assim: null (nada de resumo no meio da noite nem do dia todo).
+    /// </summary>
+    public static Periodo? AcharNoite(IEnumerable<Rec> recs, DateTime now, Regras? regras = null, DateTime? voltouEm = null, bool soNaoVista = false)
+    {
+        var rg = regras ?? new Regras();
+        var list = recs.ToList();
+        var acts = Atividade(list);
+        if (voltouEm is DateTime v && v <= now)
+            acts.Add(v);
+        acts = acts.Where(t => t <= now).OrderBy(t => t).Distinct().ToList();
+        var visto = list.Where(r => r.K == "visto").Select(r => r.At).DefaultIfEmpty(DateTime.MinValue).Max();
+        Periodo? found = null;
+        for (int i = 1; i < acts.Count; i++)
+        {
+            DateTime a = acts[i - 1], b = acts[i];
+            if ((b - a).TotalMinutes < rg.InatividadeMin || (soNaoVista && b <= visto))
+                continue;
+            var de = InicioDaNoite(a, b, rg);
+            if (de is null || (b - de.Value).TotalHours < rg.MinimoHoras)
+                continue;
+            found = new Periodo(de.Value, b);
+        }
+        return found;
+    }
+
+    private static DateTime? InicioDaNoite(DateTime saiu, DateTime voltou, Regras rg)
+    {
+        var w = saiu.Date.AddHours(rg.HoraInicio);
+        if (w > saiu)
+            w = w.AddDays(-1);                       // o começo da noite mais recente, antes de a pessoa sair
+        if (saiu <= w.AddHours(rg.JanelaHoras))
+            return saiu.AddMinutes(1);               // saiu já na janela noturna (o minuto da última atividade não entra)
+        var proxima = w.AddDays(1);                  // saiu de dia: a noite começa só às 22h
+        return proxima < voltou ? proxima : null;
+    }
+
+    /// <summary>O resumo da noite achada (null se não há noite, ou se o deck não farmou nada nela).</summary>
+    public static Resumo? ResumoDaNoite(IEnumerable<Rec> recs, DateTime now, Regras? regras = null, DateTime? voltouEm = null, bool soNaoVista = false)
+    {
+        var list = recs.ToList();
+        var p = AcharNoite(list, now, regras, voltouEm, soNaoVista);
+        if (p is null)
+            return null;
+        var r = Build(list, p.De, p.Ate.AddTicks(-1));   // o minuto da volta já é de quem voltou
+        return r.FarmSeg > 0 ? r with { To = p.Ate } : null;
     }
 
     // ---------- O gráfico de RAM (2 h) ----------
@@ -214,7 +337,7 @@ internal sealed class Noite
                 .Select(r => r.K switch
                 {
                     "bonus" => $"resgate {r.A}",
-                    "bau" => $"baú {r.A}",
+                    "bau" => PlataformaDoBau(r.A) is { } pb ? $"baú ({pb})" : "baú",
                     "hunt" => "AutoHunt parou",
                     _ => r.B,
                 }).Distinct().ToList();
@@ -222,6 +345,10 @@ internal sealed class Noite
         }
         return marks;
     }
+
+    /// <summary>A plataforma de um baú gravado (Twitch ou Kick); registros antigos com nome de canal viram null (nunca aparece o canal).</summary>
+    internal static string? PlataformaDoBau(string a) =>
+        a.Equals("Twitch", StringComparison.OrdinalIgnoreCase) ? "Twitch" : a.Equals("Kick", StringComparison.OrdinalIgnoreCase) ? "Kick" : null;
 
     /// <summary>
     /// Os acontecimentos do gráfico de RAM (as bolinhas): baú, Nova sessão (manual ou renovação automática) e conta aberta nas
@@ -238,7 +365,7 @@ internal sealed class Noite
         {
             string? text = null;
             if (r.K == "bau")
-                text = string.IsNullOrWhiteSpace(r.A) ? "Baú aberto" : $"Baú aberto, {r.A}";
+                text = PlataformaDoBau(r.A) is { } pl ? $"Baú aberto ({pl})" : "Baú aberto";
             else if (r.K == "ev")
             {
                 var conta = System.Text.RegularExpressions.Regex.Match(r.B, @"conta (\d)");

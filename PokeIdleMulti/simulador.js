@@ -6,7 +6,7 @@
   'use strict';
   var SVG = 'http://www.w3.org/2000/svg';
   var trad = window.SimTradutor.criar(window.SimFarm, window.DADOS_SIMULADOR);
-  var S = { contas: [], conta: 0, dados: null, escolhas: {}, palpites: false, detalhes: false, lendo: false, resposta: null, oferta: { nome: '', nivel: '', q: '', pot: '', iv: '', refino: '', preco: '' }, ofertaAberta: false, ofertaRes: null, anuncioSel: null, ofertaMoeda: null };
+  var S = { contas: [], conta: 0, dados: null, escolhas: {}, palpites: false, detalhes: false, historico: false, lendo: false, resposta: null, oferta: { nome: '', nivel: '', q: '', pot: '', iv: '', refino: '', preco: '' }, ofertaAberta: false, ofertaRes: null, anuncioSel: null, ofertaMoeda: null };
 
   function $(s) { return document.querySelector(s); }
   function post(o) { try { window.chrome.webview.postMessage(o); } catch (e) { /* fora do deck (teste no navegador) */ } }
@@ -37,10 +37,13 @@
   }
 
   // ------------------------------------------------------------ telas
-  function viewVazio(titulo, texto, botao) {
-    var c = h('section', { classe: 'card vazio' }, [
-      h('div', { classe: 'ic' }, [floco()]), h('h1', { texto: titulo }), h('p', { texto: texto }),
+  // Os três estados de toda tela (padrão de design): vazio (diz o que fazer), carregando (esqueleto) e erro (diz o que houve e como seguir).
+  function viewVazio(titulo, texto, botao, tipo) {
+    var ic = tipo === 'erro' ? h('div', { classe: 'ic' }, [icone(D_AL)]) : tipo === 'carregando' ? h('span', { classe: 'giro', 'aria-hidden': 'true' }) : h('div', { classe: 'ic' }, [floco()]);
+    var c = h('section', { classe: 'card vazio estado' + (tipo === 'erro' ? ' erro' : tipo === 'carregando' ? ' carregando' : ''), role: tipo === 'erro' ? 'alert' : tipo === 'carregando' ? 'status' : 'region', 'aria-label': titulo }, [
+      ic, h('h1', { texto: titulo }), h('p', { texto: texto }),
     ]);
+    if (tipo === 'carregando') c.appendChild(h('div', { classe: 'esqueleto', 'aria-hidden': 'true' }, [h('i'), h('i'), h('i')]));
     if (botao) c.appendChild(h('button', { type: 'button', classe: 'btn', 'data-act': 'ligar', texto: botao }));
     return [c];
   }
@@ -74,7 +77,7 @@
     var d = ag === 'aguenta' ? D_OK : ag === 'apertado' ? D_AL : D_XX;
     var medidoOk = r.numeros.origem === 'medido';
     els.push(h('section', { classe: 'numeros', 'aria-label': 'Três números' }, [
-      h('div', { classe: 'num' }, [h('span', { classe: 'v', texto: r.numeros.abates }), h('span', { classe: 'r', texto: medidoOk ? 'abates por hora, medido' : 'abates por hora' })]),
+      h('div', { classe: 'num heroi' }, [h('span', { classe: 'v', texto: r.numeros.abates }), h('span', { classe: 'r', texto: medidoOk ? 'abates por hora, medido' : 'abates por hora' })]),
       h('div', { classe: 'num' }, [h('span', { classe: 'v', texto: r.numeros.xp }), h('span', { classe: 'r', texto: medidoOk ? 'XP por hora, medido' : 'XP por hora' })]),
       h('div', { classe: 'num' }, [h('span', { classe: 'v txt ' + cls }, [icone(d), rot]), h('span', { classe: 'r', texto: 'aguenta?' })]),
     ]));
@@ -83,6 +86,21 @@
       if (medidoOk && r.numeros.modelo) linhas.push(h('div', { classe: 'med-mod', texto: 'O modelo previa ' + r.numeros.modelo.abates + ' abates e ' + r.numeros.modelo.xp + ' de XP por hora.' }));
       if (r.comparacao) linhas.push(h('div', { classe: 'med-mod', texto: r.comparacao.texto }));
       els.push(h('section', { classe: 'medido' + (medidoOk ? '' : ' medindo'), 'aria-label': 'Medido na sua caçada' }, linhas));
+    }
+    if (r.historico && r.historico.length) {
+      els.push(h('button', { type: 'button', classe: 'det-btn', 'data-act': 'hist', 'aria-expanded': String(S.historico), 'aria-controls': 'histLista' }, ['Caçadas medidas', icone(D_SETA)]));
+      if (S.historico) {
+        var tb = h('div', { classe: 'hist', id: 'histLista', role: 'table', 'aria-label': 'Caçadas medidas, por caçada e pokémon' });
+        r.historico.forEach(function (l) {
+          var niv = l.nivelMin != null ? ', nível ' + (l.nivelMin === l.nivelMax ? l.nivelMin : l.nivelMin + ' a ' + l.nivelMax) : '';
+          tb.appendChild(h('div', { classe: 'hist-linha', role: 'row' }, [
+            h('div', { classe: 'hist-nome', role: 'cell', texto: l.cacada + ' · ' + l.pokemon + niv }),
+            h('div', { classe: 'hist-num', role: 'cell', texto: window.SimTradutor.milhar(l.abatesPorHora) + ' abates, ' + window.SimTradutor.compacto(l.xpPorHora) + ' XP, ' + window.SimTradutor.compacto(l.ouroPorHora) + ' de ouro por hora' }),
+            h('div', { classe: 'hist-sub', role: 'cell', texto: l.trechos + (l.trechos === 1 ? ' trecho' : ' trechos') + ', ' + String(l.minutos).replace('.', ',') + ' min medidos' }),
+          ]));
+        });
+        els.push(tb);
+      }
     }
     els.push(h('button', { type: 'button', classe: 'est', 'data-act': 'palpites', 'aria-expanded': String(S.palpites), 'aria-controls': 'palLista' }, ['estimativa, o que é palpite?', icone(D_SETA)]));
     if (S.palpites) {
@@ -126,6 +144,7 @@
     els.push(f);
     var r = S.ofertaRes;
     if (r) els.push(h('section', { classe: 'oferta-res ' + (r.veredito === 'vale' ? 'bom' : r.veredito === 'nao-vale' ? 'morre' : 'aperta'), role: 'status', texto: r.texto }));
+    if (r && Array.isArray(r.explicacao) && r.explicacao.length) els.push(h('section', { classe: 'oferta-expl', 'aria-label': 'Explicação do cálculo' }, r.explicacao.map(function (t) { return h('p', { classe: 'dica', texto: t }); })));
     return h('div', { classe: 'oferta-bloco' }, els);
   }
   // "Anuncios que vi": as ofertas que o jogo mandou quando a pessoa abriu o mercado (o assistente so le; nome de vendedor nunca chega aqui).
@@ -227,8 +246,8 @@
     var corpo = $('#corpo');
     var els;
     var d = S.dados;
-    if (!S.contas.length) els = viewVazio('Carregando…', 'Já volto com a leitura da sua conta.', '');
-    else if (S.lendo && !d) els = viewVazio('Lendo a conta…', 'Só olho o que o assistente já guardou. Não mexo no jogo.', '');
+    if (!S.contas.length) els = viewVazio('Carregando…', 'Já volto com a leitura da sua conta.', '', 'carregando');
+    else if (S.lendo && !d) els = viewVazio('Lendo a conta…', 'Só olho o que o assistente já guardou. Não mexo no jogo.', '', 'carregando');
     else if (!d || !d.snapshot) els = vazioDe(d ? d.motivo : '');
     else {
       S.resposta = trad.responder(d.snapshot, S.escolhas);
@@ -249,7 +268,7 @@
 
   function vazioDe(motivo) {
     if (motivo === 'desligada') return viewVazio('Esta conta está desligada.', 'Ligue a conta no deck para eu ler o Pokémon e a caçada.', '');
-    if (motivo === 'sem-leitura') return viewVazio('A conta ainda não respondeu.', 'O jogo pode estar carregando. Clique em Atualizar daqui a pouco.', '');
+    if (motivo === 'sem-leitura') return viewVazio('A conta ainda não respondeu.', 'O jogo pode estar carregando. Clique em Atualizar daqui a pouco.', '', 'erro');
     return viewVazio('Ainda não tenho sua conta', 'Ligue o Modo assistente ou abra a conta no jogo para eu ler seu Pokémon e a caçada.', 'Ligar o Modo assistente');
   }
 
@@ -266,6 +285,7 @@
     if (el.id === 'btnAtualizar') { ler(); return; }
     var a = el.getAttribute('data-act');
     if (a === 'palpites') { S.palpites = !S.palpites; render(); var n = $('[data-act=palpites]'); if (n) n.focus(); }
+    else if (a === 'hist') { S.historico = !S.historico; render(); var hh = $('[data-act=hist]'); if (hh) hh.focus(); }
     else if (a === 'det') { S.detalhes = !S.detalhes; render(); var m = $('[data-act=det]'); if (m) m.focus(); }
     else if (a === 'ligar') { post({ t: 'ligar' }); }
     else if (a === 'oferta') { S.ofertaAberta = !S.ofertaAberta; render(); var q = $('[data-act=oferta]'); if (q) q.focus(); }

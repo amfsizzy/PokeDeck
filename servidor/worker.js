@@ -5,7 +5,10 @@
 // O que ele guarda no ping: só um HASH do id aleatório da instalação MISTURADO COM O DIA (por isso nem o mesmo
 // aparelho dá o mesmo hash em dois dias: não dá para ligar um dia ao outro) e a versão do app. Nada de IP, cookie,
 // user-agent, nome, conta ou horário exato. O limite de frequência por IP fica só na memória do Worker (some sozinho).
+// Barreiras de volume: limite por IP só na memória do Worker (por rota) e teto diário global (ping, medição, relato), como segunda barreira.
 // Relato: vira uma issue no GitHub; se o GitHub falhar, o relato fica numa fila curta (7 dias) e é reenviado sozinho.
+
+import { ESPECIES, EXATOS, REGIOES } from './slugs-permitidos.js'; // gerado do dados.js por gerar-slugs.mjs
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
 
@@ -18,6 +21,10 @@ export const LIMITES = {
   statsPorJanela: 20,        // tentativas em /stats e /painel por IP, por janela
   relatosPorJanela: 3,       // por IP, por janela
   pingsPorJanela: 20,
+  painelPorJanela: 20,       // /painel por IP, por janela
+  // Teto GLOBAL por rota e janela (todos os IPs juntos, por isolate): barra quem gira IPs. Bem acima do uso legítimo de um isolate.
+  tetoGlobalJanela: { ping: 3000, medicao: 600, relato: 60, stats: 200, painel: 200 },
+  pingsPorDiaPadrao: 50000,  // teto diário global de instalações novas no /ping (env.MAX_PINGS_DIA muda)
   janelaMs: 10 * 60 * 1000,
   relatosPorDiaPadrao: 50,   // trava geral por dia (env.MAX_RELATOS_DIA muda)
   diasGuardados: 120,
@@ -28,17 +35,38 @@ export const LIMITES = {
   trechosPorLote: 20,
   medicoesPorJanela: 5,
   medicoesPorDiaPadrao: 20000, // trava geral por dia (env.MAX_MEDICOES_DIA muda)
-  kMinimo: 5,                  // instalações distintas para a célula sair no agregado
+  kMinimo: 5,                  // instalações distintas para uma célula JÁ publicada continuar no agregado
+  kCelulaNova: 8,              // célula que ainda não foi publicada só entra com 8 instalações (D9)
+  maxLinhasAgregado: 200000,   // LIMIT do SELECT que alimenta o agregado
+  travaAgregadoMs: 2 * 60 * 1000, // quanto tempo um recálculo em andamento segura os outros
   quarentenaDias: 3,           // célula nova só entra depois de 3 dias
   janelaAgregadoDias: 30,
   saltoMaximo: 0.30,           // mediana nova a mais de 30% da publicada, com poucas instalações: não publica
   nGrande: 20,                 // com n >= 20 o app considera a amostra boa
   cacheAgregadoMs: 60 * 60 * 1000,
+  cacheStatsMs: 5 * 60 * 1000,    // contagem de células do /stats (o /stats é autorizado e limitado; isto só poupa o banco)
 };
 
 const ID_RE = /^[a-f0-9]{32}$/;
 const SLUG_RE = /^[a-z0-9][a-z0-9_\-]{0,39}$/;
 const VERSAO_RE = /^\d{1,3}\.\d{1,3}\.\d{1,3}$/;
+
+// Slug de caçada: o app manda minúsculas com "_" ou "-" (a rota do jogo). Só vale o que o catálogo (dados.js) conhece:
+// caçada exata (Outland, Unova...) ou espécie, com a região e o "_cloak" (forma Wormadam) opcionais.
+export function slugPermitido(slug) {
+  if (typeof slug !== 'string' || !SLUG_RE.test(slug)) return false;
+  const s = slug.replace(/-/g, '_');
+  if (EXATOS.has(s)) return true;
+  const partes = s.split('_');
+  if (REGIOES.has(partes[partes.length - 1])) partes.pop();
+  if (!partes.length) return false;
+  if (ESPECIES.has(partes.join('_'))) return true;
+  if (partes[partes.length - 1] === 'cloak') { // wormadam_trash_cloak_sinnoh: o manto vem antes da região
+    partes.pop();
+    return ESPECIES.has(partes.join('_')) || (partes.length > 1 && ESPECIES.has(partes.slice(0, -1).join('_')));
+  }
+  return false;
+}
 
 function json(obj, status = 200) {
   return new Response(JSON.stringify(obj), { status, headers: JSON_HEADERS });
@@ -61,14 +89,50 @@ async function iguais(a, b) {
 }
 
 // ---------- limite de frequência: só na memória do Worker, a chave é um hash com sal que muda a cada isolate ----------
+// Três camadas, todas sem plano pago (D5): (1) por IP NORMALIZADO (IPv6 vira o /64, IPv4-mapeado vira IPv4), (2) teto GLOBAL por rota
+// e janela (quem gira IPs não passa dele), (3) teto diário no banco. O mapa tem tamanho máximo: ao encher, expulsa as chaves mais
+// antigas (nunca zera tudo, então quem enche o mapa não consegue zerar o próprio contador). Só o Rate Limiting da Cloudflare
+// resolve o resto (ver LEIA-ME.md, "O que só a Cloudflare resolve").
 let SAL = null; // gerado sob demanda: o Cloudflare proíbe aleatório no escopo global
-const janelas = new Map();
+const janelas = new Map();       // chave: tipo:hash(ip) -> { inicio, n }
+const globais = new Map();       // chave: tipo -> { inicio, n }
+let ultimaVarredura = 0;
+const MAX_CHAVES = 20000;
+
+// IPv4 como está; IPv6 reduzido ao prefixo /64 (um dono de IPv6 recebe milhões de endereços no mesmo /64); IPv4 dentro de IPv6 vira IPv4.
+export function normalizarIp(bruto) {
+  const ip = String(bruto || '').trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/%.*$/, '');
+  if (!ip) return 'sem-ip';
+  const mapeado = ip.match(/^(?:0*:)*:?ffff:(\d{1,3}(?:\.\d{1,3}){3})$/) || ip.match(/^::(\d{1,3}(?:\.\d{1,3}){3})$/);
+  if (mapeado) return mapeado[1];
+  if (!ip.includes(':')) return ip;
+  let [cab, cauda = null] = ip.split('::');
+  const a = cab ? cab.split(':') : [];
+  const b = cauda === null ? [] : (cauda ? cauda.split(':') : []);
+  const falta = 8 - a.length - b.length;
+  if (cauda === null ? a.length !== 8 : falta < 0) return 'v6-invalido';
+  const grupos = cauda === null ? a : [...a, ...Array(falta).fill('0'), ...b];
+  if (!grupos.every(g => /^[0-9a-f]{1,4}$/.test(g))) return 'v6-invalido';
+  return grupos.slice(0, 4).map(g => g.padStart(4, '0')).join(':') + '::/64';
+}
+
+function varrer(agora) {
+  for (const [k, v] of janelas) if (agora - v.inicio > LIMITES.janelaMs) janelas.delete(k);
+  for (const [k, v] of globais) if (agora - v.inicio > LIMITES.janelaMs) globais.delete(k);
+  ultimaVarredura = agora;
+}
 
 async function passouDoLimite(request, tipo, max, agora = Date.now()) {
-  const ip = request.headers.get('cf-connecting-ip') || 'sem-ip';
+  const ip = normalizarIp(request.headers.get('cf-connecting-ip'));
   const chave = tipo + ':' + (await sha256Hex((SAL ??= crypto.getRandomValues(new Uint8Array(16)).join('-')) + ip)).slice(0, 24); // o IP em si nunca é guardado
-  for (const [k, v] of janelas) if (agora - v.inicio > LIMITES.janelaMs) janelas.delete(k);
-  if (janelas.size > 20000) janelas.clear(); // trava de memória
+  // Limpeza: no máximo 1 vez a cada 30 s (não a cada pedido); se ainda estiver cheio, expulsa os mais antigos (Map guarda a ordem de entrada).
+  if (agora - ultimaVarredura > 30000 || janelas.size >= MAX_CHAVES) varrer(agora);
+  while (janelas.size >= MAX_CHAVES) janelas.delete(janelas.keys().next().value);
+  // Teto global da rota: conta TODOS os IPs juntos. Passou do teto = 429 para todos até a janela virar (custo: um atacante pode
+  // travar a rota por uma janela; o ganho é que girar IP não adianta). O teto fica bem acima do uso legítimo.
+  const g = globais.get(tipo);
+  if (!g || agora - g.inicio > LIMITES.janelaMs) globais.set(tipo, { inicio: agora, n: 1 });
+  else { g.n++; if (g.n > (LIMITES.tetoGlobalJanela[tipo] || Infinity)) return true; }
   const atual = janelas.get(chave);
   if (!atual || agora - atual.inicio > LIMITES.janelaMs) {
     janelas.set(chave, { inicio: agora, n: 1 });
@@ -77,7 +141,8 @@ async function passouDoLimite(request, tipo, max, agora = Date.now()) {
   atual.n++;
   return atual.n > max;
 }
-export function _zerarLimites() { janelas.clear(); }
+export function _zerarLimites() { janelas.clear(); globais.clear(); ultimaVarredura = 0; calculando = null; }
+export function _tamanhoLimites() { return { chaves: janelas.size, max: MAX_CHAVES }; }
 
 async function lerCorpo(request, maxBytes) {
   // Só application/json: uma página qualquer na internet não consegue mandar isto sem pedir permissão (CORS não é liberado).
@@ -105,6 +170,9 @@ async function ping(request, env) {
   // Só o hash vai para o disco, e ele inclui o DIA: o mesmo id dá hashes diferentes em dias diferentes (sem ligar os dias).
   // O id em si nunca é guardado. "pepper" secreto opcional.
   const hoje = dia();
+  const maxPings = Number(env.MAX_PINGS_DIA) || LIMITES.pingsPorDiaPadrao;
+  const feitosPings = Number((await env.DB.prepare('SELECT COUNT(*) AS n FROM pings WHERE dia = ?').bind(hoje).first())?.n) || 0;
+  if (feitosPings >= maxPings) return json({ erro: 'limite_do_dia' }, 429); // teto diário global: segunda barreira
   const hash = (await sha256Hex((env.PEPPER || '') + '|' + hoje + '|' + obj.id)).slice(0, 32);
   // Repetir no mesmo dia não grava de novo (a chave é dia+hash): conta uma vez só.
   await env.DB.prepare('INSERT OR IGNORE INTO pings (dia, hash, versao) VALUES (?, ?, ?)').bind(hoje, hash, versao).run();
@@ -134,7 +202,22 @@ function validarTrecho(t) {
   return out;
 }
 
+// Motivos de recusa que o painel conta (lista fixa: nunca texto do pedido, só o código que o próprio Worker devolve).
+export const MOTIVOS_RECUSA = ['tipo_de_conteudo', 'grande_demais', 'json_invalido', 'campo_desconhecido', 'versao_do_formato', 'id_invalido', 'dia_invalido', 'trechos_invalidos', 'trecho_fora_da_faixa', 'limite_do_dia'];
+
 async function medicao(request, env) {
+  const r = await medicaoInterna(request, env);
+  if (r.status >= 400) {
+    let motivo = null;
+    try { motivo = (await r.clone().json())?.erro; } catch { /* sem corpo legível: não conta */ }
+    if (MOTIVOS_RECUSA.includes(motivo)) {
+      await env.DB.prepare('INSERT INTO medicoes_recusadas (dia, motivo, n) VALUES (?, ?, 1) ON CONFLICT(dia, motivo) DO UPDATE SET n = n + 1').bind(dia(), motivo).run();
+    }
+  }
+  return r;
+}
+
+async function medicaoInterna(request, env) {
   if (await passouDoLimite(request, 'medicao', LIMITES.medicoesPorJanela)) return json({ erro: 'muitos_pedidos' }, 429);
   const { obj, erro } = await lerCorpo(request, LIMITES.corpoMedicao);
   if (erro) return erro;
@@ -148,16 +231,21 @@ async function medicao(request, env) {
   if (trechos.some(t => t === null)) return json({ erro: 'trecho_fora_da_faixa' }, 400); // um ruim derruba o lote inteiro
   const max = Number(env.MAX_MEDICOES_DIA) || LIMITES.medicoesPorDiaPadrao;
   const hoje = dia();
+  // Slug fora do catálogo: o trecho é descartado e só a contagem do dia é guardada (nunca o texto do slug).
+  const aceitos = trechos.filter(t => slugPermitido(t.slug));
+  const descartados = trechos.length - aceitos.length;
+  if (descartados > 0) await env.DB.prepare('INSERT INTO slugs_descartados (dia, n) VALUES (?, ?) ON CONFLICT(dia) DO UPDATE SET n = n + excluded.n').bind(hoje, descartados).run();
+  if (!aceitos.length) return json({ ok: true, novos: 0, descartados });
   const feitos = Number((await env.DB.prepare('SELECT COUNT(*) AS n FROM medicoes WHERE dia = ? OR dia = ?').bind(hoje, diasAtras(1)).first())?.n) || 0;
   if (feitos >= max) return json({ erro: 'limite_do_dia' }, 429);
   const idh = (await sha256Hex((env.PEPPER || '') + '|medicao|' + obj.idm)).slice(0, 32);
   let novos = 0;
-  for (const t of trechos) {
+  for (const t of aceitos) {
     const r = await env.DB.prepare('INSERT OR IGNORE INTO medicoes (idh, slug, dia, nivel_min, nivel_max, tempo_seg, abates, xp_min, ouro_min, abates_min, drops_min) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
       .bind(idh, t.slug, obj.dia, t.nivelMin, t.nivelMax, Math.round(t.tempoSeg), Math.round(t.abates), t.xpMin, t.ouroMin, t.abatesMin, t.dropsMin).run();
     novos += r.meta?.changes || 0;
   }
-  return json({ ok: true, novos });
+  return json({ ok: true, novos, descartados });
 }
 
 // ---------- /agregado (público, sem dado pessoal) ----------
@@ -179,9 +267,11 @@ export function resumir(valores) {
 
 const arred = (x) => x === null || x === undefined ? null : Math.round(x * 100) / 100;
 
-export async function calcularAgregado(env, agora = new Date(), anterior = null) {
+// diag (opcional) recebe só contagens para o painel do operador: células publicadas, em quarentena, abaixo do k, com salto retido.
+export async function calcularAgregado(env, agora = new Date(), anterior = null, diag = null) {
   const desde = diasAtras(LIMITES.janelaAgregadoDias, agora);
-  const linhas = (await env.DB.prepare('SELECT idh, slug, dia, nivel_min, nivel_max, xp_min, ouro_min, abates_min, drops_min FROM medicoes WHERE dia >= ?').bind(desde).all()).results || [];
+  // LIMIT explícito: o banco nunca devolve mais que isto para a memória do Worker (a barreira de dia já segura o volume).
+  const linhas = ((await env.DB.prepare('SELECT idh, slug, dia, nivel_min, nivel_max, xp_min, ouro_min, abates_min, drops_min FROM medicoes WHERE dia >= ? ORDER BY dia DESC LIMIT ?').bind(desde, LIMITES.maxLinhasAgregado).all()).results || []).filter(l => slugPermitido(l.slug));
   const celulas = new Map();
   for (const l of linhas) {
     const chave = `${l.slug}|${l.nivel_min}|${l.nivel_max}`;
@@ -196,8 +286,9 @@ export async function calcularAgregado(env, agora = new Date(), anterior = null)
   const emQuarentena = diasAtras(LIMITES.quarentenaDias, agora);
   for (const [chave, c] of celulas) {
     const n = c.porInstalacao.size;
-    if (n < LIMITES.kMinimo) continue;                // k-anonimato: menos de 5 instalações não sai
-    if (c.primeiroDia > emQuarentena) continue;       // quarentena: a célula precisa ter 3 dias
+    // k-anonimato: célula já publicada continua com 5 instalações; célula NOVA só entra com 8 (D9).
+    if (n < (antigas.has(chave) ? LIMITES.kMinimo : LIMITES.kCelulaNova)) { if (diag) diag.abaixo_do_k++; continue; }
+    if (c.primeiroDia > emQuarentena) { if (diag) diag.em_quarentena++; continue; }       // quarentena: a célula precisa ter 3 dias
     // 1 voto por instalação (a mediana dos dias dela), por mais lotes que ela mande.
     const voto = (campo) => [...c.porInstalacao.values()].map(ls => quantil(ls.map(x => x[campo]).sort((a, b) => a - b), 0.5));
     const xp = resumir(voto('xp_min')), ouro = resumir(voto('ouro_min')), ab = resumir(voto('abates_min')), dr = resumir(voto('drops_min'));
@@ -207,30 +298,94 @@ export async function calcularAgregado(env, agora = new Date(), anterior = null)
       ouroMin: { mediana: arred(ouro.mediana), q1: arred(ouro.q1), q3: arred(ouro.q3) },
       abatesMin: { mediana: arred(ab.mediana), q1: arred(ab.q1), q3: arred(ab.q3) },
       dropsMin: { mediana: arred(dr.mediana), q1: arred(dr.q1), q3: arred(dr.q3) } };
-    // Salto brusco com poucas instalações: mantém o valor já publicado (e deixa a marca para a pessoa ver no painel).
+    // Salto brusco com poucas instalações: mantém o valor já publicado (e deixa a marca para a dona do projeto ver no painel).
     const velha = antigas.get(chave);
     if (velha && n < LIMITES.nGrande && velha.xpMin?.mediana > 0 && Math.abs(cel.xpMin.mediana - velha.xpMin.mediana) / velha.xpMin.mediana > LIMITES.saltoMaximo) {
       saida.push({ ...velha, salto_retido: true });
+      if (diag) diag.salto_retido++;
       continue;
     }
     saida.push(cel);
   }
   saida.sort((a, b) => (a.slug + a.nivelMin).localeCompare(b.slug + b.nivelMin));
+  if (diag) diag.publicadas = Math.min(saida.length, 2000);
   return { v: 1, gerado: dia(agora), celulas: saida.slice(0, 2000) };
 }
+
+// Trava de recálculo: só UM recálculo por vez. Na memória (mesmo isolate) e num "aluguel" no banco (isolates diferentes):
+// quem não consegue a trava recebe o cache que já existe (mesmo velho) em vez de recalcular junto.
+let calculando = null;
+const respostaAgregado = (corpo) => new Response(corpo, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+
+// Devolve o valor do aluguel (a "posse"), ou null se outro isolate está calculando.
+async function pegarTrava(env, agora) {
+  const ate = agora + LIMITES.travaAgregadoMs;
+  const r = await env.DB.prepare("INSERT INTO travas (nome, ate) VALUES ('agregado', ?) ON CONFLICT(nome) DO UPDATE SET ate = excluded.ate WHERE travas.ate < ?").bind(ate, agora).run();
+  return (r.meta?.changes || 0) > 0 ? ate : null;
+}
+
+// Sem cache e outro isolate calculando: NÃO devolve lista vazia cacheável (a borda guardaria 1 h). 503 curto, sem cache, o app tenta de novo.
+const emCalculo = () => new Response(JSON.stringify({ erro: 'calculando' }), { status: 503, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'retry-after': '30' } });
 
 async function agregado(request, env) {
   const agora = new Date();
   const linha = await env.DB.prepare('SELECT em, json FROM agregado_cache WHERE id = 1').first();
-  let corpo = linha?.json;
-  if (!linha || agora.getTime() - Number(linha.em) > LIMITES.cacheAgregadoMs) {
-    let anterior = null;
-    try { anterior = linha ? JSON.parse(linha.json) : null; } catch { /* recalcula do zero */ }
-    corpo = JSON.stringify(await calcularAgregado(env, agora, anterior));
-    await env.DB.prepare('INSERT INTO agregado_cache (id, em, json) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET em = excluded.em, json = excluded.json').bind(agora.getTime(), corpo).run();
+  if (linha && agora.getTime() - Number(linha.em) <= LIMITES.cacheAgregadoMs) return respostaAgregado(linha.json); // cache fresco
+  if (calculando) { // outro recálculo em andamento neste isolate: cache velho, ou a mesma conta
+    if (linha) return respostaAgregado(linha.json);
+    const feito = await calculando;
+    return feito === null ? emCalculo() : respostaAgregado(feito);
   }
+  let corpo;
+  calculando = (async () => {
+    const posse = await pegarTrava(env, agora.getTime());
+    if (posse === null) return linha?.json ?? null; // outro isolate calcula: cache velho (se houver) ou nada
+    try {
+      let anterior = null;
+      try { anterior = linha ? JSON.parse(linha.json) : null; } catch { /* recalcula do zero */ }
+      const novo = JSON.stringify(await calcularAgregado(env, agora, anterior));
+      await env.DB.prepare('INSERT INTO agregado_cache (id, em, json) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET em = excluded.em, json = excluded.json').bind(agora.getTime(), novo).run();
+      return novo;
+    } finally {
+      // Só solta o aluguel que ELE pegou: se o recálculo passou de 2 min e outro isolate já alugou, não apaga o dele.
+      await env.DB.prepare("DELETE FROM travas WHERE nome = 'agregado' AND ate = ?").bind(posse).run();
+    }
+  })();
+  try { corpo = await calculando; } finally { calculando = null; }
+  if (corpo === null) return emCalculo();
   // Público e sem dado pessoal: pode ficar 1 h em cache na borda. Sem CORS (o app não é página).
-  return new Response(corpo, { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
+  return respostaAgregado(corpo);
+}
+
+// Contagens da calibração para o painel do operador: medições aceitas por dia (7 dias), recusadas por motivo (hoje e 7 dias) e células
+// publicadas, em quarentena, abaixo do k ou com salto retido. Só números; nenhuma linha de medição e nenhum id sai daqui.
+const memoDiag = new WeakMap();
+async function statsMedicao(env, agora) {
+  const desde7 = diasAtras(6, agora);
+  const aceitas = (await env.DB.prepare('SELECT dia, COUNT(*) AS n, COUNT(DISTINCT idh) AS inst FROM medicoes WHERE dia >= ? GROUP BY dia').bind(desde7).all()).results || [];
+  const aceitasPorDia = {}, instalacoesPorDia = {};
+  for (let i = 0; i < 7; i++) { const d = diasAtras(i, agora); aceitasPorDia[d] = 0; instalacoesPorDia[d] = 0; }
+  for (const l of aceitas) { if (l.dia in aceitasPorDia) { aceitasPorDia[l.dia] = Number(l.n); instalacoesPorDia[l.dia] = Number(l.inst); } }
+  const rec = (await env.DB.prepare('SELECT dia, motivo, n FROM medicoes_recusadas WHERE dia >= ?').bind(desde7).all()).results || [];
+  const hoje = dia(agora);
+  const recusadasHoje = {}, recusadas7 = {};
+  for (const l of rec) {
+    if (!MOTIVOS_RECUSA.includes(l.motivo)) continue;
+    recusadas7[l.motivo] = (recusadas7[l.motivo] || 0) + Number(l.n);
+    if (l.dia === hoje) recusadasHoje[l.motivo] = Number(l.n);
+  }
+  // A conta das células é cara (lê até 200 mil linhas): fica guardada por 5 min por banco, para o /stats não recalcular a cada abertura do painel.
+  let diag = memoDiag.get(env.DB);
+  if (!diag || agora.getTime() - diag.em > LIMITES.cacheStatsMs || agora.getTime() < diag.em) {
+    const novo = { publicadas: 0, em_quarentena: 0, abaixo_do_k: 0, salto_retido: 0 };
+    const cache = await env.DB.prepare('SELECT json FROM agregado_cache WHERE id = 1').first();
+    let anterior = null;
+    try { anterior = cache ? JSON.parse(cache.json) : null; } catch { /* sem cache legível: conta do zero */ }
+    await calcularAgregado(env, agora, anterior, novo);
+    diag = { em: agora.getTime(), celulas: novo };
+    memoDiag.set(env.DB, diag);
+  }
+  return { medicoes_aceitas_por_dia: aceitasPorDia, instalacoes_medindo_por_dia: instalacoesPorDia, medicoes_recusadas_hoje: recusadasHoje, medicoes_recusadas_7_dias: recusadas7, celulas: { ...diag.celulas } };
 }
 
 // ---------- /stats ----------
@@ -264,8 +419,10 @@ async function stats(request, env) {
     soma_30_dias: somaMes,
     por_dia: porDia,
     versoes_hoje: versoesHoje,
+    slugs_descartados_hoje: Number((await env.DB.prepare('SELECT n FROM slugs_descartados WHERE dia = ?').bind(hoje).first())?.n) || 0,
     medicoes_hoje: Number((await env.DB.prepare('SELECT COUNT(*) AS n FROM medicoes WHERE dia = ?').bind(hoje).first())?.n) || 0,
     instalacoes_medindo_hoje: Number((await env.DB.prepare('SELECT COUNT(DISTINCT idh) AS n FROM medicoes WHERE dia = ?').bind(hoje).first())?.n) || 0,
+    ...(await statsMedicao(env, agora)),
   });
 }
 
@@ -292,10 +449,18 @@ $('f').addEventListener('submit',async ev=>{ev.preventDefault();$('msg').textCon
   const tb=el('table');for(const [d,n] of Object.entries(s.por_dia)){const tr=el('tr');tr.append(el('td',d),el('td',n));tb.append(tr)}
   const v=el('table');for(const [d,n] of Object.entries(s.versoes_hoje)){const tr=el('tr');tr.append(el('td','versão '+d),el('td',n));v.append(tr)}
   out.append(el('h2','Versões de hoje'),v,el('h2','Por dia'),tb);
+  const tab=(obj,rot)=>{const t=el('table');const ks=Object.keys(obj);if(!ks.length){const tr=el('tr');tr.append(el('td','nenhuma'));t.append(tr)}for(const k of ks){const tr=el('tr');tr.append(el('td',rot?rot(k):k),el('td',obj[k]));t.append(tr)}return t};
+  out.append(el('h2','Calibração: medições aceitas por dia'),tab(s.medicoes_aceitas_por_dia||{}));
+  out.append(el('h2','Calibração: instalações medindo por dia'),tab(s.instalacoes_medindo_por_dia||{}));
+  out.append(el('h2','Medições recusadas hoje, por motivo'),tab(s.medicoes_recusadas_hoje||{}));
+  out.append(el('h2','Medições recusadas em 7 dias, por motivo'),tab(s.medicoes_recusadas_7_dias||{}));
+  const c=s.celulas||{};
+  out.append(el('h2','Células do agregado'),tab({publicadas:c.publicadas||0,'em quarentena':c.em_quarentena||0,'abaixo do mínimo de instalações':c.abaixo_do_k||0,'salto retido':c.salto_retido||0}));
  }catch{$('msg').textContent='Sem conexão com o servidor.'}});
 </script></body></html>`;
 
-function painel() {
+async function painel(request) {
+  if (await passouDoLimite(request, 'painel', LIMITES.painelPorJanela)) return json({ erro: 'muitos_pedidos' }, 429);
   return new Response(PAINEL_HTML, { status: 200, headers: {
     'content-type': 'text/html; charset=utf-8',
     'cache-control': 'no-store',
@@ -306,18 +471,247 @@ function painel() {
 }
 
 // ---------- /relato ----------
-const REDACOES = [
-  [/[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9\-]{1,63}(?:\.[A-Za-z0-9\-]{1,63}){1,8}/g, '[e-mail]'],
-  [/\beyJ[A-Za-z0-9_\-]{5,}(?:\.[A-Za-z0-9_\-]*){0,2}/g, '[token]'],
-  [/\b(?:ghp|gho|ghs|github_pat)_[A-Za-z0-9_]{10,}/g, '[token]'],
-  [/\b[A-Za-z]:\\Users\\[^\\\s]+/gi, '%USER%'],
-];
-// Segunda barreira (a limpeza de verdade é feita no app): se algo escapou, some aqui também.
-export function redigir(texto) {
-  let t = String(texto);
-  for (const [re, sub] of REDACOES) t = t.replace(re, sub);
+// Mesmo conjunto de regras do app (RelatoLimpeza.cs): e-mail, caminhos do Windows, chaves e tokens, documentos e telefones,
+// e "possíveis nicks" (o que vem depois de nick/apelido/jogador/conta/login... e @menções). Todas lineares (sem repetição aninhada).
+// Só bloqueia quando o que vem depois de "nick", "senha"... tem cara de valor, não de palavra comum de frase ("o nick do jogo não aparece").
+// COMUNS e SUFIXOS_VERBO são os mesmos do app (RelatoLimpeza.cs, Comuns e SufixosVerbo): mudou lá, muda aqui.
+const COMUNS = new Set([
+  'a', 'o', 'as', 'os', 'um', 'uma', 'uns', 'umas', 'e', 'é', 'eh', 'ou', 'do', 'da', 'dos', 'das', 'de', 'no', 'na', 'nos', 'nas', 'em', 'ao', 'aos', 'à',
+  'pelo', 'pela', 'com', 'sem', 'para', 'pra', 'por', 'que', 'se', 'me', 'te', 'lhe', 'meu', 'minha', 'seu', 'sua', 'dele', 'dela', 'nosso',
+  'não', 'nao', 'nem', 'já', 'ja', 'ainda', 'agora', 'sempre', 'nunca', 'só', 'so', 'mais', 'menos', 'muito', 'pouco', 'também', 'tambem', 'talvez', 'bem', 'mal',
+  'aqui', 'ali', 'lá', 'la', 'onde', 'como', 'quando', 'porque', 'porém', 'mas', 'então', 'entao', 'depois', 'antes', 'ontem', 'hoje', 'amanhã', 'fora', 'dentro',
+  'está', 'esta', 'estava', 'estão', 'foi', 'era', 'são', 'sao', 'ser', 'estar', 'ter', 'tem', 'tinha', 'fica', 'ficou', 'vai', 'vou', 'pode', 'podia', 'deve', 'precisa', 'quer', 'tá', 'ta',
+  'isso', 'isto', 'esse', 'essa', 'esses', 'essas', 'este', 'estes', 'estas', 'aquele', 'aquela', 'tudo', 'nada', 'algo', 'outro', 'outra', 'outros', 'mesmo', 'mesma', 'cada', 'todo', 'toda', 'todos', 'todas',
+  'lento', 'lenta', 'rápido', 'rapido', 'rápida', 'rapida', 'premium', 'gratuita', 'gratuito', 'grátis', 'gratis', 'forte', 'fraca', 'fraco', 'ótimo', 'otimo', 'chato', 'chata', 'tarde', 'admin',
+  'sim', 'ok', 'certo', 'certa', 'errado', 'errada', 'correto', 'correta', 'igual', 'diferente', 'normal', 'estranho', 'estranha', 'vazio', 'vazia', 'duplicado', 'duplicada', 'repetido', 'repetida',
+  'novo', 'nova', 'velho', 'velha', 'antigo', 'antiga', 'atual', 'grande', 'pequeno', 'pequena', 'longo', 'longa', 'curto', 'curta', 'bonito', 'feio', 'bugado', 'bugada', 'travado', 'travada', 'quebrado', 'quebrada',
+  'aparece', 'aparecem', 'some', 'somem', 'mostra', 'mostram', 'muda', 'mudam', 'volta', 'voltam', 'trava', 'travam', 'fecha', 'abre', 'carrega', 'carregam', 'funciona', 'cai', 'reseta', 'perde', 'sai', 'vem', 'fica', 'sumindo', 'jogo', 'deck', 'app', 'conta', 'senha', 'nick', 'login', 'tela', 'painel', 'botão', 'botao', 'lista', 'nome', 'lado', 'tempo', 'hora', 'vez', 'dia', 'dias',
+  'the', 'is', 'was', 'not', 'and', 'or', 'in', 'on', 'at', 'for', 'of', 'to', 'it', 'this', 'that', 'with', 'from', 'my', 'your', 'wrong', 'missing', 'empty', 'same', 'different', 'new', 'old', 'shows', 'show', 'changed', 'reset',
+]);
+const SUFIXOS_VERBO = ['ou', 'ei', 'eu', 'iu', 'ando', 'endo', 'indo', 'aram', 'eram', 'iram', 'ava', 'avam', 'am', 'mos', 'ar', 'er', 'ir', 'ado', 'ada', 'ido', 'ida', 'ados', 'adas'];
+// Depois de "senha é" / "nick é" (verbo ser explícito) só particípio ("a senha é pedida") conta como frase: "hunter" e "gamer" terminam em "er" mas são valores.
+const SUFIXOS_PARTICIPIO = ['ado', 'ada', 'ido', 'ida', 'ados', 'adas'];
+// A palavra inteira (espaço ou quebra de linha) sem aspas e pontuação das pontas: quantos caracteres saíram do começo e o miolo. Colchetes ficam (são as marcas). Igual a RelatoLimpeza.Aparar.
+export function aparar(palavra) {
+  const ini = palavra.match(/^["'“‘(<{]*/u)[0].length;
+  return { ini, miolo: palavra.slice(ini).replace(/[.,;:!?)"'”’>}]+$/u, '') };
+}
+// O trecho só tem marcas do passo 1 (e pontuação): já está limpo, nunca é suspeito. Igual a RelatoLimpeza.SoMarcas.
+const MARCA_RE = /\[(?:e-mail|chave|caminho|documento|telefone|nome|nick|removido)\]/g;
+export function soMarcas(v) { return new RegExp(MARCA_RE.source).test(v) && !/[\p{L}\p{Nd}]/u.test(v.replace(MARCA_RE, '')); }
+// Dígito ou símbolo: valor. Só letras: valor, a menos que seja palavra comum ou (livre = frase corrida, sem rótulo ":" ou "=") verbo em minúsculas.
+export function parecerValor(bruto, livre, depoisDeE = false) {
+  const v = aparar(bruto).miolo;
+  if (!v || soMarcas(v) || v.includes('\u0001')) return false; // vazio, uma marca que já foi trocada ou um trecho que outra regra já guardou
+  if (/[^\p{L}]/u.test(v)) return true; // dígito, "_", "-", "." no meio...
+  const baixo = v.toLowerCase();
+  if (COMUNS.has(baixo)) return false;
+  if (livre && v === baixo && (depoisDeE ? SUFIXOS_PARTICIPIO : SUFIXOS_VERBO).some((s) => v.length >= s.length + 2 && v.endsWith(s))) return false;
+  return true;
+}
+// CPF (11 dígitos) ou CNPJ (14) com os dígitos verificadores certos: documento de verdade (mesma regra de RelatoLimpeza.DocumentoValido).
+export function documentoValido(dig) {
+  if (!/^\d+$/.test(dig) || (dig.length !== 11 && dig.length !== 14) || new Set(dig).size === 1) return false;
+  const d = [...dig].map(Number);
+  const calc = (n, pesos) => { let soma = 0; for (let i = 0; i < n; i++) soma += d[i] * pesos[i]; const r = soma % 11; return r < 2 ? 0 : 11 - r; };
+  if (dig.length === 11) return calc(9, [10, 9, 8, 7, 6, 5, 4, 3, 2]) === d[9] && calc(10, [11, 10, 9, 8, 7, 6, 5, 4, 3, 2]) === d[10];
+  return calc(12, [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]) === d[12] && calc(13, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]) === d[13];
+}
+// Troca só o miolo do grupo "val" (a palavra inteira sem aspas e pontuação das pontas) pela marca; o rótulo e as pontas ficam. Só se tiver cara de valor (quando valida) e o tamanho mínimo.
+function valor(marca, livre, valida, minimo) {
+  return (m, g) => {
+    const { ini, miolo } = aparar(g.val);
+    if (miolo.length < minimo || (valida && !parecerValor(miolo, livre, g.e !== undefined))) return m;
+    const i = m.lastIndexOf(g.val) + ini; // "val" é sempre o último trecho do casamento
+    return m.slice(0, i) + marca + m.slice(i + miolo.length);
+  };
+}
+function aplicar(regras, t, trocas) {
+  for (const [re, sub, tipo] of regras) {
+    t = t.replace(re, (...args) => {
+      const m = args[0];
+      const g = typeof args[args.length - 1] === 'object' ? args[args.length - 1] : {};
+      const novo = typeof sub === 'function' ? sub(m, g) : sub;
+      if (novo !== m && trocas) trocas[tipo] = (trocas[tipo] || 0) + 1;
+      return novo;
+    });
+  }
   return t;
 }
+function opacoLimpo(t, trocas) {
+  return t.replace(OPACO, (m) => {
+    if (!(((/\d/.test(m) && /[A-Za-z]/.test(m)) || /^[0-9a-fA-F]+$/.test(m)))) return m;
+    if (trocas) trocas.chave = (trocas.chave || 0) + 1;
+    return '[chave]';
+  });
+}
+// O token INTEIRO (a palavra depois de um rótulo de senha ou nick) já é, sozinho, dado certo que as regras trocam por marcas (e-mail, @menção, chave longa, CPF válido...): não é suspeito, só limpa.
+// Se elas limpariam só um PEDAÇO ("Joao$@2024" -> "Joao$[nick]"), o token continua suspeito inteiro (igual a RelatoLimpeza.TemDadoCerto).
+export function temDadoCerto(valorBruto) {
+  const v = aparar(valorBruto).miolo;
+  if (!v) return false;
+  if (soMarcas(v)) return true;
+  const s = aplicar(FRACAS, opacoLimpo(aplicar(COMPLETAS, v)));
+  return s !== v && soMarcas(s);
+}
+const OPACO = /[A-Za-z0-9_\-+\/=]{32,}/g;
+// Passo 2: rótulos de senha e nick (mesma lista de RelatoLimpeza.RegrasRotulo). O valor é a PALAVRA INTEIRA (espaço ou quebra de linha), sem aspas e pontuação das pontas. Rodam sobre o texto que o passo 1
+// já limpou: o token inteiro sai da frente (marca [chave]/[nick] sem revisão; com revisão, fica guardado e volta igual no fim), então nenhuma regra limpa só um pedaço dele. Último item: tamanho mínimo.
+// Até 3 palavras entre o rótulo e o "é" ("minha senha nova é X", "meu nick no jogo é X"): só quando depois delas vem mesmo um "é"/"era"/"is"/"was"/"=" (igual a RelatoLimpeza.Lacuna).
+// A lacuna PARA no primeiro é/e/eh/era/is/was/mas/ou e nunca atravessa vírgula, ponto e vírgula, ":" ou "=" ("minha senha é Tigre77, é isso" não engole o verbo e o valor).
+const LACUNA = '(?:(?:\\s+(?!(?:não|nao|nem|nunca|ainda|já|ja|é|e|eh|era|is|was|mas|ou)(?=\\s))[^\\s:=,;]+){1,3}?(?=\\s+(?:é|era|is|was|=)\\s))?';
+// Artigo antes do valor ("meu nick é o Ash123"): só vale se a palavra seguinte é valor forte (igual a RelatoLimpeza.Artigo e ValorForte).
+const ARTIGO = '(?<art>(?:o|a|os|as|um|uma|the|an)\\s+)?';
+export function valorForte(v) { return v.length > 0 && (v[0] !== v[0].toLowerCase() || /[^\p{L}]/u.test(v)); }
+const ROTULOS = [
+  [/(?<!\b(?:battle|season)\s+)\b(?:password|passwd|pwd|pass|senha)(?:\s*(?:=>|->|[:=])|\s+[-–—](?=\s))\s*(?<val>\S+)/gi, '[chave]', false, 'chave', 3],
+  [new RegExp('\\b(?:password|passwd|pwd|senha)' + LACUNA + '\\s+(?<e>é|e|eh|era|is|was)\\s+' + ARTIGO + '(?<val>\\S+)', 'gi'), '[chave]', true, 'chave', 3], // "minha senha é X", "minha senha nova é X", "password is X" (sem dois-pontos)
+  [new RegExp('\\b(?:meu|minha|my)\\s+(?:nick|apelido|nome\\s+no\\s+jogo|nickname|usu[aá]rio|username|conta|login)' + LACUNA + '\\s+(?<e>é|e|eh|is|=)\\s+' + ARTIGO + '(?<val>\\S+)', 'gi'), '[nick]', true, 'nick', 2], // "meu nick é Zezinho", "meu nick no jogo é Zezinho"
+  [/\b(?:nick|nickname|apelido|jogador|player|usuario|usuário|username|account|(?:nick|nome|apelido)\s+(?:no|do)\s+jogo)\s*[:=]\s*(?<val>\S+)/gi, '[nick]', false, 'nick', 2],
+  [new RegExp('\\b(?:nick|nickname|apelido)\\s+(?:(?:no|do|da)\\s+jogo\\s+)?(?:(?<e>é|eh|is)\\s+)?' + ARTIGO + '(?<val>\\S+)', 'gi'), '[nick]', true, 'nick', 2],
+  [new RegExp('\\b(?:usu[aá]rio|username|user|login)' + LACUNA + '\\s+(?<e>é|eh|is)\\s+' + ARTIGO + '(?<val>\\S+)', 'gi'), '[nick]', true, 'nick', 2],
+];
+// Passo 1: limpezas COMPLETAS (o padrão inteiro do dado, nunca um pedaço), sobre o texto todo.
+const COMPLETAS = [
+  [/[A-Za-zÀ-ÿ0-9._%+\-]{1,64}@[A-Za-z0-9\-]{1,63}(?:\.[A-Za-z0-9\-]{1,63}){1,8}/g, '[e-mail]', 'e-mail'],
+  [/\beyJ[A-Za-z0-9_\-]{5,}(?:\.[A-Za-z0-9_\-]*){0,2}/g, '[chave]', 'chave'],
+  [/\b(?:ghp|gho|ghs|github_pat|sk|pk|xox[a-z]?)[_-][A-Za-z0-9_\-]{10,}/g, '[chave]', 'chave'],
+  [/\b(?:Bearer|Basic|OAuth)\s+[A-Za-z0-9._~+\/=\-]{8,}/gi, '[chave]', 'chave'],
+  [/\b[A-Za-z]:\\(?:[^\\\r\n"'<>|]+\\)*[^\\\s"'<>|]*/g, '[caminho]', 'caminho'], // pasta com espaço (C:\Users\Ana Silva\...) também
+  [/\b[A-Za-z]:\/[^\s"'<>|]*/g, '[caminho]', 'caminho'],
+  [/[\\][\\][A-Za-z0-9._$\-]+[\\][^\s"'<>|]*/g, '[caminho]', 'caminho'],
+  [/(?:\/Users|\/home)\/[^\s"'<>|]+/g, '[caminho]', 'caminho'],
+  [/\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b/g, '[chave]', 'chave'], // chave Pix aleatória, ids
+  [/(?<![\d.,/-])\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)/g, '[documento]', 'documento'],
+  [/(?<![\d.,/-])\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}(?!\d)/g, '[documento]', 'documento'],
+  // CPF/CNPJ só com dígitos: com os dígitos verificadores certos é documento e limpa sozinho. Sem isso (contexto de documento por perto, ou 11 dígitos soltos)
+  // é um trecho SUSPEITO do passo 2 (NUMEROS): o app pergunta; o Worker só limpa quando o relato NÃO chegou revisado. Tudo antes da regra de telefone, que também casaria 11 dígitos.
+  [/(?<!\d)\d{11}(?:\d{3})?(?!\d)/g, (m) => (documentoValido(m) ? '[documento]' : m), 'documento'],
+  [/(?<!\d)[1-9][1-9]9\d{8}(?!\d)/g, '[telefone]', 'telefone'], // 11 dígitos com cara de telefone (DDD, 9, oito dígitos): dado certo, limpa sozinho
+  [/(?<![\d.,/-])\d{3}[. ]\d{3}[. ]\d{3}[-. ]\d{2}(?![\d.,/-])/g, (m) => (documentoValido(m.replace(/\D/g, '')) ? '[documento]' : m), 'documento'], // CPF com espaço ou ponto no lugar do traço ("529 982 247 25"): só com os dígitos verificadores certos
+  [/\b(?:rg|identidade)\b[^\n\d]{0,10}(?<val>\d{1,2}\.?\d{3}\.?\d{3}-?[\dXx])(?!\d)/gi, valor('[documento]', false, false, 3), 'documento'], // RG, só com "rg" ou "identidade" por perto
+  [/(?<![\d.,/-])\d{9}-\d{2}(?!\d)/g, (m) => (documentoValido(m.replace('-', '')) ? '[documento]' : m), 'documento'], // CPF escrito 123456789-09: só com os dígitos verificadores certos
+  [/(?<!\d)(?:\+?55\s?)?0?\(?\d{2}\)?[\s.-]?(?:9[\s.-]?)?\d{4}[-.\s]?\d{4}(?!\d)/g, (m) => (/^\d{11}$/.test(m) ? m : '[telefone]'), 'telefone'], // 11 dígitos soltos: passo 2 (NUMEROS)
+  [/%[A-Za-z_][A-Za-z0-9_]{1,30}%[\\/][^\s"'<>|]*/g, '[caminho]', 'caminho'], // %USERPROFILE%\Desktop\x
+  [/(?:\bAppData|\bLocalAppData|\bDesktop|\bDocuments|\bDownloads)[\\/][^\s"'<>|]+/gi, '[caminho]', 'caminho'], // AppData\Local\... sem unidade
+  [/\bAKIA[0-9A-Z]{16}\b/g, '[chave]', 'chave'],
+  [/\b(?:secret|token|api[_-]?key)(?:\s+d[oae]s?\s+[^\s:=]+)?\s*[:=]\s*(?<val>\S+)/gi, valor('[chave]', false, false, 3), 'chave'], // token e chave de API ("token:", "token do bot:"): dado certo
+  [/\b(?:secret|token|api[_-]?key)(?:\s+d[oae]s?\s+[^\s:=]+)?\s+(?:é|eh|is)\s+(?<val>(?=\S*[\d_@#$%&*+=/\\-])\S+)/gi, valor('[chave]', false, false, 3), 'chave'], // "meu token é abc123def456" (sem dois-pontos; precisa de dígito ou símbolo)
+  [/(?<![A-Za-z0-9_\-])[A-Za-z0-9_\-]{20,}\.[A-Za-z0-9_\-]{5,}\.[A-Za-z0-9_\-]{10,}(?![A-Za-z0-9_\-])/g, '[chave]', 'chave'], // token em 3 partes separadas por ponto (formato do Discord)
+  [/\b[A-Za-z0-9._%+\-]{1,64}\s+(?:at|arroba)\s+[A-Za-z0-9\-]{1,63}\s+(?:dot|ponto)\s+[A-Za-z]{2,10}\b/gi, '[e-mail]', 'e-mail'], // "ana at gmail dot com"
+  [/\b(?:conta|nome|login|user)\s*[:=]\s*(?<val>\S+)/gi, valor('[nome]', false, false, 2), 'nome'], // rótulos genéricos: só limpam (o app não pergunta)
+];
+// Passo 2 (números): 11 ou 14 dígitos que não são CPF/CNPJ válido nem têm cara de telefone: o app pergunta; sem revisão, o Worker limpa.
+const NUMEROS = [
+  [/(?<=\b(?:pix|cpf|cnpj|rg|doc|documento)\b[^\n\d]{0,20})(?<!\d)\d{11}(?:\d{3})?(?!\d)/gi, (m) => (/^[1-9][1-9]9\d{8}$/.test(m) ? m : '[documento]'), 'documento'],
+  [/(?<!\d)\d{11}(?:\d{3})?(?!\d)(?=[^\n\d]{0,20}\b(?:cpf|cnpj|rg|doc|documento)\b)/gi, (m) => (/^[1-9][1-9]9\d{8}$/.test(m) ? m : '[documento]'), 'documento'],
+  [/(?<!\d)\d{11}(?!\d)/g, '[telefone]', 'telefone'],
+];
+// Passo 3: regras FRACAS (casam um pedaço de uma palavra: "ana@x", "@ricardo"). Rodam por último, com os trechos suspeitos escondidos.
+const FRACAS = [
+  [/[A-Za-zÀ-ÿ0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}/g, '[e-mail]', 'e-mail'], // e-mail sem ponto (user@localhost, pix: ana@x)
+  [/(?<![A-Za-zÀ-ÿ0-9._%+\-])@[A-Za-z0-9_]{2,30}/g, '[nick]', 'nick'],
+];
+const MARCAS = new Set(['e-mail', 'chave', 'caminho', 'documento', 'telefone', 'nome', 'nick', 'removido']);
+// Devolve o texto limpo e quantas trocas fez por tipo (o app usa a contagem para avisar; nada some em silêncio).
+// A ordem é a de RelatoLimpeza.Limpar: (1) limpezas completas sobre o texto inteiro, (2) palavra inteira depois de senha/nick/usuário e números suspeitos, (3) regras fracas.
+// revisado = o app mostrou a prévia e a pessoa respondeu sobre cada trecho suspeito (o que ela disse que era senha ou nick o app já tirou, virou [removido]):
+// as regras de trecho suspeito NÃO rodam de novo, para não apagar o que ela disse que não era. O resto (dado certo) roda sempre.
+export function redigirContando(texto, { revisado = false } = {}) {
+  let t = String(texto).replace(/[\u0001\u0002]/g, '');
+  const trocas = {};
+  const guardados = []; // o texto de cada valor suspeito escondido atrás de \u0001N\u0002
+  const marcas = []; // a marca que ele vira sem revisão ([chave] ou [nick])
+  const esconder = (v, marca) => { guardados.push(v); marcas.push(marca); return '\u0001' + (guardados.length - 1) + '\u0002'; };
+  t = aplicar(COMPLETAS, t, trocas);
+  t = opacoLimpo(t, trocas);
+  for (const [re, marca, livre, tipo, minimo] of ROTULOS) {
+    const novos = []; // [valor, marca] dos suspeitos desta regra
+    t = t.replace(re, (...args) => {
+      const m = args[0];
+      const g = args[args.length - 1];
+      let { ini, miolo } = aparar(g.val);
+      let i = m.lastIndexOf(g.val) + ini; // "val" é sempre o último trecho do casamento
+      if (g.art !== undefined && !valorForte(miolo)) {
+        // "meu nick é An e esqueci a senha": depois do artigo vem palavra fraca, então o artigo é que pode ser o valor (igual a RelatoLimpeza.Suspeita)
+        miolo = g.art.trimEnd();
+        if (miolo.length < minimo || !parecerValor(miolo, livre, g.e !== undefined) || temDadoCerto(miolo)) return m;
+        i = m.length - g.val.length - g.art.length;
+      } else if (miolo.length < minimo || !parecerValor(miolo, livre, g.e !== undefined) || temDadoCerto(miolo)) return m;
+      if (!revisado) trocas[tipo] = (trocas[tipo] || 0) + 1;
+      novos.push([miolo, marca]);
+      return m.slice(0, i) + esconder(miolo, marca) + m.slice(i + miolo.length);
+    });
+    if (novos.length) t = esconderIguais(t, novos, esconder);
+  }
+  if (!revisado) t = aplicar(NUMEROS, t, trocas);
+  t = aplicar(FRACAS, t, trocas);
+  // a pessoa já respondeu (revisado): o valor volta como o app mandou; sem revisão, vira a marca
+  t = t.replace(/\u0001(\d+)\u0002/g, (m, n) => (revisado ? guardados[Number(n)] : marcas[Number(n)]) ?? '');
+  return { texto: t, trocas };
+}
+// O valor sem o embrulho que a pessoa pôs em volta (` « » * ~ [ ]): "`Tigre#77`" e "[Lince#5]" dão "Tigre#77" e "Lince#5". Null quando não há embrulho. Igual a RelatoLimpeza.SemEmbrulho.
+export function semEmbrulho(v) {
+  if (soMarcas(v)) return null;
+  let a = 0;
+  let b = v.length;
+  while (a < b && '`«*~['.includes(v[a])) a++;
+  while (b > a && '`»*~]'.includes(v[b - 1])) b--;
+  const r = v.slice(a, b);
+  return r.length < 2 || r === v || soMarcas(r) ? null : r;
+}
+// Esconde, atrás da marca interna, as outras ocorrências (palavra inteira, sem maiúscula/minúscula) dos suspeitos novos e do valor sem embrulho (igual a RelatoLimpeza.EsconderIguais).
+function esconderIguais(t, novos, esconder) {
+  const variantes = new Map(); // minúsculas -> marca
+  for (const [v, marca] of novos) {
+    if (!variantes.has(v.toLowerCase())) variantes.set(v.toLowerCase(), marca);
+    const sem = semEmbrulho(v);
+    if (sem && !variantes.has(sem.toLowerCase())) variantes.set(sem.toLowerCase(), marca);
+  }
+  const lista = [...variantes.keys()].filter((v) => v.length > 0).sort((a, b) => b.length - a.length);
+  if (!lista.length) return t;
+  // minúsculas sem mudar o tamanho ("İ" viraria 2 caracteres em toLowerCase: fica como está), para as posições baterem com o texto
+  const baixo = Array.from(t, (c) => { const l = c.toLowerCase(); return l.length === c.length ? l : c; }).join('');
+  const ehLetraOuNumero = (c) => c !== undefined && /[\p{L}\p{N}@]/u.test(c);
+  // varre sem montar regex (o valor pode ter qualquer tamanho): marcas internas \u0001N\u0002 já postas são puladas
+  let saida = '';
+  let pos = 0;
+  while (pos < t.length) {
+    const c = t[pos];
+    if (c === '\u0001') {
+      const fim = t.indexOf('\u0002', pos);
+      if (fim < 0) break;
+      saida += t.slice(pos, fim + 1);
+      pos = fim + 1;
+      continue;
+    }
+    let achou = null;
+    if (!ehLetraOuNumero(t[pos - 1])) {
+      for (const v of lista) {
+        if (baixo.startsWith(v, pos) && !ehLetraOuNumero(t[pos + v.length]) && !dentroDeColchetes(t, pos, pos + v.length)) { achou = v; break; }
+      }
+    }
+    if (achou) {
+      const marca = variantes.get(achou);
+      saida += esconder(t.slice(pos, pos + achou.length), marca);
+      pos += achou.length;
+    } else {
+      saida += c;
+      pos++;
+    }
+  }
+  return saida + t.slice(pos);
+}
+// A ocorrência está dentro de uma marca [..] ("[e-mail]" não é a palavra "mail"). Igual a RelatoLimpeza.DentroDeColchetes.
+function dentroDeColchetes(s, i, fim) {
+  const ab = i > 0 ? s.lastIndexOf('[', i - 1) : -1;
+  if (ab < 0 || (i > 0 && s.lastIndexOf(']', i - 1) > ab)) return false;
+  const fe = s.indexOf(']', fim);
+  const abDepois = s.indexOf('[', fim);
+  return fe >= 0 && (abDepois < 0 || fe < abDepois);
+}
+// Segunda barreira (a limpeza com prévia e confirmação é feita no app): se algo escapou, some aqui também.
+export function redigir(texto, opcoes) { return redigirContando(texto, opcoes).texto; }
 
 function semMencao(t) { return t.replace(/@/g, '@​').replace(/\r/g, ''); }
 
@@ -345,7 +739,8 @@ async function relato(request, env, fetchImpl) {
   if (tipo !== 'bug' && tipo !== 'sugestao') return json({ erro: 'tipo_invalido' }, 400);
   if (typeof obj.texto !== 'string') return json({ erro: 'texto_invalido' }, 400);
   if (obj.texto.length > LIMITES.texto * 2) return json({ erro: 'texto_grande' }, 413); // antes de redigir
-  const texto = redigir(obj.texto.trim());
+  const limpo = redigirContando(obj.texto.trim(), { revisado: obj.revisado === true });
+  const texto = limpo.texto;
   if (texto.length < LIMITES.textoMin) return json({ erro: 'texto_curto' }, 400);
   if (texto.length > LIMITES.texto) return json({ erro: 'texto_grande' }, 413);
   const versao = typeof obj.versao === 'string' && VERSAO_RE.test(obj.versao) ? obj.versao : 'desconhecida';
@@ -353,7 +748,9 @@ async function relato(request, env, fetchImpl) {
   if (tipo === 'bug' && obj.diagnostico != null) {
     if (typeof obj.diagnostico !== 'string') return json({ erro: 'diagnostico_invalido' }, 400);
     if (obj.diagnostico.length > LIMITES.diagnostico) return json({ erro: 'diagnostico_grande' }, 413);
-    diagnostico = redigir(obj.diagnostico);
+    const d = redigirContando(obj.diagnostico);
+    diagnostico = d.texto;
+    for (const [k, v] of Object.entries(d.trocas)) limpo.trocas[k] = (limpo.trocas[k] || 0) + v;
   }
   if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) return json({ erro: 'servidor_sem_configuracao' }, 503);
 
@@ -372,7 +769,7 @@ async function relato(request, env, fetchImpl) {
     return json({ erro: 'github_falhou', status: r.status, na_fila: naFila }, 502);
   }
   await contarRelato(env, hojeR);
-  return json({ ok: true, url: r.url });
+  return json({ ok: true, url: r.url, limpeza: limpo.trocas }); // o app mostra o que o servidor ainda limpou (normalmente nada)
 }
 
 async function contarRelato(env, d) {
@@ -435,6 +832,8 @@ export async function limparAntigos(env, agora = new Date()) {
   await env.DB.prepare('DELETE FROM pings WHERE dia < ?').bind(diasAtras(LIMITES.diasGuardados, agora)).run();
   await env.DB.prepare('DELETE FROM fila WHERE dia < ?').bind(diasAtras(LIMITES.diasFila, agora)).run();
   await env.DB.prepare('DELETE FROM relatos_dia WHERE dia < ?').bind(diasAtras(3, agora)).run();
+  await env.DB.prepare('DELETE FROM slugs_descartados WHERE dia < ?').bind(diasAtras(3, agora)).run();
+  await env.DB.prepare('DELETE FROM medicoes_recusadas WHERE dia < ?').bind(diasAtras(30, agora)).run();
   await env.DB.prepare('DELETE FROM medicoes WHERE dia < ?').bind(diasAtras(LIMITES.janelaAgregadoDias + 7, agora)).run();
 }
 

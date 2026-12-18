@@ -4,7 +4,7 @@ Um Cloudflare Worker pequeno com banco **D1**. A versão com KV já está no ar;
 
 1. `POST /ping`: conta quantas instalações abriram o PokeDeck em cada dia. Guarda só um hash de `segredo + dia + id aleatório` e a versão (nunca o id, nunca IP, nunca `User-Agent` (o app manda "PokeDeck/versão" no cabeçalho, como todo programa faz; o Worker não guarda), nunca hora exata, nome, conta ou cookie). Como o dia entra no hash, **não dá para ligar um dia ao outro**: não existe "únicos da semana", só a soma de instalação-dias.
 2. `POST /relato`: cria uma issue no GitHub do repositório com o relato (bug ou sugestão), usando um token que só existe no Worker. Se o GitHub falhar, responde **502** ao app (que avisa a pessoa) e guarda o relato numa **fila de 7 dias** que o agendador (cron de 30 em 30 min) reenvia sozinho.
-3. `GET /stats`: devolve as contagens, protegido por uma chave (cabeçalho `Authorization: Bearer <chave>`).
+3. `GET /stats`: devolve as contagens, protegido por uma chave (cabeçalho `Authorization: Bearer <chave>`). Desde a 0.6 traz também as medições aceitas por dia, as recusadas por motivo (lista fixa) e quantas células do agregado estão publicadas, em quarentena, abaixo do mínimo ou com salto retido: só números. Ao atualizar um servidor já implantado, rode o `schema.sql` de novo (tabela `medicoes_recusadas`). O que o servidor guarda e por quanto tempo: `docs/PRIVACIDADE-MEDICAO.md`.
 4. `GET /painel`: página estática (sem nenhum dado dentro) que pede a chave, busca o `/stats` e mostra os números. A chave não vai para o endereço nem fica guardada.
 
 Sem CORS liberado e só aceita `Content-Type: application/json`: uma página qualquer na internet não consegue mandar nada.
@@ -44,10 +44,21 @@ Pré-requisitos: conta gratuita no Cloudflare, Node 18+ e um repositório no Git
 ## Antes de ligar, vale conferir
 
 - O repositório das issues é **público**? Então todo relato (e o diagnóstico anexado, que já vem limpo) fica visível a todos. O app avisa isso na janela de relato.
-- Os testes do Worker passam: `node --test servidor/teste/*.test.mjs` (35 de 35; passe os arquivos, não a pasta, no Node 22).
+- Os testes do Worker passam: `node --test servidor/teste/*.test.mjs` (65 de 65; passe os arquivos, não a pasta, no Node 22).
 - Limites do Worker: relato até 4000 caracteres, diagnóstico até 12000, 3 relatos por IP a cada 10 min, no máximo 50 relatos por dia no total (`MAX_RELATOS_DIA`). O IP só serve para o limite, fica na memória do Worker (como hash com sal que muda) e nunca vai para o disco.
 
 ## Desligar ou desfazer
 
 - Parar tudo: `npx wrangler delete` (apaga o Worker). Apagar o banco: `npx wrangler d1 delete pokedeck-contador`.
 - Revogar o token no GitHub (Settings → Developer settings) corta a criação de issues na hora.
+
+## Limite de frequência: o que o Worker faz e o que só a Cloudflare resolve
+
+Sem plano pago (decisão D5), o Worker usa três barreiras, todas só na memória do isolate (nada vai para o disco):
+1. **Por IP normalizado**: IPv4 como vem, IPv6 reduzido ao /64 (girar o fim do endereço não dá contador novo), IPv4 dentro de IPv6 vira IPv4. A chave é um hash com sal que muda a cada isolate; o IP nunca é guardado.
+2. **Teto global por rota e por janela** (`LIMITES.tetoGlobalJanela`): todos os IPs somados. Quem gira IPs bate nele. Custo conhecido: um atacante que chega a esse teto trava a rota por uma janela (10 min) para os outros; o teto fica bem acima do uso legítimo de um isolate.
+3. **Teto diário no banco** (`/ping`, `/medicao`, `/relato`). É "contar e depois inserir": sob concorrência pode passar um pouco do teto, e quem tem muitos ids pode encher o teto do dia e atrasar pings legítimos até a meia-noite (UTC). Risco aceito e registrado.
+
+O mapa de contadores tem tamanho máximo (20 000 chaves). Quando enche, o Worker expulsa as chaves mais antigas, nunca zera tudo, e a limpeza das chaves vencidas roda no máximo a cada 30 s.
+
+**O que só o Rate Limiting da Cloudflare resolve** (pendente, D5): limite que vale entre isolates e regiões (cada isolate tem a sua memória, então o limite real é por isolate e não global); limite antes de o Worker rodar (hoje cada pedido barrado ainda consome uma invocação do plano gratuito); bloqueio por país, ASN ou reputação de IP; e proteção contra volume de pedidos que esgote as 100 000 invocações diárias do plano gratuito mesmo sendo todas recusadas.

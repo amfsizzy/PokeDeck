@@ -1,7 +1,7 @@
 # EXEMPLO: nada aqui é real. Copie para wrangler.toml de verdade só quando for implantar (veja LEIA-ME.md).
 # Nenhum segredo vai neste arquivo: GITHUB_TOKEN e STATS_KEY (e, se quiser, PEPPER) entram com `wrangler secret put`.
 # O NOME do Worker decide o endereço (<nome>.<subdominio>.workers.dev). O Worker que já está no ar responde em
-# https://pokedeck.pokedeck-app.workers.dev, então o nome tem de ser "pokedeck" (outro nome cria um Worker NOVO, em outro endereço).
+# pokedeck.pokedeck-app.workers.dev, então o nome tem de ser "pokedeck" (outro nome cria um Worker NOVO, em outro endereço).
 name = "pokedeck"
 main = "worker.js"
 compatibility_date = "2025-01-01"

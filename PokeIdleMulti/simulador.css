@@ -2,7 +2,7 @@
 
 /* Mockup estatico, dados ficticios. Visual vidro roxo. */
 :root{
-  /* As cores do vidro roxo vem de tokens-natal.css (o mesmo arquivo da HUD do deck, claro/escuro). Aqui ficam so os nomes antigos que a tela ainda usa. */
+  /* As cores do vidro roxo vem de tokens.css (o mesmo arquivo da HUD do deck, claro/escuro). Aqui ficam so os nomes antigos que a tela ainda usa. */
   --back:#14101f;--bar:#1a1528;--chip:#251e3a;--button:#2a2242;
   --active:#6d4fd8;--brand:#b79cff;--brand-bg:#2c2252;--brand-line:#5a46a8;
   --border:#30274a;
@@ -94,6 +94,11 @@ h1,h2,p{margin:0}
 
 /* Ver detalhes */
 .det-btn{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border-radius:12px;background:transparent;border:1px solid transparent;color:var(--soft);font-weight:600;transition:background .15s,border-color .15s}
+.hist{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:14px;background:var(--glass);border:1px solid var(--glass-line);font-size:12px;line-height:1.4}
+.hist-linha{display:flex;flex-direction:column;gap:1px;padding-bottom:6px;border-bottom:1px solid var(--glass-line)}
+.hist-linha:last-child{border-bottom:0;padding-bottom:0}
+.hist-nome{font-weight:700}
+.hist-sub{color:var(--soft)}
 .det-btn:hover{background:var(--glass-btn-hover);border-color:var(--glass-line)}
 .det-btn:active{background:var(--brand-bg);transform:translateY(1px)}
 .det-btn svg{width:14px;height:14px;transition:transform .15s}
@@ -160,3 +165,27 @@ h1,h2,p{margin:0}
 .anuncio.sel{border-color:var(--gold);background:rgba(255,255,255,.14)}
 .an-nome{font-size:13px;font-weight:700}
 .an-preco{font-size:12px;color:var(--soft)}
+
+/* ===== Marco 0.7, variante B =====
+   Número grande em cima (o primeiro dos três ocupa a linha toda), os outros dois lado a lado, estados vazio/carregando/erro das peças comuns
+   (componentes.css) e foco visível. Sem enfeites de Natal (saíram a pedido da dona do projeto em 11/12). */
+:root{font-family:var(--font);line-height:var(--lh-body)}
+.numeros{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
+.num{border-radius:var(--r-lg);padding:var(--sp-3) var(--sp-3) var(--sp-2)}
+.num.heroi{grid-column:1/-1;padding:var(--sp-4);border-top-color:var(--btn-line);background:linear-gradient(135deg,rgba(124,92,236,.30),rgba(70,48,150,.24)),var(--glass)}
+:root[data-theme=light] .num.heroi,:root[data-tema=claro] .num.heroi{background:linear-gradient(135deg,rgba(150,120,240,.22),rgba(210,195,250,.5)),var(--glass)}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]):not([data-tema=escuro]) .num.heroi{background:linear-gradient(135deg,rgba(150,120,240,.22),rgba(210,195,250,.5)),var(--glass)}}
+.num.heroi .v{font-size:var(--fs-hero);letter-spacing:-1px}
+.num.heroi .r{font-size:var(--fs-sm)}
+.num .r{font-size:var(--fs-sm)}
+.card,.num,.resposta,.palpites,.det,.hist,.medido,.oferta{border-radius:var(--r-lg)}
+.vazio.estado{border:1px dashed var(--muted);padding:var(--sp-5) var(--sp-4)}
+.vazio.estado.erro{border-style:solid;border-color:var(--bad-line);background:var(--bad-bg)}
+.vazio.estado.erro .ic{background:var(--glass-btn);border-color:var(--bad-line);color:var(--bad-text)}
+.vazio.estado.carregando .esqueleto{width:100%}
+.vazio .ic svg{stroke:currentColor}
+.btn,.icone,.conta-sel select,.det-btn,.est,.refazer,.pergunta .opc button,.oferta input,.anuncio{min-height:var(--alvo)}
+.icone{min-width:var(--alvo)}
+.btn:disabled,.icone:disabled{opacity:var(--st-disabled);cursor:not-allowed}
+.btn:focus-visible,.icone:focus-visible{outline:3px solid var(--focus);outline-offset:2px;box-shadow:0 0 0 6px var(--focus-halo)}
+.sem-dado,.pk-sub,.cacada span{color:var(--muted)}

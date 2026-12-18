@@ -64,6 +64,12 @@ internal static class ContadorUso
         return Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
     }
 
+    /// <summary>O corpo EXATO do aviso diário (o envio e a janela "i" do menu usam este mesmo).</summary>
+    internal static object CorpoPing(string id, string versao) => new { id, versao };
+
+    /// <summary>O laço que espera o aviso de privacidade ser fechado continua só enquanto a contagem está ligada e o aviso ainda não foi visto (desligada, não há o que esperar nem o que pingar).</summary>
+    public static bool AindaEsperaAviso(bool contagemLigada, bool avisado) => contagemLigada && !avisado;
+
     /// <summary>O dia do aviso (UTC, para valer igual em qualquer fuso).</summary>
     public static string Hoje() => DateTime.UtcNow.ToString("yyyy-MM-dd");
 
@@ -77,6 +83,10 @@ internal static class ContadorUso
         {
             if (!config.UsageCount || !Servidor.Configurado)
                 return false;
+            // D4 (dona do projeto 15/12): em instalação nova o primeiro ping só sai DEPOIS que a pessoa fecha o aviso de privacidade.
+            // Quem já usava tem ContadorAvisado verdadeiro (o aviso antigo já tinha aparecido) e continua como estava.
+            if (!config.ContadorAvisado)
+                return false;
             if (string.IsNullOrEmpty(config.InstallId))
             {
                 config.InstallId = NovoId();
@@ -86,14 +96,15 @@ internal static class ContadorUso
             if (config.LastPingDay == hoje)
                 return false;
             using var response = await Servidor.Http.PostAsync(Servidor.Url + "/ping",
-                Servidor.Json(new { id = config.InstallId, versao = Servidor.Versao }), cancel);
+                Servidor.Json(CorpoPing(config.InstallId, Servidor.Versao)), cancel);
             if (!response.IsSuccessStatusCode)
                 return false;
             config.LastPingDay = hoje;
             save();
             return true;
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or OperationCanceledException or InvalidOperationException)
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or OperationCanceledException or InvalidOperationException
+            or IOException or UnauthorizedAccessException)
         {
             return false;
         }
@@ -108,7 +119,8 @@ internal static class RelatoCliente
 
     internal sealed record Resultado(bool Ok, string Mensagem, string? Link);
 
-    public static async Task<Resultado> EnviarAsync(string tipo, string texto, string? diagnostico, CancellationToken cancel = default)
+    /// <param name="revisado">A pessoa viu a prévia e respondeu às perguntas sobre os trechos suspeitos (o app já tirou o que ela disse que era senha ou nick): o servidor não refaz essa pergunta.</param>
+    public static async Task<Resultado> EnviarAsync(string tipo, string texto, string? diagnostico, CancellationToken cancel = default, bool revisado = false)
     {
         if (!Servidor.Configurado)
             return new Resultado(false, "O envio de relatos ainda não está ativo nesta versão.", null);
@@ -123,6 +135,7 @@ internal static class RelatoCliente
                 ["tipo"] = tipo, // "bug" ou "sugestao"
                 ["texto"] = texto,
                 ["versao"] = Servidor.Versao,
+                ["revisado"] = revisado,
             };
             if (!string.IsNullOrEmpty(diagnostico))
                 corpo["diagnostico"] = diagnostico;

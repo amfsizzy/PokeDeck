@@ -173,49 +173,30 @@ internal static class Atualizador
     /// Baixa o exe do release e confere o SHA-256 publicado. Devolve o caminho do arquivo baixado, ou um erro em texto
     /// (hash que não bate, release sem hash, endereço de fora do repositório…): nesses casos NADA é guardado nem trocado.
     /// </summary>
-    public static async Task<(string? Arquivo, string? Erro)> BaixarAsync(Release rel)
+    public static async Task<(string? Arquivo, string? Erro, string? Hash)> BaixarAsync(Release rel)
     {
-        string dir = Path.Combine(AppPaths.DataRoot, "versoes", "_baixando");
-        string file = Path.Combine(dir, "PokeDeck.exe");
-        try
+        // Sem downgrade: o release tem de ser mais novo que o app (a volta de versão é outro caminho, local e proposital).
+        if (!EhMaisNova(rel.Ordem, Atual))
+            return (null, "Atualização recusada: a versão " + rel.Versao + " não é mais nova que a atual (" + Atual + "). Nada foi trocado.", null);
+        var r = await TrocaVersao.BaixarEConferirAsync(Http, rel.ExeUrl, rel.HashUrl, rel.HashNoTexto, UrlPermitida, Path.Combine(AppPaths.DataRoot, "versoes", "_baixando"), VerificarAssinatura);
+        if (r.Arquivo is null)
+            return r;
+        // E o exe baixado tem de declarar uma versão igual ou maior que a atual (pega release novo com exe antigo dentro).
+        var (ok, motivo) = TrocaVersao.NaoEhDowngrade(r.Arquivo, Atual);
+        if (!ok)
         {
-            if (!UrlPermitida(rel.ExeUrl))
-                return (null, "Atualização recusada: o release não traz o PokeDeck.exe no repositório oficial. Nada foi trocado.");
-            string? esperado = rel.HashNoTexto;
-            if (rel.HashUrl is not null)
-            {
-                if (!UrlPermitida(rel.HashUrl))
-                    return (null, "Atualização recusada: o arquivo do hash vem de fora do repositório oficial. Nada foi trocado.");
-                string texto = await Http.GetStringAsync(rel.HashUrl);
-                var m = Regex.Match(texto, @"\b[0-9a-fA-F]{64}\b");
-                esperado = m.Success ? m.Value.ToLowerInvariant() : null;
-            }
-            if (esperado is null)
-                return (null, "Atualização recusada: o release não traz o SHA-256 para conferir o arquivo. Nada foi trocado.");
-            Directory.CreateDirectory(dir);
-            if (File.Exists(file))
-                File.Delete(file);
-            using (var resp = await Http.GetAsync(rel.ExeUrl!, HttpCompletionOption.ResponseHeadersRead))
-            {
-                if (!resp.IsSuccessStatusCode)
-                    return (null, "Não consegui baixar a versão nova (resposta " + (int)resp.StatusCode + "). Nada foi trocado.");
-                await using var net = await resp.Content.ReadAsStreamAsync();
-                await using var disk = File.Create(file);
-                await net.CopyToAsync(disk);
-            }
-            if (!await TrocaVersao.ConfereAsync(file, esperado))
-            {
-                File.Delete(file);
-                return (null, "Atualização recusada: o arquivo baixado não bate com o SHA-256 publicado no release. Nada foi trocado.");
-            }
-            return (file, null);
+            try { File.Delete(r.Arquivo); } catch (IOException) { }
+            return (null, "Atualização recusada: " + motivo + ". Nada foi trocado.", null);
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException)
-        {
-            try { if (File.Exists(file)) File.Delete(file); } catch (IOException) { }
-            return (null, "Não consegui baixar a versão nova (" + (e is HttpRequestException or TaskCanceledException ? "sem conexão" : e.Message) + "). Nada foi trocado.");
-        }
+        return r;
     }
+
+    /// <summary>
+    /// PENDENTE (decisão D2 da dona do projeto, opção B): gancho da assinatura do hash. Hoje é null e não exige nada, então o hash do release vale
+    /// só contra download corrompido, não contra quem controla o release. Quando houver chave pública embutida, este delegate recebe
+    /// (arquivo, sha256) e devolve false para recusar. Nenhuma chave foi criada ou implementada.
+    /// </summary>
+    internal static Func<string, string, bool>? VerificarAssinatura { get; set; } = null;
 
     // ---------- Versões guardadas ----------
 
@@ -236,15 +217,18 @@ internal static class Atualizador
     /// o antivírus pode segurar o arquivo um instante), copia o deck.json de volta se pedido e abre o deck de novo com os mesmos
     /// argumentos. Sai do grupo de processos do deck (que mata tudo ao fechar). false = não deu para preparar (nada fecha).
     /// </summary>
-    public static bool LancarTroca(string novoExe, string? configDe, string configPara)
+    public static bool LancarTroca(string novoExe, string? configDe, string configPara, string? hashConferido = null)
     {
         try
         {
             string alvo = ExePath;
-            // Exe cortado ou corrompido (também o da "volta de versão"): recusa antes de fechar o deck, nada é trocado.
-            if (!TrocaVersao.ExePareceValido(novoExe))
+            // Sem TOCTOU: o hash e o cabeçalho saem do MESMO arquivo, aberto e travado para escrita. Se o download já tinha conferido um hash
+            // (hashConferido), o arquivo de agora tem de ser exatamente ele; na volta de versão (sem hash publicado) vale o hash de agora, e o
+            // script de troca ainda confere a cópia que ele aplica. Exe cortado, corrompido ou trocado: recusa antes de fechar o deck.
+            var (hash, recusa) = TrocaVersao.TravarEConferir(novoExe, hashConferido);
+            if (hash is null)
             {
-                Diag.Write("troca de versão recusada: o arquivo não é um executável válido (cortado ou corrompido)", NivelLog.Aviso);
+                Diag.Write("troca de versão recusada: " + recusa, NivelLog.Aviso);
                 return false;
             }
             // Na pasta de dados do usuário (e não na %TEMP%, onde qualquer programa escreve), com nome aleatório: outro programa não
@@ -252,7 +236,7 @@ internal static class Atualizador
             Directory.CreateDirectory(PastaVersoes);
             string script = Path.Combine(PastaVersoes, "_troca-" + Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(8)) + ".cmd");
             string args = string.Join(' ', Environment.GetCommandLineArgs().Skip(1).Select(a => "\"" + a.Replace("\"", "") + "\""));
-            string texto = TrocaVersao.MontarScript(Environment.ProcessId, novoExe, configDe, configPara, alvo, args, PastaVersoes);
+            string texto = TrocaVersao.MontarScript(Environment.ProcessId, novoExe, configDe, configPara, alvo, args, PastaVersoes, hashEsperado: hash);
             File.WriteAllText(script, texto, new UTF8Encoding(false));
             return StartBreakaway("cmd.exe /d /c \"\"" + script + "\"\"");
         }

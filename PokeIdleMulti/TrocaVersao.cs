@@ -20,6 +20,61 @@ internal static class TrocaVersao
     }
 
     /// <summary>
+    /// Baixa o exe de um release e só o entrega se o SHA-256 publicado conferir. É a mesma regra do Atualizador, separada da tela para ser provada
+    /// por teste numa pasta de teste com um servidor falso: sem hash, hash que não bate, endereço fora do repositório ou assinatura recusada =
+    /// nada fica no disco e o erro explica. <paramref name="verificarAssinatura"/> é o gancho para a assinatura do hash (D2, opção B):
+    /// hoje o Atualizador passa null (não exige); quando houver chave, devolve false para recusar.
+    /// </summary>
+    public static async Task<(string? Arquivo, string? Erro, string? Hash)> BaixarEConferirAsync(HttpClient http, string? exeUrl, string? hashUrl, string? hashNoTexto,
+        Func<string?, bool> urlPermitida, string pasta, Func<string, string, bool>? verificarAssinatura = null)
+    {
+        string file = Path.Combine(pasta, "PokeDeck.exe");
+        try
+        {
+            if (!urlPermitida(exeUrl))
+                return (null, "Atualização recusada: o release não traz o PokeDeck.exe no repositório oficial. Nada foi trocado.", null);
+            string? esperado = hashNoTexto;
+            if (hashUrl is not null)
+            {
+                if (!urlPermitida(hashUrl))
+                    return (null, "Atualização recusada: o arquivo do hash vem de fora do repositório oficial. Nada foi trocado.", null);
+                string texto = await http.GetStringAsync(hashUrl);
+                var m = System.Text.RegularExpressions.Regex.Match(texto, @"\b[0-9a-fA-F]{64}\b");
+                esperado = m.Success ? m.Value.ToLowerInvariant() : null;
+            }
+            if (esperado is null)
+                return (null, "Atualização recusada: o release não traz o SHA-256 para conferir o arquivo. Nada foi trocado.", null);
+            Directory.CreateDirectory(pasta);
+            if (File.Exists(file))
+                File.Delete(file);
+            using (var resp = await http.GetAsync(exeUrl!, HttpCompletionOption.ResponseHeadersRead))
+            {
+                if (!resp.IsSuccessStatusCode)
+                    return (null, "Não consegui baixar a versão nova (resposta " + (int)resp.StatusCode + "). Nada foi trocado.", null);
+                await using var net = await resp.Content.ReadAsStreamAsync();
+                await using var disk = File.Create(file);
+                await net.CopyToAsync(disk);
+            }
+            if (!await ConfereAsync(file, esperado))
+            {
+                File.Delete(file);
+                return (null, "Atualização recusada: o arquivo baixado não bate com o SHA-256 publicado no release. Nada foi trocado.", null);
+            }
+            if (verificarAssinatura is not null && !verificarAssinatura(file, esperado))
+            {
+                File.Delete(file);
+                return (null, "Atualização recusada: a assinatura do release não confere. Nada foi trocado.", null);
+            }
+            return (file, null, esperado);
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException)
+        {
+            try { if (File.Exists(file)) File.Delete(file); } catch (IOException) { }
+            return (null, "Não consegui baixar a versão nova (" + (e is HttpRequestException or TaskCanceledException ? "sem conexão" : e.Message) + "). Nada foi trocado.", null);
+        }
+    }
+
+    /// <summary>
     /// true se o arquivo tem cara de executável do Windows: começa com "MZ" e o cabeçalho PE (as letras "PE" e dois bytes zero) está onde o próprio arquivo diz.
     /// Pega exe cortado ou corrompido (inclusive com hash "certo", se o publicado já estava ruim) ANTES de qualquer troca.
     /// </summary>
@@ -28,6 +83,18 @@ internal static class TrocaVersao
         try
         {
             using var fs = new FileStream(arquivo, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            return CabecalhoValido(fs);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    private static bool CabecalhoValido(FileStream fs)
+    {
+        try
+        {
             if (fs.Length < 1024)
                 return false;
             var cab = new byte[64];
@@ -47,6 +114,55 @@ internal static class TrocaVersao
     }
 
     /// <summary>
+    /// Fecha a janela de troca de arquivo entre "conferi" e "apliquei" (TOCTOU): abre o arquivo travado para escrita (outros só leem), calcula o
+    /// SHA-256 e olha o cabeçalho NESSE mesmo arquivo aberto. Se <paramref name="esperado"/> vier, o hash tem de ser exatamente ele (o hash que o
+    /// download conferiu): arquivo trocado depois do download é recusado aqui. Devolve o hash calculado (que o script de troca vai conferir de novo na
+    /// cópia que ele aplica), ou o motivo da recusa.
+    /// </summary>
+    public static (string? Hash, string? Erro) TravarEConferir(string arquivo, string? esperado)
+    {
+        try
+        {
+            using var fs = new FileStream(arquivo, FileMode.Open, FileAccess.Read, FileShare.Read);
+            string hash = Convert.ToHexString(SHA256.HashData(fs)).ToLowerInvariant();
+            if (esperado is not null && !string.Equals(hash, esperado.Trim(), StringComparison.OrdinalIgnoreCase))
+                return (null, "o arquivo mudou depois de conferido (o SHA-256 não bate mais)");
+            fs.Position = 0;
+            if (!CabecalhoValido(fs))
+                return (null, "o arquivo não é um executável válido (cortado ou corrompido)");
+            return (hash, null);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return (null, "não consegui ler o arquivo (" + e.Message + ")");
+        }
+    }
+
+    /// <summary>
+    /// Bloqueio de downgrade na atualização: o exe baixado tem de declarar uma versão (maior, menor, correção) igual ou maior que a atual.
+    /// Um release antigo (ou um exe antigo reempacotado num release novo) é recusado. A volta de versão é outra coisa: é local e proposital, não passa por aqui.
+    /// </summary>
+    public static (bool Ok, string? Motivo) NaoEhDowngrade(string arquivo, string atual)
+    {
+        try
+        {
+            var vi = System.Diagnostics.FileVersionInfo.GetVersionInfo(arquivo);
+            if (vi.FileMajorPart == 0 && vi.FileMinorPart == 0 && vi.FileBuildPart == 0 && string.IsNullOrEmpty(vi.FileVersion))
+                return (false, "o exe não declara a versão dele, então não dá para provar que não é mais antigo");
+            var partes = atual.Split('.');
+            if (partes.Length < 3 || !int.TryParse(partes[0], out int a) || !int.TryParse(partes[1], out int b) || !int.TryParse(partes[2], out int c))
+                return (false, "a versão atual não foi entendida");
+            if ((vi.FileMajorPart, vi.FileMinorPart, vi.FileBuildPart).CompareTo((a, b, c)) < 0)
+                return (false, $"o exe é da versão {vi.FileMajorPart}.{vi.FileMinorPart}.{vi.FileBuildPart}, mais antiga que a atual ({atual})");
+            return (true, null);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or FileNotFoundException)
+        {
+            return (false, "não consegui ler a versão do exe (" + e.Message + ")");
+        }
+    }
+
+    /// <summary>
     /// O .cmd que espera o deck sair, copia o exe novo para "&lt;alvo&gt;.novo" e SÓ DEPOIS troca (move) por cima do exe atual:
     /// se a cópia falhar (arquivo ausente, disco cheio, antivírus segurando), o exe atual não é tocado. Antes de trocar, o exe atual
     /// vira "&lt;alvo&gt;.antigo"; depois de abrir o deck novo o script espera alguns segundos e confere se o processo continua vivo:
@@ -54,12 +170,27 @@ internal static class TrocaVersao
     /// <paramref name="abrir"/> falso (só nos testes) o script não abre o deck no fim; com <paramref name="semJanela"/> (só nos testes) o deck abre sem janela de console.
     /// </summary>
     public static string MontarScript(int pid, string novoExe, string? configDe, string configPara, string alvo, string argumentos,
-        string pastaVersoes, int tentativas = 30, bool abrir = true, int esperaSeg = 8, bool semJanela = false)
+        string pastaVersoes, int tentativas = 30, bool abrir = true, int esperaSeg = 8, bool semJanela = false, string? hashEsperado = null)
     {
         static string Q(string s) => s.Replace("%", "%%");
         var sb = new StringBuilder();
         sb.AppendLine("@echo off");
         sb.AppendLine("chcp 65001 >nul");
+        if (hashEsperado is not null)
+        {
+            // Sub-rotina que confere o SHA-256 da CÓPIA (alvo.novo) que vai ser movida para o lugar do exe: o arquivo conferido é o aplicado.
+            sb.AppendLine("goto inicio");
+            sb.AppendLine(":confere");
+            sb.AppendLine("set \"HASH=\"");
+            // certutil sem aspas no comando (as aspas externas do for /f quebram a linha); SystemRoot não tem espaço.
+            sb.AppendLine("for /f \"skip=1 tokens=*\" %%L in ('%SystemRoot%\\System32\\certutil.exe -hashfile \"%~1\" SHA256 2^>nul') do if not defined HASH set \"HASH=%%L\"");
+            sb.AppendLine("if not defined HASH (set BAD=1 & exit /b 1)");
+            sb.AppendLine("set \"HASH=%HASH: =%\"");
+            sb.AppendLine("if /i \"%HASH%\"==\"%~2\" exit /b 0");
+            sb.AppendLine("set BAD=1");
+            sb.AppendLine("exit /b 1");
+            sb.AppendLine(":inicio");
+        }
         sb.AppendLine($"set \"PID={pid}\"");
         sb.AppendLine(":espera");
         sb.AppendLine("\"%SystemRoot%\\System32\\tasklist.exe\" /fi \"PID eq %PID%\" /fo csv /nh 2>nul | \"%SystemRoot%\\System32\\find.exe\" \"\"\"%PID%\"\"\" >nul");
@@ -67,7 +198,17 @@ internal static class TrocaVersao
         sb.AppendLine("set N=0");
         sb.AppendLine("set TROCOU=0");
         sb.AppendLine(":copia");
-        sb.AppendLine($"copy /y \"{Q(novoExe)}\" \"{Q(alvo)}.novo\" >nul 2>&1 && copy /y \"{Q(alvo)}\" \"{Q(alvo)}.antigo\" >nul 2>&1 && move /y \"{Q(alvo)}.novo\" \"{Q(alvo)}\" >nul 2>&1 && goto ok");
+        string confere = hashEsperado is null ? "" : $"call :confere \"{Q(alvo)}.novo\" {hashEsperado.Trim().ToLowerInvariant()} && ";
+        sb.AppendLine($"copy /y \"{Q(novoExe)}\" \"{Q(alvo)}.novo\" >nul 2>&1 && {confere}copy /y \"{Q(alvo)}\" \"{Q(alvo)}.antigo\" >nul 2>&1 && move /y \"{Q(alvo)}.novo\" \"{Q(alvo)}\" >nul 2>&1 && goto ok");
+        if (hashEsperado is not null)
+        {
+            // Hash que não bate: nada é trocado, a cópia some, e o exe atual abre de novo.
+            sb.AppendLine("if defined BAD (");
+            sb.AppendLine($"  del /q \"{Q(alvo)}.novo\" >nul 2>&1");
+            sb.AppendLine($"  echo %date% %time% troca recusada: o SHA-256 do arquivo a aplicar nao confere >> \"{Q(Path.Combine(pastaVersoes, "troca.log"))}\"");
+            sb.AppendLine("  goto abrir");
+            sb.AppendLine(")");
+        }
         sb.AppendLine("set /a N+=1");
         sb.AppendLine($"if %N% lss {tentativas} (ping -n 2 127.0.0.1 >nul & goto copia)");
         sb.AppendLine($"del /q \"{Q(alvo)}.novo\" >nul 2>&1");

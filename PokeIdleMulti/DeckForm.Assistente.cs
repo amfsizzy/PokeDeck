@@ -173,6 +173,8 @@ internal sealed partial class DeckForm
     }
 
     private readonly Assistente.QueryGate _queryGate = new();
+    private DateTime _ultimaConsultaLocal = DateTime.MinValue;
+    private const int ConsultaLocalIntervaloMs = 1000;
 
     /// <summary>
     /// Atende UMA linha de consulta (só leitura): confere verbo e conta, respeita 1 a cada 3 s e 120 por hora por conta, pede à página
@@ -195,6 +197,48 @@ internal sealed partial class DeckForm
                 linhas.Add(l);
             record["ok"] = true;
             record["resumo"] = linhas;
+            // IA local (0.9): o mesmo resumo contado em frases, só com os números das linhas acima (modelo de texto fixo, sem nome de conta).
+            var texto = new JsonArray();
+            foreach (string l in NoiteNarrativa())
+                texto.Add(l);
+            record["texto"] = texto;
+            result = "OK";
+        }
+        else if (refusal is null && verb is "anomalias" or "cacada")
+        {
+            // IA local (0.9), só leitura de arquivos do PC (diário da noite e medicao-conta-N.json): nada vai ao jogo, sem rede, sem modelo.
+            // Ritmo próprio: no máximo 1 consulta local por segundo (espera o resto, sem recusar), porque lê até 4 arquivos na thread da tela.
+            var esperaLocal = TimeSpan.FromMilliseconds(ConsultaLocalIntervaloMs) - (DateTime.Now - _ultimaConsultaLocal);
+            if (esperaLocal > TimeSpan.Zero && esperaLocal <= TimeSpan.FromMilliseconds(ConsultaLocalIntervaloMs))
+                await Task.Delay(esperaLocal);
+            _ultimaConsultaLocal = DateTime.Now;
+            var trechos = IaLocal.LerTrechos(Enumerable.Range(1, Accounts).Select(i => (i, LerMedicaoDisco(i))));
+            var saida = new JsonArray();
+            if (verb == "anomalias")
+            {
+                var agora = DateTime.Now;
+                var rs = Noite.Build(_noite.Snapshot(), _noite.Since(agora), agora);
+                var avisos = IaLocal.Anomalias(rs, _noite.Snapshot(), trechos);
+                foreach (string l in IaLocal.LinhasAnomalias(avisos))
+                    saida.Add(l);
+                var regras = new JsonArray();
+                foreach (var a in avisos)
+                    regras.Add(a.Regra);
+                record["regras"] = regras;
+                record["anomalias"] = saida;
+            }
+            else
+            {
+                var (ls, medidas) = IaLocal.SugerirCacada(trechos);
+                foreach (string l in ls)
+                    saida.Add(l);
+                var med = new JsonArray();
+                foreach (var m in medidas)
+                    med.Add(new JsonObject { ["conta"] = m.Conta, ["pokemon"] = m.AtivoId, ["cacada"] = m.Slug, ["minutos"] = m.Minutos, ["xpPorHora"] = m.XpHora });
+                record["medidas"] = med;
+                record["sugestao"] = saida;
+            }
+            record["ok"] = true;
             result = "OK";
         }
         else if (refusal is null)

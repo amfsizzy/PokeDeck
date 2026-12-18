@@ -118,7 +118,7 @@ internal sealed partial class DeckForm
         PushHud(true);
         try
         {
-            var (file, erro) = await Atualizador.BaixarAsync(rel);
+            var (file, erro, hashBaixado) = await Atualizador.BaixarAsync(rel);
             if (file is null)
             {
                 _verMsg = erro ?? "Não consegui atualizar. Nada foi trocado.";
@@ -135,7 +135,7 @@ internal sealed partial class DeckForm
                 return;
             }
             _noite.Add("ev", b: "atualizando para a versão " + rel.Versao);
-            if (!Atualizador.LancarTroca(file, null, _configPath))
+            if (!Atualizador.LancarTroca(file, null, _configPath, hashBaixado))
             {
                 _verMsg = "Não consegui preparar a troca. Nada foi trocado.";
                 return;

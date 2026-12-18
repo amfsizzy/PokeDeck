@@ -45,20 +45,34 @@ internal sealed partial class DeckForm
             // O aviso só vale se a HUD já carregou; senão espera ela (o ping só sai depois do aviso).
             for (var i = 0; i < 60 && !_hudReady && !_exiting && !IsDisposed; i++)
                 await Task.Delay(500);
+            // D4: instalação nova mostra o aviso de privacidade na HUD (botão "Entendi") e o primeiro ping só sai depois que ele é fechado.
+            // Quem já usa (ContadorAvisado verdadeiro) não vê o aviso e o ping sai como sempre. O resto (medições) não espera o aviso.
             if (!_config.ContadorAvisado)
-            {
-                _config.ContadorAvisado = true;
-                SaveConfig();
-                if (_config.UsageCount)
-                    HudToast("Contagem anônima de uso ligada: 1 vez por dia, só um número aleatório e a versão, nunca nome, conta ou caçada. Desligue em Configurações.");
-            }
-            await ContadorUso.PingarAsync(_config, SaveConfig);
+                PushHud(true);
+            _ = PingarQuandoAvisadoAsync();
             // Medições (opt-in, desligado por padrão): 1 envio e 1 download por dia, só com a opção ligada; de tempos em tempos tenta de novo.
             while (!_exiting && !IsDisposed)
             {
                 await EnviarMedicoesAsync();
                 await Task.Delay(TimeSpan.FromHours(2));
             }
+        }
+        catch (Exception e)
+        {
+            Diag.Write("contador: " + e.Message);
+        }
+    }
+
+    /// <summary>Espera a pessoa fechar o aviso de privacidade (se ainda não fechou) e então faz o aviso diário.</summary>
+    private async Task PingarQuandoAvisadoAsync()
+    {
+        try
+        {
+            while (ContadorUso.AindaEsperaAviso(_config.UsageCount, _config.ContadorAvisado) && !_exiting && !IsDisposed)
+                await Task.Delay(500);
+            if (_exiting || IsDisposed)
+                return;
+            await ContadorUso.PingarAsync(_config, SaveConfig);
         }
         catch (Exception e)
         {
@@ -88,7 +102,7 @@ internal sealed partial class DeckForm
             var secrets = DiagLimpo.Secrets.ForThisPc(extra);
             Diag.AdicionarSegredos(extra);
             Diag.Write("Reportar bug / sugestão: janela aberta");
-            RelatoDialog.Show(this, () => BuildDiagnosticoLimpo(secrets));
+            RelatoDialog.Show(this, () => BuildDiagnosticoLimpo(secrets), t => RelatoLimpeza.Limpar(t, secrets));
         }
         finally
         {

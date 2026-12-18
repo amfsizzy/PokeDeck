@@ -131,6 +131,21 @@ internal sealed class DeckConfig
     /// <summary>Modo assistente (SÓ LEITURA, desligado por padrão): com ele ligado, o deck grava o estado das contas em assistente\ quando existe o pedido assistente\pedido.txt.</summary>
     public bool Assistente { get; set; }
 
+    /// <summary>Piso de RAM livre, em MB: abaixo disso o deck avisa em janela e não abre mais uma conta (nunca desliga uma aberta). 0 desliga a regra. Padrão 1 GB (1024 MB).</summary>
+    public int RamPisoMb { get; set; } = PisoRam.PadraoMb;
+
+    /// <summary>Resumo da noite: a hora em que a noite pode começar (padrão 22). A noite vai de quando ninguém mexe no deck até a pessoa voltar.</summary>
+    public int NoiteHoraInicio { get; set; } = 22;
+
+    /// <summary>Resumo da noite: minutos sem ninguém mexer no deck para valer como noite (padrão 30).</summary>
+    public int NoiteInatividadeMin { get; set; } = 30;
+
+    /// <summary>Resumo da noite: duração mínima, em horas (padrão 2). Noite mais curta não mostra resumo.</summary>
+    public double NoiteMinimoHoras { get; set; } = 2;
+
+    /// <summary>Resumo da noite: até quantas horas depois da hora de início a pessoa ainda pode ter saído para valer como noite (padrão 10).</summary>
+    public int NoiteJanelaHoras { get; set; } = 10;
+
     /// <summary>
     /// Leitura (total e ampla) do assistente: NÃO é mais um campo separado. Ela é uma coisa só com o Modo assistente (ligado = assistente + leitura juntos,
     /// desligado = nenhum dos dois). Fica como propriedade derivada, fora do deck.json: um deck.json de antes, com <c>Leitura</c> ou <c>LeituraAmpla</c>, é lido
@@ -142,6 +157,9 @@ internal sealed class DeckConfig
     /// <summary>Leitura ampla: a mesma coisa que o Modo assistente (derivada; veja <see cref="Leitura"/>).</summary>
     [JsonIgnore]
     public bool LeituraAmpla => Assistente;
+
+    /// <summary>D7: largura do painel da direita (simulador), em pixels a 96 dpi. 0 = nunca arrastou (vale o padrão de 400).</summary>
+    public int PainelDireitoLargura { get; set; }
 
     /// <summary>Contador anônimo de uso (Configurações): 1 aviso por dia ao abrir, só com o id aleatório abaixo e a versão. Ligado por padrão, com aviso uma vez.</summary>
     public bool UsageCount { get; set; } = true;
@@ -345,7 +363,7 @@ internal sealed class DeckConfig
             shutMigrated = File.Exists(path);
             if (config.Kick.Concat(config.Twitch).Any(l => l.Slots is null && l.Closed.Count > 0))
             {
-                try { File.Copy(path, path + ".antes-fix-lives-maior-saldo", false); } catch { }
+                CopiaSeguranca.Fazer(path, path + ".antes-fix-lives-maior-saldo");
                 foreach (var l in config.Kick.Concat(config.Twitch).Where(l => l.Slots is null))
                     l.Closed.Clear();
             }
@@ -360,7 +378,7 @@ internal sealed class DeckConfig
             bool same(List<string> have, string[] official) => have.Count == official.Length && !official.Except(have).Any();
             if (!same(config.TwitchChannels, OfficialTwitch) || !same(config.KickChannels, OfficialKick))
             {
-                try { if (File.Exists(path)) File.Copy(path, path + ".antes-lista-oficial", false); } catch { }
+                if (File.Exists(path)) CopiaSeguranca.Fazer(path, path + ".antes-lista-oficial");
                 config.TwitchChannels = config.TwitchChannels.Where(OfficialTwitch.Contains).Distinct().Concat(OfficialTwitch).Distinct().ToList();
                 config.KickChannels = config.KickChannels.Where(OfficialKick.Contains).Distinct().Concat(OfficialKick).Distinct().ToList();
                 foreach (var l in config.Kick)

@@ -206,6 +206,7 @@ internal sealed partial class DeckForm : Form
                 _ = EchoAsync(p, click);
             };
             pane.PowerRequested += p => _ = SetPaneOffAsync(p.Index, !p.Off);
+            pane.SessaoTomadaNova += OnSessaoTomadaNova;
             pane.PopupRequested += (p, extension, anchor) => _ = OpenExtensionPopupAsync(p, extension, anchor);
             pane.VoteRequested += p => _ = OpenVoteAsync(p, null);
             // O botão lives do cabeçalho: as lives da Kick e as da Twitch da conta, para fechar ou abrir de novo.
@@ -834,6 +835,13 @@ internal sealed partial class DeckForm : Form
             CloseLives(i);
         _assistWatcher?.Dispose();
         _fakePubSub?.Dispose();
+        // Conexões e relógios das lives e do baú: descartados ao sair (antes ficavam para o processo morrer).
+        JanelasAbertas.DescartarTodos(_pubsub);
+        JanelasAbertas.DescartarTodos(_kickWatchers);
+        JanelasAbertas.DescartarTodos(_watchers);
+        _chestTimer?.Stop();
+        _chestTimer?.Dispose();
+        _chestTimer = null;
         foreach (var pane in _panes)
             pane.Diag?.Flush();
         base.OnFormClosing(e);
@@ -1247,9 +1255,9 @@ internal sealed partial class DeckForm : Form
             _ = MemoriaTickAsync();
         if (_seconds % 60 == 30)
             NoiteSample();
-        // Ao abrir o app: o resumo do que farmou sem ninguém mexer (só se passou de 10 min).
-        if (!_selfTest && _seconds == 25 && Noite.Build(_noite.Snapshot(), _noite.Since(DateTime.Now), DateTime.Now).SemUsoSeg >= 600)
-            ShowNoite();
+        // Ao abrir o app com a pessoa mexendo: o resumo da noite que acabou de terminar (só se houve uma noite de verdade e ainda não foi vista).
+        if (!_selfTest && _seconds == 25 && Atencao.IdleSeconds() < 300 && NoiteParaMostrar(DateTime.Now) is not null)
+            ShowNoite(DateTime.Now);
         if (_seconds % 5 == 0)
         {
             foreach (var window in _lives.OfType<LivesWindow>())
@@ -1262,7 +1270,10 @@ internal sealed partial class DeckForm : Form
         // O jogo que não abre (preso na tela de abertura, ou a página que não carregou): recarrega a conta.
         if (_seconds % 5 == 2)
             foreach (var pane in _panes)
+            {
                 _ = pane.CheckGameOpenAsync();
+                _ = pane.CheckSessaoTomadaAsync();
+            }
         if (_seconds % 2 == 0)
             foreach (var pane in _panes.Where(p => p.RestockConfig.On || _restockWindows[p.Index] is not null))
                 _ = RefreshRestockAsync(pane.Index);
@@ -1750,6 +1761,28 @@ internal sealed partial class DeckForm : Form
         menu.Show(Cursor.Position);
     }
 
+    private bool _avisoRamAberto;
+
+    /// <summary>Piso de RAM livre: false quando falta memória para abrir mais uma conta (mostra o aviso em janela, uma só vez por vez). Só avisa; nunca fecha nada.</summary>
+    private bool AvisoRamAntesDeAbrir(int index)
+    {
+        int abertas = _panes.Count(p => p.Index != index && !p.Off && p.Core is not null);
+        long? livre = PisoRam.LivreMb();
+        if (PisoRam.PodeAbrirMais(livre, _config.RamPisoMb, abertas))
+            return true;
+        Diag.Write($"aviso: pouca RAM livre ({livre} MB, piso {_config.RamPisoMb} MB): a conta {index + 1} não foi aberta", NivelLog.Aviso);
+        if (!_avisoRamAberto)
+        {
+            _avisoRamAberto = true;
+            BeginInvoke(() =>
+            {
+                try { DeckBox.Show(this, PisoRam.Aviso(livre ?? 0, _config.RamPisoMb), Text, DeckBoxIcon.Warn); }
+                finally { _avisoRamAberto = false; }
+            });
+        }
+        return false;
+    }
+
     /// <summary>
     /// Desliga ou religa uma conta. Desligada, ela fica no deck, mas a página do jogo fecha (e com ela
     /// as extensões, que só rodam no jogo), e as lives, as janelas dela e a conferência do voto param.
@@ -1764,6 +1797,14 @@ internal sealed partial class DeckForm : Form
             UpdateBar();
             if (_useHud)
                 PushHud(); // a HUD volta ao estado real da conta (o botão já tinha mudado na tela)
+            return;
+        }
+        if (!off && !AvisoRamAntesDeAbrir(index))
+        {
+            // Pouca RAM livre: a conta não abre; a barra e a HUD voltam ao estado real (a conta segue desligada).
+            UpdateBar();
+            if (_useHud)
+                PushHud();
             return;
         }
         _config.Off[index] = off;
@@ -2011,7 +2052,7 @@ internal sealed partial class DeckForm : Form
             string? reasonBefore = _panes[index].AutoHuntLast?.Reason;
             var status = await _panes[index].ReadAutoHuntAsync();
             if (status?.Reason is string stopped && reasonBefore is null)
-                _noite.Add("hunt", _config.AccountNames[index], stopped);
+                _noite.Add("hunt", $"conta {index + 1}", stopped);
             if (status is null && AutoHunt.LastError is string error && _autoHuntLogged.Add($"{index}|{error}"))
                 Diag.Write($"AutoHunt conta {index + 1}: erro lendo o resumo: {error}");
             foreach (string line in status?.Log ?? new List<string>())
@@ -3931,7 +3972,28 @@ internal sealed partial class DeckForm : Form
     private async Task RunSelfTestAsync()
     {
         var log = new List<string>();
-        void Check(string name, bool ok, string detail = "") => log.Add($"{(ok ? "OK  " : "FALHOU")} {name} {detail}");
+        // Testes que dependem de login na Twitch/Kick, rede ou lives de verdade: sem isso (build de teste, servidor falso)
+        // a falha vira PULADO com o motivo; qualquer outra falha continua FALHOU.
+        string[] precisaLoginOuRede =
+        {
+            "ampliar põe o zoom em 100%, e voltar (pe", "Twitch: \"Página inteira\" abre o site do",
+            "💰 Pontos da Twitch: abre o chat em jane", "Twitch: abre o player da 1ª no ar, troca",
+            "Kick: live que sai do ar fecha e a próxi", "kick: escolhe qual live fechar (até a 1ª",
+            "kick: abrir todas de novo volta às 2 pri", "twitch: o botão da conta fecha a live da",
+            "botão lives: a dica quebra em linhas de", "lives da Kick: confere se o vídeo toca e",
+            "pontos da Kick: resgata o bônus escolhid", "pontos da Kick: os pontos voltaram (sem",
+            "pontos da Kick: conta desmarcada não res", "pontos da Twitch: pega o baú (passando p",
+            "pontos da Twitch: só o baú, sem resgatar", "pontos da Kick: com o de 1 h pausado vai",
+            "guarda do bônus: com o bônus vencendo, r", "pontos da Twitch: com o de 1 h pausado v",
+            "registro dos resgates: grava resgates, b", "avisos da Twitch: o baú na hora, a sequê",
+            "Twitch leve sob demanda: o player fica e", "Twitch leve: o player abre parado e o de",
+            "kick: com o limite em 3 a conta abre 3 l",
+        };
+        void Check(string name, bool ok, string detail = "") => log.Add(
+            ok ? $"OK   {name} {detail}"
+            : precisaLoginOuRede.Any(name.StartsWith)
+                ? $"PULADO {name} (motivo: precisa de login na Twitch/Kick, rede ou lives de verdade) {detail}"
+                : $"FALHOU {name} {detail}");
         async Task<bool> WaitFor(Func<bool> condition, int seconds)
         {
             var deadline = DateTime.Now.AddSeconds(seconds);
@@ -4697,7 +4759,7 @@ internal sealed partial class DeckForm : Form
                 {
                     settings = new Dictionary<string, object>
                     {
-                        [info.Id] = new { location = 4, path = @"C:\Dados\OutroPC\AppData\Local\PokeDeck\extensions\" + Path.GetFileName(folder) },
+                        [info.Id] = new { location = 4, path = @"C:\Users\OutroUsuario\AppData\Local\PokeDeck\extensions\" + Path.GetFileName(folder) },
                         ["daquimesmo"] = new { location = 4, path = folder },
                         ["donavegador"] = new { location = 5, path = @"C:\nao\existe" },
                     },

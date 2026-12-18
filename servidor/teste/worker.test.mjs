@@ -81,7 +81,7 @@ test('relato valida tipo, tamanho e forma', async () => {
   const livre = (...a) => { _zerarLimites(); return tratar(...a); }; // cada pedido como se viesse de uma pessoa diferente
   assert.equal((await livre(post('/relato', { tipo: 'outro', texto: 'abcdef' }), env, f)).status, 400);
   assert.equal((await livre(post('/relato', { tipo: 'bug', texto: 'ab' }), env, f)).status, 400);
-  assert.equal((await livre(post('/relato', { tipo: 'bug', texto: 'a'.repeat(LIMITES.texto + 1) }), env, f)).status, 413);
+  assert.equal((await livre(post('/relato', { tipo: 'bug', texto: 'z'.repeat(LIMITES.texto + 1) }), env, f)).status, 413);
   assert.equal((await livre(post('/relato', { tipo: 'bug', texto: 'abcdef', diagnostico: 'x'.repeat(LIMITES.diagnostico + 1) }), env, f)).status, 413);
   assert.equal((await livre(post('/relato', { tipo: 'bug', texto: 'abcdef', diagnostico: { a: 1 } }), env, f)).status, 400);
   assert.equal((await livre(post('/relato', { tipo: 'bug', texto: 'x'.repeat(LIMITES.corpoRelato + 10) }), env, f)).status, 413);
@@ -241,7 +241,7 @@ test('relato gigante e recusado antes de redigir (sem gastar CPU) e e-mail longo
   const { redigir } = await import('../worker.js');
   redigir('a'.repeat(20000));
   assert.ok(Date.now() - t0 < 200, 'regex de e-mail ficou lenta');
-  assert.equal(redigir('fale com a@b.com hoje'), 'fale com [e-mail] hoje');
+  assert.equal(redigir('fale com ana.silva@exemplo.com hoje'), 'fale com [e-mail] hoje');
 });
 
 test('/stats limita tentativas por IP', async () => {

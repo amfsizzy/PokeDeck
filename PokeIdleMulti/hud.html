@@ -19,7 +19,7 @@
   --z-menu:30;--z-toast:50;
   color-scheme:dark;
 }
-@media (prefers-color-scheme:light){:root:not([data-theme=dark]){
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]):not([data-tema=vinho]){
   color-scheme:light;
   --back:#f4f1fb;--pane:#fff;--bar:#fbf9ff;--raise:#fff;--raise2:#f1ecfb;--chip:#ece6f9;--button:#ece6f9;--button-hover:#e0d7f4;
   --active:#6240d0;--brand:#5b3cc4;--brand-bg:#e7defc;--brand-line:#b8a4ee;--border:#dcd3ef;--line2:#cdc2e8;--line3:#e6dff5;
@@ -233,20 +233,23 @@ svg{flex-shrink:0;display:block}
 .ico{display:inline-grid;place-items:center;color:var(--brand)}
 .cfg-row .ico{width:24px}.fld .ico,.fld span[aria-hidden]{display:inline-grid;place-items:center;color:var(--brand)}
 /* PokeDeck: o que a HUD real tem a mais que o mockup */
-/* Tokens do visual "vidro roxo" (mockup aprovado em _pokeidle/simulador/mockup-natal).
+/* tokens.css (era tokens-natal.css; marco 0.7, variante B). Tokens do visual "vidro roxo" (mockup aprovado em _pokeidle/simulador/mockup-natal).
+   As CORES não mudaram nem um valor; o fim do arquivo traz os tokens novos (espaço, raio, sombra, tipografia, movimento, estados, alvo de 44 px).
    Só variáveis de cor/sombra: nenhuma regra de seletor aqui, para a janela do simulador copiar ou importar este bloco inteiro.
    Escuro é o padrão; o claro vem de [data-theme=light] / [data-tema=claro] ou, sem escolha explícita, do tema do Windows.
    Nomes e uso: docs/VISUAL-NATAL.md. */
 :root{
   color-scheme:dark;
   /* texto (contraste AA sobre --back, --raise e os vidros nos dois temas) */
-  --text:#f3f0fb;--soft:#d9d3ec;--muted:#bdb6d4;--faint:#a39cbf;
+  --text:#f3f0fb;--soft:#d9d3ec;--muted:#bdb6d4;--faint:#b3acce;
+  /* uma cor por conta (marco 0.7: antes fixas no hud.js, ilegíveis no tema claro); sempre com o nome da conta ao lado */
+  --acc-0:#c4b0ff;--acc-1:#6fb7ff;--acc-2:#f0b45a;--acc-3:#6fd6a0;--on-acc:#14101f;
   /* estados: cada cor tem uma função (ok, atenção, erro) */
   --ok-bg:#17322a;--ok-line:#2f6b4f;--ok-text:#8fe8b8;
   --warn-bg:#3a3016;--warn-line:#7a6428;--warn-text:#f6cf6a;
   --bad-bg:#3a1a22;--bad-line:#8a3445;--bad-text:#ff9aa8;
   /* tons de apoio (detalhe; nunca sozinhos para dizer algo) */
-  --gold:#f2c75c;--red:#e5526a;--green:#4cc38a;
+  --gold:#f2c75c;--red:#f06a82;--green:#4cc38a;
   /* vidro: superfícies translúcidas, linha clara, brilho de borda e halo roxo */
   --glass:rgba(40,31,68,.58);--glass-btn:rgba(255,255,255,.07);--glass-btn-hover:rgba(255,255,255,.14);
   --glass-line:rgba(255,255,255,.18);--glass-hi:rgba(255,255,255,.09);--glow:rgba(140,100,255,.45);
@@ -258,17 +261,18 @@ svg{flex-shrink:0;display:block}
   /* botão principal (roxo em degradê) */
   --btn-top:#7a5cec;--btn-bot:#5a3dc8;--btn-line:#a48cff;
   /* anel de foco do teclado */
-  --focus:#b79cff;--focus-halo:rgba(160,130,255,.30);
+  --focus:#c4b0ff;--focus-halo:rgba(160,130,255,.30);
   /* sombra dos painéis */
   --sombra-painel:rgba(8,4,24,.55);
 }
 :root[data-theme=light],:root[data-tema=claro]{
   color-scheme:light;
-  --text:#1d1830;--soft:#3b3459;--muted:#4f4770;--faint:#5f5780;
-  --ok-bg:#dff5ea;--ok-line:#8ed0b0;--ok-text:#0f5f3a;
+  --text:#1d1830;--soft:#3b3459;--muted:#4f4770;--faint:#504872;
+  --acc-0:#4c30b0;--acc-1:#0b4f93;--acc-2:#7a4100;--acc-3:#0d5634;--on-acc:#ffffff;
+  --ok-bg:#dff5ea;--ok-line:#8ed0b0;--ok-text:#0b4f2f;
   --warn-bg:#fff0c7;--warn-line:#d9b24d;--warn-text:#6d4900;
   --bad-bg:#fde4e8;--bad-line:#e59aa8;--bad-text:#9c1f33;
-  --gold:#a56f00;--red:#c0283d;--green:#1f9d63;
+  --gold:#7d5200;--red:#b01f35;--green:#0e7a47;
   --glass:rgba(255,255,255,.66);--glass-btn:rgba(255,255,255,.6);--glass-btn-hover:rgba(255,255,255,.9);
   --glass-line:rgba(98,64,208,.26);--glass-hi:rgba(255,255,255,.85);--glow:rgba(98,64,208,.30);
   --painel-solid:#f4f1fb;
@@ -280,13 +284,15 @@ svg{flex-shrink:0;display:block}
   --sombra-painel:rgba(60,40,120,.28);
 }
 @media (prefers-color-scheme:light){
-  :root:not([data-theme=dark]):not([data-tema=escuro]){
+  :root:not([data-theme=dark]):not([data-tema=escuro]):not([data-tema=vinho]){
     color-scheme:light;
-    --text:#1d1830;--soft:#3b3459;--muted:#4f4770;--faint:#5f5780;
-    --ok-bg:#dff5ea;--ok-line:#8ed0b0;--ok-text:#0f5f3a;
+    --text:#1d1830;--soft:#3b3459;--muted:#4f4770;--faint:#504872;
+    --acc-0:#4c30b0;--acc-1:#0b4f93;--acc-2:#7a4100;--acc-3:#0d5634;--on-acc:#ffffff;
+  --acc-0:#4c30b0;--acc-1:#0b4f93;--acc-2:#7a4100;--acc-3:#0d5634;--on-acc:#ffffff;
+    --ok-bg:#dff5ea;--ok-line:#8ed0b0;--ok-text:#0b4f2f;
     --warn-bg:#fff0c7;--warn-line:#d9b24d;--warn-text:#6d4900;
     --bad-bg:#fde4e8;--bad-line:#e59aa8;--bad-text:#9c1f33;
-    --gold:#a56f00;--red:#c0283d;--green:#1f9d63;
+    --gold:#7d5200;--red:#b01f35;--green:#0e7a47;
     --glass:rgba(255,255,255,.66);--glass-btn:rgba(255,255,255,.6);--glass-btn-hover:rgba(255,255,255,.9);
     --glass-line:rgba(98,64,208,.26);--glass-hi:rgba(255,255,255,.85);--glow:rgba(98,64,208,.30);
     --painel-solid:#f4f1fb;
@@ -297,6 +303,92 @@ svg{flex-shrink:0;display:block}
     --focus:#5b3cc4;--focus-halo:rgba(98,64,208,.28);
     --sombra-painel:rgba(60,40,120,.28);
   }
+}
+
+/* ===== Tema "Natal vinho" (opcional, escolhido em Configurações > Aparência; <html data-tema="vinho">) =====
+   Só troca as variáveis: o resto do CSS lê os mesmos nomes. Sempre escuro (ignora o tema claro do Windows). Os nomes de superfície do começo do hud.html
+   (--back, --pane...) também são refeitos aqui, para o fundo e os menus mudarem junto. Contraste conferido por scripts/prova-contraste-tokens.cjs. */
+:root[data-tema=vinho]{
+  color-scheme:dark;
+  --back:#1a0c12;--pane:#12080c;--bar:#241018;--raise:#2a121c;--raise2:#331925;--chip:#35192a;--button:#3d1c2c;--button-hover:#522538;
+  --active:#b0304f;--brand:#ff9db3;--brand-bg:#4a1a2c;--brand-line:#8a3350;--border:#4a2133;--line2:#5a2a3e;--line3:#331a28;
+  --text:#fbeff2;--soft:#ecd3da;--muted:#d6b6c0;--faint:#cbaab5;
+  --acc-0:#ffb0c2;--acc-1:#7cc0ff;--acc-2:#f0b45a;--acc-3:#6fd6a0;--on-acc:#1a0a10;
+  --glass:rgba(74,22,38,.58);--glass-btn:rgba(255,255,255,.07);--glass-btn-hover:rgba(255,255,255,.14);
+  --glass-line:rgba(255,255,255,.18);--glass-hi:rgba(255,255,255,.09);--glow:rgba(214,64,98,.45);
+  --painel-solid:#1c0a12;
+  --painel-glass:linear-gradient(180deg,rgba(96,26,48,.72),rgba(32,9,18,.82));
+  --painel-glow:rgba(214,64,98,.30);
+  --fundo:radial-gradient(60% 45% at 18% 22%,#6e1d38 0,transparent 70%),radial-gradient(50% 50% at 85% 80%,#4a1428 0,transparent 70%),#160810;
+  --btn-top:#b0304f;--btn-bot:#82203a;--btn-line:#f08aa4;
+  --focus:#ffb0c2;--focus-halo:rgba(255,150,176,.30);
+  --sombra-painel:rgba(20,2,8,.55);
+}
+
+/* ===== Tokens novos do marco 0.7 (não são cores do tema) ===== */
+:root{
+  /* espaçamento (base 4 px) */
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;
+  /* raio */
+  --r-sm:8px;--r-md:12px;--r-lg:16px;--r-pill:999px;
+  /* sombra (usa a cor de sombra do tema) */
+  --sh-1:0 1px 2px var(--sombra-painel);--sh-2:0 6px 18px var(--sombra-painel);--sh-3:0 16px 40px var(--sombra-painel);
+  /* tipografia: uma família, sem serifa */
+  --font:"Segoe UI Variable Text","Segoe UI",-apple-system,BlinkMacSystemFont,sans-serif;
+  --fs-xs:11.5px;--fs-sm:12.5px;--fs-md:14px;--fs-lg:17px;--fs-xl:24px;--fs-hero:34px;
+  --lh-tight:1.2;--lh-body:1.45;--fw-reg:400;--fw-semi:600;--fw-bold:700;
+  /* movimento (some com "reduzir movimento": ver componentes.css) */
+  --dur-fast:.12s;--dur:.2s;--dur-slow:.4s;--ease:cubic-bezier(.2,.7,.2,1);
+  /* estados de toque */
+  --st-hover:rgba(255,255,255,.10);--st-press:rgba(0,0,0,.18);--st-disabled:.5;
+  /* alvo mínimo de toque: 44 px (cresce com a fonte do sistema) */
+  --alvo:max(44px,2.75rem);
+  --on-btn:#ffffff;
+}
+:root[data-theme=light],:root[data-tema=claro]{--st-hover:rgba(98,64,208,.10);--st-press:rgba(40,20,100,.14)}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]):not([data-tema=escuro]):not([data-tema=vinho]){--st-hover:rgba(98,64,208,.10);--st-press:rgba(40,20,100,.14)}}
+/* componentes.css (marco 0.7, variante B): peças comuns da HUD e da janela do simulador. Só usa tokens.css.
+   Entra na HUD pelo hud/montar.cjs e na janela do simulador como simulador/componentes.css.
+   Aviso: só em janela (padrão de design), nada fixo no topo. Estados: vazio, carregando e erro. */
+
+/* foco visível nos dois temas e nos dois lugares */
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+button:focus-visible,select:focus-visible,input:focus-visible,[role=tab]:focus-visible,[role=switch]:focus-visible{box-shadow:0 0 0 6px var(--focus-halo)}
+
+/* selo de estado: cor + ícone + texto, nunca só cor */
+.selo{display:inline-flex;align-items:center;gap:var(--sp-1);padding:2px var(--sp-3);border-radius:var(--r-pill);font-size:var(--fs-sm);font-weight:var(--fw-semi);border:1px solid;min-height:24px}
+.selo svg{width:14px;height:14px;flex:none}
+.selo.ok{background:var(--ok-bg);border-color:var(--ok-line);color:var(--ok-text)}
+.selo.atencao{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn-text)}
+.selo.erro{background:var(--bad-bg);border-color:var(--bad-line);color:var(--bad-text)}
+
+/* estados vazio / carregando / erro */
+.estado{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--sp-3);padding:var(--sp-5) var(--sp-4);border-radius:var(--r-lg);border:1px dashed var(--muted);background:var(--glass)}
+.estado .ico{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--glass-btn);border:1px solid var(--glass-line)}
+.estado .ico svg{width:22px;height:22px}
+.estado h1,.estado h3{font-size:var(--fs-lg);margin:0}
+.estado p{color:var(--soft);max-width:30ch;margin:0}
+.estado.erro{border-style:solid;border-color:var(--bad-line);background:var(--bad-bg)}
+.estado.erro h1,.estado.erro h3,.estado.erro .ico,.estado.erro p{color:var(--bad-text)}
+.esqueleto{display:flex;flex-direction:column;gap:var(--sp-3)}
+.esqueleto i{display:block;height:16px;border-radius:var(--r-sm);background:linear-gradient(90deg,var(--glass-btn) 0,var(--glass-btn-hover) 50%,var(--glass-btn) 100%);background-size:200% 100%;animation:ds-brilho 1.4s linear infinite}
+.esqueleto i:nth-child(1){width:60%;height:24px}.esqueleto i:nth-child(3){width:80%}
+.giro{width:20px;height:20px;border-radius:50%;border:3px solid var(--glass-line);border-top-color:var(--focus);animation:ds-gira .9s linear infinite}
+@keyframes ds-brilho{to{background-position:-200% 0}}
+@keyframes ds-gira{to{transform:rotate(360deg)}}
+
+/* medidor: barra + número ao lado (a barra nunca é a única informação) */
+.medidor{height:8px;border-radius:var(--r-pill);background:var(--glass-btn);border:1px solid var(--glass-line);overflow:hidden}
+.medidor i{display:block;height:100%;background:linear-gradient(90deg,var(--btn-bot),var(--btn-top));border-radius:inherit}
+.medidor i.w{background:var(--warn-text)}.medidor i.g{background:var(--ok-text)}.medidor i.r{background:var(--bad-text)}
+
+/* aviso: só em janela, com botão de fechar */
+dialog.aviso{border:1px solid var(--glass-line);border-radius:var(--r-lg);background:var(--painel-solid);color:var(--text);padding:var(--sp-5);max-width:min(24rem,92vw);box-shadow:var(--sh-3)}
+dialog.aviso::backdrop{background:rgba(8,4,24,.6)}
+
+/* movimento reduzido: pelo aparelho (e, na HUD/janela, pelo tema do Windows) */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
 .slots2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px;align-items:start}.slots2 .slot{margin:0 0 6px}
 .mrow{width:100%;text-align:left;background:transparent;border:none;height:auto}
@@ -368,7 +460,7 @@ svg{flex-shrink:0;display:block}
 .cafe-key code{font-family:Consolas,monospace;font-size:11.5px;color:var(--text);word-break:break-all;user-select:all}
 .cafe-btns{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 .rk-why{font-size:11px;color:var(--faint);padding:2px 4px}.rk-h{height:22px;font-size:11px;padding:0 2px;border-radius:7px;max-width:52px}.row.flash{outline:2px solid var(--brand-line);border-radius:8px}
-/* Menu Lives novo (aprovado pela pessoa em 08/12): contas, bônus, abas Lives/Ranking, seções que abrem e fecham, um cartão por canal. */
+/* Menu Lives novo (aprovado pela dona do projeto em 08/12): contas, bônus, abas Lives/Ranking, seções que abrem e fecham, um cartão por canal. */
 #menu-lives{--mw:460px}
 .lv-bonus{margin:6px 0 4px}.lv-bonus .gline{margin:0}.lv-bonus .gchip{padding:7px 10px;font-size:12.5px;font-weight:600;border-radius:10px;cursor:default}
 .lv-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line2);margin:6px 0 10px}
@@ -385,7 +477,7 @@ svg{flex-shrink:0;display:block}
 .lv-card:hover{border-color:var(--brand-line)}.lv-card.open{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-bg)}
 .lv-row{display:flex;align-items:center;gap:8px;min-height:38px;cursor:pointer}.lv-card.free .lv-row{cursor:default}
 .lv-plat{width:24px;height:24px;border-radius:7px;color:#fff;font-weight:700;display:grid;place-items:center;font-size:12px;flex:none}
-.lv-plat.t{background:#7c3aed}.lv-plat.k{background:#16a34a}
+.lv-plat.t{background:#7c3aed}.lv-plat.k{background:#15803d}
 .lv-name{min-width:0;flex:0 1 150px}.lv-name .lp-btn{height:32px;font-size:13px;font-weight:700;border-radius:8px}
 .lv-st{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted);white-space:nowrap}
 .lv-st i{width:7px;height:7px;border-radius:50%;background:var(--faint);display:inline-block}.lv-st.on{color:var(--ok-text)}.lv-st.on i{background:var(--ok)}
@@ -418,7 +510,7 @@ svg{flex-shrink:0;display:block}
 /* Gráfico de RAM (opção A): 3 números grandes, linha fina roxa, bolinhas dos acontecimentos (nada abaixo de 11 px) */
 .rc{--acc:#a78bfa;padding:2px 8px 6px}
 :root[data-theme=light] .rc{--acc:#6240d0}
-@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .rc{--acc:#6240d0}}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]):not([data-tema=vinho]) .rc{--acc:#6240d0}}
 .rc-head{display:flex;align-items:baseline;gap:8px;padding:4px 0 6px}
 .rc-head .t{color:var(--faint);text-transform:uppercase;letter-spacing:.05em;font-size:11px}
 .rc-big{display:flex;gap:10px}
@@ -426,6 +518,8 @@ svg{flex-shrink:0;display:block}
 .rc-stat .n{font-size:22px;font-weight:700;line-height:1.15;color:var(--text)}
 .rc-stat .n small{font-size:12px;font-weight:600;color:var(--muted);margin-left:2px}
 .rc-stat .l{font-size:12px;color:var(--faint)}
+.nt-big{flex-wrap:wrap;margin:4px 0 2px}.nt-big .rc-stat{min-width:90px;padding:6px 10px}.nt-big .n{font-size:20px}
+.nt-det{padding:0 0 2px 0}.nt-det summary{cursor:pointer;color:var(--muted);font-size:12px;display:flex;align-items:center}
 .rc-now{background:var(--brand-bg);border-color:var(--brand-line)}.rc-now .n{color:var(--brand)}
 .rc-max .n{color:var(--warn-text)}.rc-min .n{color:var(--ok-text)}
 .rc-plot{position:relative;margin-top:8px;height:64px}
@@ -472,9 +566,9 @@ svg{flex-shrink:0;display:block}
 #btn-more{width:auto;display:inline-flex;align-items:center;gap:7px;padding:0 10px;font-size:12.5px;color:var(--soft)}
 @media (max-width:1180px){#btn-more .t{display:none}#btn-more{width:32px;padding:0;justify-content:center}}
 
-/* ===== Visual vidro roxo (tokens em tokens-natal.css, nomes em docs/VISUAL-NATAL.md) =====
+/* ===== Visual vidro roxo (tokens em tokens.css, nomes em docs/VISUAL-NATAL.md) =====
    Só pinta a moldura do deck (barra, rodapé, menus, avisos). A área do jogo (as páginas das contas) não é tocada.
-   Sem enfeites (luzinhas, neve e fio colorido saíram a pedido da pessoa). */
+   Sem enfeites (luzinhas, neve e fio colorido saíram a pedido da dona do projeto). */
 :root{--linha-roxa:linear-gradient(90deg,var(--brand),var(--brand))}
 html{background:var(--fundo)}
 body,#main{background:transparent}
@@ -534,6 +628,122 @@ button:focus-visible,[role=switch]:focus-visible{box-shadow:0 0 0 5px var(--focu
 .pill[aria-pressed=true],.pill[aria-pressed=true]:hover:not(:disabled){background:linear-gradient(180deg,var(--btn-top),var(--btn-bot));border-color:var(--btn-line);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 4px 14px var(--glow)}
 .pill[aria-pressed=true]:hover:not(:disabled){filter:brightness(1.1)}
 
+/* ===== Marco 0.7, variante B (escolhida pela dona do projeto em 14/12/2026) =====
+   Os botões do cabeçalho ganham o nome ao lado do ícone (como o trilho da B), todo alvo tem 44 px, o foco aparece nos dois temas e o movimento para
+   com "reduzir movimento". Os tokens e as peças comuns (selo, estado, medidor, foco) vêm de tokens.css e componentes.css.
+   Fica sem enfeites de Natal (luzinhas, neve e fio colorido saíram a pedido da dona do projeto em 11/12); o fio roxo do vidro continua. */
+:root{--hud-top:40px;--hud-foot:34px;--alvo-barra:32px}
+/* dentro das barras o alvo de toque e de 32 px (barras finas, pedido da dona do projeto 14/12); fora delas (menus, avisos) continua 44 px */
+#top,#bottom{--alvo:var(--alvo-barra)}
+#top{height:var(--hud-top);gap:var(--sp-2);padding:0 var(--sp-3)}
+#bottom{height:var(--hud-foot);gap:var(--sp-3);padding:0 var(--sp-3);font-size:var(--fs-sm)}
+#main{top:var(--hud-top);bottom:var(--hud-foot)}
+body{font-family:var(--font);line-height:var(--lh-body)}
+/* alvos de 44 px: barra, rodapé, menus */
+#top button,#bottom button,.menu button,.menu [role=switch],.menu select,.menu summary,.menu .row,.menu .mrow,.menu .mi,.menu input:not([type=range]):not([type=checkbox]):not([type=hidden]){min-height:var(--alvo)}
+#top button,#bottom button,.menu button:not(.mrow):not(.mi):not(.lv-card):not(.rc-ev):not(.chip):not(.chip-all):not(.switch):not(.mi-info){min-width:var(--alvo)}
+.layouts{padding:var(--sp-1);border-radius:var(--r-md)}
+.layouts button{width:var(--alvo);height:var(--alvo);border-radius:var(--r-sm)}
+.zoom{border-radius:var(--r-md)}
+.zoom button{height:var(--alvo);min-width:var(--alvo);padding:0;font-size:var(--fs-lg);border-radius:var(--r-sm)}
+#tabs{gap:var(--sp-1)}
+#tabs button{min-height:var(--alvo);height:var(--alvo);align-self:center;border-radius:var(--r-md);padding:0 var(--sp-3);border:1px solid transparent}
+#tabs button.current{border-color:var(--btn-line);border-bottom-color:var(--btn-line);font-weight:var(--fw-semi)}
+.pill,.square{height:var(--alvo);min-height:var(--alvo);padding:0 var(--sp-3);border-radius:var(--r-md);font-weight:var(--fw-semi);font-size:var(--fs-sm);color:var(--text);border-color:var(--muted);transition:background var(--dur) var(--ease),transform var(--dur-fast) var(--ease)}
+.pill:active,.square:active,.u-btn:active,.cafe:active{transform:translateY(1px) scale(.985)}
+.pill .t{white-space:nowrap}
+@media (max-width:1280px){.pill .t{display:none}}
+.pill-badge{height:20px;min-width:20px;font-size:var(--fs-xs)}
+.pill-live{font-size:var(--fs-sm)}
+.ahalert,.veralert{min-height:32px;font-size:var(--fs-sm)}
+.veralert{padding:2px 2px 2px var(--sp-3)}
+.ver-x{width:var(--alvo);height:var(--alvo);font-size:var(--fs-md)}
+.u-btn,.rk-go,.lv-chip,.cafe{min-height:var(--alvo);height:auto;font-size:var(--fs-sm)}
+.u-btn,.rk-go{padding:0 var(--sp-3);border-radius:var(--r-md)}
+.cafe{padding:0 var(--sp-3)}
+.meter{min-height:var(--alvo);display:inline-flex;align-items:center;gap:var(--sp-2)}
+button.meter{padding:0 var(--sp-3);border-radius:var(--r-md);border-color:var(--glass-line)}
+.menu{border-radius:var(--r-lg)}
+.menu .u-row{min-height:var(--alvo)}
+.rk-row{min-height:var(--alvo)}
+.u-tip,.live-note,.rk-more{font-size:var(--fs-xs)}
+/* texto de apoio nunca abaixo de 4,5:1: o discreto sobe um degrau */
+.tab-detail,.rk-more,.live-note,.u-off,.stat.off{color:var(--faint)}
+#toast,#bau{font-size:var(--fs-sm)}
+/* o estado "carregando" e a barra de medidor da HUD usam as peças comuns */
+.vazio{border-radius:var(--r-lg)}
+/* texto do marcador de conta selecionado: escuro sobre a cor clara (tema escuro), branco sobre a cor escura (tema claro) */
+.chip[aria-pressed=true]{color:var(--on-acc)}
+
+/* linha do interruptor + botão "i" (44 px) à direita */
+#menu-more .mi-row{display:flex;align-items:center;gap:6px}
+#menu-more .mi-row .mi{flex:1;min-width:0;width:auto}
+#menu-more .mi-info{flex:none;width:var(--alvo);min-width:var(--alvo);height:var(--alvo);min-height:var(--alvo);border-radius:50%;display:grid;place-items:center;font:700 16px/1 Georgia,serif;font-style:italic;background:var(--chip);color:var(--text);border:1px solid var(--faint);cursor:pointer;padding:0}
+#menu-more .mi-info:hover{background:var(--glass-btn-hover)}
+
+/* ===== Ajuste 0.7.1: desenho pequeno, área clicável de 32 px =====
+   A regra de 44 px engordou o DESENHO de interruptores, bolinhas, seletores e botões. Agora o que vale é a área clicável: 32 px nos menus e nas barras
+   (o botão pode ser menor e ganhar a folga por um ::before invisível, ou ser a linha inteira). Os marcadores do gráfico da RAM não são alvos grandes.
+   Avisos e janelas fora dos menus ficam como estavam. */
+.menu{--alvo:32px}
+/* botões de texto compactos (28 a 32 px) */
+.menu button.u-btn.u-btn,.menu button.rk-go.rk-go,.menu button.lv-chip.lv-chip{min-height:0;height:30px;padding:0 var(--sp-3);font-size:var(--fs-sm);position:relative}
+.menu .u-btn:before,.menu .rk-go:before,.menu .lv-chip:before{content:"";position:absolute;inset:-2px}
+.menu .u-row,.menu .rk-row{min-height:32px}
+/* interruptor padrão: trilho de 36x20 e bolinha de 16 px; a folga de toque (32 px de altura) é um ::before invisível */
+.menu button.switch.switch{width:36px;height:20px;min-width:0;min-height:0;position:relative;border-radius:var(--r-pill);flex:none}
+.menu button.switch:before{content:"";position:absolute;inset:-6px -4px}
+.menu button.switch:after{top:2px;left:2px;width:16px;height:16px}
+.menu button.switch[aria-checked=true]:after{left:18px}
+#menu-more .mi .sw{width:36px;height:20px;box-sizing:border-box}
+#menu-more .mi .sw:after{top:1px;left:1px}
+#menu-more .mi[aria-checked=true] .sw:after{transform:translateX(16px)}
+/* linhas inteiras do menu de Configurações: a linha é o alvo, só que mais baixa */
+#menu-more .mi{min-height:40px;padding:5px 10px}
+#menu-more .mi.sec{min-height:36px}
+#menu-more .mi.disc{min-height:36px}
+#menu-more .saiba-btn,#menu-more .gt-btn{min-height:32px}
+#menu-more .mi-row button.mi-info.mi-info{width:28px;min-width:0;height:28px;min-height:0;position:relative;font-size:14px}
+#menu-more .mi-info:before{content:"";position:absolute;inset:-3px}
+/* seletores redondos de conta (Economia) e "Todas" */
+.menu .chips{gap:var(--sp-2)}
+.menu button.chip.chip,.menu button.chip-all.chip-all{min-width:0;min-height:0;position:relative}
+.menu .chip{width:26px;height:26px}
+.menu .chip-all{height:26px}
+.menu .chip:before,.menu .chip-all:before{content:"";position:absolute;inset:-5px}
+/* botões segmentados (60/30/15/10, Normal/Lento, 90%/100%): desenho de 26 px, toque de 32 px */
+.menu .seg button:not(.mrow):not(.mi):not(.lv-card){min-width:0;min-height:0;height:26px;padding:0 10px;position:relative}
+.menu .seg button:before{content:"";position:absolute;inset:-3px -1px}
+/* marcadores do gráfico de RAM: bolinhas de 10 px (baú, nova sessão, renovação...), nunca alvos grandes */
+.menu button.rc-ev.rc-ev{width:10px;height:10px;min-width:0;min-height:0;margin:-5px 0 0 -5px;border-width:1.5px;box-sizing:border-box}
+.menu .rc-ev:before{content:"";position:absolute;inset:-7px}
+
+/* ===== Visual 1.10 (pedido da dona do projeto 15/12/2026): barra do topo só com ícones, à direita, e Natal cozy =====
+   Os botões do topo perdem o nome (o nome fica no title e no aria-label de cada um); alvo de 32 px, espaço de 12 px entre eles. */
+#top{gap:var(--sp-3)}
+#top .pill,#top .square{min-width:var(--alvo);width:auto;padding:0 var(--sp-2);justify-content:center;gap:var(--sp-1);cursor:pointer}
+#top .pill .t,#top .pill-live{display:none}
+#top .pill svg,#top .square svg{flex:none}
+#top .divider{margin:0 var(--sp-1)}
+
+/* Luzinhas de Natal: só vermelho e verde, brilho fraco, piscar lento. Ficam na borda de baixo da barra do topo, sem receber clique.
+   Desligar: <html data-enfeites="off"> (não existe item nas Configurações; a chave EnfeitesNatal saiu em 11/12). Com "reduzir movimento" ficam paradas e mais fracas. */
+#top::before,#top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:8px;pointer-events:none;z-index:-1;opacity:.5;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--c-luz) 40%,transparent));
+  background-image:radial-gradient(circle at 50% 3px,var(--c-luz) 0 2px,transparent 2.6px);background-size:56px 8px;background-repeat:repeat-x;animation:luz-lenta 7s ease-in-out infinite}
+#top::before{--c-luz:var(--red);background-position:14px 0}
+#top::after{--c-luz:var(--green);background-position:42px 0;animation-delay:-3.5s;animation-duration:9s}
+@keyframes luz-lenta{0%,100%{opacity:.28}50%{opacity:.6}}
+html[data-enfeites=off] #top::before,html[data-enfeites=off] #top::after{content:none}
+@media (prefers-reduced-motion:reduce){#top::before,#top::after{animation:none;opacity:.4}}
+
+/* Aparência (Configurações): seletor de tema com alvo de 32 px ou mais; o interruptor "Enfeites de Natal" é uma linha .mi como as outras. */
+#menu-more .tema-seg{display:flex;gap:var(--sp-2);padding:var(--sp-1) var(--sp-3) var(--sp-2)}
+#menu-more .tema-seg .tema-op{flex:1;min-width:0;min-height:36px;height:36px;padding:0 var(--sp-3);border-radius:var(--r-sm);border:1px solid var(--glass-line);background:var(--glass-btn);color:var(--text);font-weight:var(--fw-semi);cursor:pointer;transition:background var(--dur-fast) var(--ease)}
+#menu-more .tema-seg .tema-op:hover{background:var(--glass-btn-hover)}
+#menu-more .tema-seg .tema-op[aria-checked=true]{background:linear-gradient(180deg,var(--btn-top),var(--btn-bot));border-color:var(--btn-line);color:var(--on-btn)}
+/* D4: aviso de privacidade da primeira abertura (texto pode quebrar em 2 linhas; o botão Entendi segue o alvo mínimo). */
+.privalert{white-space:normal;max-width:min(560px,48vw);line-height:1.25;border-radius:14px;padding-block:4px}.privalert .u-btn{flex:none;min-height:var(--alvo,32px)}
+
 </style>
 </head>
 <body>
@@ -547,16 +757,17 @@ button:focus-visible,[role=switch]:focus-visible{box-shadow:0 0 0 5px var(--focu
   <span class="spacer"></span>
   <button type="button" id="btn-pvp" class="pill" aria-haspopup="true" aria-expanded="false" aria-controls="menu-pvp" aria-label="PvP" title="PvP"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6M16 16l4 4M19 21l2-2"/><path d="m14.5 6.5 3-3H21V7l-3 3"/><path d="M5 14l4 4M7 17l-3 3M3 19l2 2"/></svg><svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
   <span id="ah-alert" class="ahalert" role="status" hidden></span>
+  <span id="priv-alert" class="veralert privalert" role="status" hidden><span id="priv-txt">Contagem anônima de uso ligada: 1 vez por dia, só um número aleatório e a versão, nunca nome, conta ou caçada. Desligue em Configurações.</span><button type="button" class="u-btn" data-act="privClose" data-testid="privacidade-aviso-entendi">Entendi</button></span>
   <span id="ver-alert" class="veralert" role="status" hidden><span id="ver-txt"></span><button type="button" class="u-btn" data-act="verUpdate" data-testid="versao-aviso-atualizar">Atualizar</button><button type="button" class="ver-x" data-act="verSeen" data-testid="versao-aviso-fechar" aria-label="Dispensar" title="Dispensar">✕</button></span>
   <button type="button" id="btn-ah" class="pill" aria-haspopup="true" aria-expanded="false" aria-controls="menu-ah" aria-label="AutoHunt" title="AutoHunt"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
   <span class="divider"></span>
   <button type="button" id="btn-lives" class="pill" aria-haspopup="true" aria-expanded="false" aria-controls="menu-lives" aria-label="Lives" title="Lives"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="15" rx="2"/><path d="m17 2-5 5-5-5"/></svg><span class="pill-badge" id="lives-badge" title="Contas com as lives ligadas">0</span><span class="pill-live" id="lives-n" title="Lives no ar agora">Lives 0</span><svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
-  <button type="button" id="btn-sim" class="pill" aria-pressed="false" aria-label="Simulador de farm" title="Simulador de farm"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M5 20V11M10 20V6M15 20v-7M20 20V9"/><path d="m4 8 5-4 4 3 6-4"/></svg><span class="t">Simulador</span></button>
+  <button type="button" id="btn-sim" class="pill" aria-pressed="false" aria-label="Simulador de farm" title="Simulador de farm"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M5 20V11M10 20V6M15 20v-7M20 20V9"/><path d="m4 8 5-4 4 3 6-4"/></svg></button>
   <button type="button" id="btn-auto" class="pill" aria-haspopup="true" aria-expanded="false" aria-controls="menu-auto" aria-label="Auto Market" title="Auto Market"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-1.5-5h-15z"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/></svg><svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
   <button type="button" id="btn-eco" class="pill" aria-haspopup="true" aria-expanded="false" aria-controls="menu-eco" aria-label="Economia" title="Economia"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
   <span class="divider"></span>
   <div class="zoom" role="group" aria-label="Zoom da conta da aba"><button type="button" id="zoom-out" aria-label="Diminuir o zoom" title="Diminuir o zoom">−</button><span id="zoom-val">100%</span><button type="button" id="zoom-in" aria-label="Aumentar o zoom" title="Aumentar o zoom">+</button></div>
-  <button type="button" id="btn-more" class="square" aria-haspopup="true" aria-expanded="false" aria-controls="menu-more" aria-label="Configurações" title="Configurações"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span class="t">Configurações</span></button>
+  <button type="button" id="btn-more" class="square" aria-haspopup="true" aria-expanded="false" aria-controls="menu-more" aria-label="Configurações" title="Configurações"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
 </header>
 
 <footer id="bottom">
@@ -623,7 +834,7 @@ const POTIONS = [[0, 'Melhor custo-benefício'], [200, 'Small Potion'], [201, 'G
 const REVIVES = [[0, 'Mais barato (automático)'], [205, 'Revive'], [206, 'Max Revive']];
 const ITEMS = [['balls', IC.balls, 'Pokébola'], ['revives', IC.revives, 'Revive'], ['potions', IC.potions, 'Poção']];
 const ZOOMS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5];
-const COLORS = ['#b79cff', '#6fb7ff', '#f0b45a', '#6fd6a0'];
+const COLORS = ['var(--acc-0)', 'var(--acc-1)', 'var(--acc-2)', 'var(--acc-3)']; // cores por conta: tokens.css, uma versão por tema (contraste AA)
 const REWARDS = [['xp', 'XP'], ['cap', 'Cap.'], ['shiny', 'Shiny']];
 
 /* ================= estado ================= */
@@ -783,6 +994,7 @@ function renderFooter() {
     $('#ram-stack').innerHTML = `<i class="seg-game" style="width:${f.game / f.total * 100}%"></i><i class="seg-lives" style="width:${f.lives / f.total * 100}%"></i><i class="seg-web" style="width:${f.web / f.total * 100}%"></i>`;
   }
   $('#lives-n').textContent = 'Lives ' + f.liveCount;
+  $('#priv-alert').hidden = !S.avisoPrivacidade;
   { const nv = S.versao && S.versao.aviso && S.versao.nova; $('#ver-alert').hidden = !nv; if (nv) $('#ver-txt').textContent = 'Versão nova disponível: ' + S.versao.nova; }
   $('#btn-lives').title = $('#btn-lives').ariaLabel = 'Lives · ' + f.liveCount + ' no ar agora';
 }
@@ -1062,6 +1274,7 @@ const MIC = {
   eco: MI('<circle cx="12" cy="12" r="1.6"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9 9 0 0 0 0 13M18.5 5.5a9 9 0 0 1 0 13"/>'),
   full: MI('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
   can: MI('<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>'),
+  natal: MI('<path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>'),
   noite: MI('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'),
   ass: MI('<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15v4M17 17h4"/>'),
   imp: MI('<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>'),
@@ -1075,6 +1288,18 @@ function miItem(act, ic, lb, sb, extra) {
   const sw = x.sw ? ` role="switch" aria-checked="${!!x.on}"` : '';
   return `<button type="button" class="mi${x.cls ? ' ' + x.cls : ''}" data-act="${act}" data-k2="${act}"${x.tid ? ` data-testid="${x.tid}"` : ''}${sw}${x.dis ? ' disabled' : ''}${x.exp != null ? ` aria-expanded="${x.exp}"` : ''}>${ic ? `<span class="ic" aria-hidden="true">${ic}</span>` : ''}<span class="tx"><span class="lb">${lb}</span>${sb ? `<span class="sb"${x.sbtid ? ` data-testid="${x.sbtid}"` : ''}>${sb}</span>` : ''}</span>${x.sw ? '<span class="sw" aria-hidden="true"></span>' : ''}</button>`;
 }
+/* Linha com o interruptor e, à direita, o botão "i" (alvo de 44 px) que abre a janela com o que a opção envia. */
+function miInfoRow(act, ic, lb, sb, extra, info) {
+  return `<div class="mi-row">${miItem(act, ic, lb, sb, extra)}<button type="button" class="mi-info" data-act="info:${info}" data-k2="info-${info}" data-testid="info-${info}" aria-label="O que ${esc(lb)} envia" title="O que envia"><span aria-hidden="true">i</span></button></div>`;
+}
+/* Aparência (1.10): tema Roxo (padrão) ou Natal vinho, e as luzinhas ligadas ou desligadas. Só visual: fica salvo neste computador (localStorage da HUD) e nada vai ao deck nem ao jogo.
+   O tema vira <html data-tema="vinho"> (tokens.css troca as cores); sem escolha, nenhum atributo e o roxo de sempre. As luzinhas vão em <html data-enfeites="off"> quando desligadas. */
+const TEMAS = [['roxo', 'Roxo'], ['vinho', 'Natal vinho']];
+const pref = { tema: 'roxo', enfeites: true };
+function prefLer() { try { const t = localStorage.getItem('pokedeck.tema'), e = localStorage.getItem('pokedeck.enfeites'); if (t === 'vinho') pref.tema = 'vinho'; if (e === 'off') pref.enfeites = false; } catch (e) { /* sem armazenamento: fica no padrão */ } }
+function prefAplicar() { const r = document.documentElement; if (pref.tema === 'vinho') r.setAttribute('data-tema', 'vinho'); else if (r.getAttribute('data-tema') === 'vinho') r.removeAttribute('data-tema'); if (pref.enfeites) r.removeAttribute('data-enfeites'); else r.setAttribute('data-enfeites', 'off'); }
+function prefSalvar() { try { localStorage.setItem('pokedeck.tema', pref.tema); localStorage.setItem('pokedeck.enfeites', pref.enfeites ? 'on' : 'off'); } catch (e) { /* idem */ } }
+prefLer(); prefAplicar();
 function renderMore() {
   const v = S.versao || {}, tray = (S.noite && S.noite.tray) || '', ass = !!S.assist;
   let h = '<div class="gt">Mais usados</div>';
@@ -1087,25 +1312,28 @@ function renderMore() {
   h += miItem('more:channels', MIC.can, 'Canais das lives', 'Canais, vagas e resgates.');
   h += miItem('more:noite', MIC.noite, 'Resumo da noite', 'O que rendeu enquanto você não mexia.');
   if (tray === 'tray' || tray === 'exit') h += miItem('more:askclose', MIC.volt, 'Voltar a perguntar ao fechar', 'Hoje o X faz sempre: ' + (tray === 'tray' ? 'continuar na bandeja' : 'sair') + '.', { cls: 'disc', tid: 'voltar-perguntar' });
+  h += '<div class="gt">Aparência</div>';
+  h += `<div class="tema-seg" role="radiogroup" aria-label="Tema">${TEMAS.map(([v, l]) => `<button type="button" role="radio" class="tema-op" data-act="tema" data-v="${v}" data-k2="tema-${v}" data-testid="tema-${v}" aria-checked="${pref.tema === v}">${l}</button>`).join('')}</div>`;
+  h += miItem('enfeites', MIC.natal, 'Enfeites de Natal', 'Luzinhas vermelhas e verdes na barra do topo, nos dois temas.', { sw: 1, on: pref.enfeites, tid: 'enfeites-chave' });
   h += '<div class="gt">Assistente de IA</div>';
-  h += miItem('assist', MIC.ass, 'Modo assistente', 'Uma IA lê status, drops, menus e batalha; chat, amigos e bloqueios nunca. O simulador liga este modo.', { sw: 1, on: ass, tid: 'assistente-chave' });
-  const sa = !!ui.sec.saiba, ra = !!ui.sec.rara;
+  h += miInfoRow('assist', MIC.ass, 'Modo assistente', 'Uma IA lê status, drops, menus e batalha; chat, amigos e bloqueios nunca. O simulador liga este modo.', { sw: 1, on: ass, tid: 'assistente-chave' }, 'assist');
+  const sa = !!ui.sec.saiba;
   h += `<button type="button" class="saiba-btn" data-act="secToggle" data-sec="saiba" data-k2="sec-saiba" aria-expanded="${sa}"${sa ? ' aria-controls="mm-saiba"' : ''}>Saiba mais${ICON.chevD}</button>`;
   if (sa) h += '<div class="saiba" id="mm-saiba"><p>Opcional, para quem é avançado.</p><p>A IA não compra, vende nem move pokémon. Ela só lê arquivos e faz consultas.</p><p>Ligado, ele também abre telas do jogo só para olhar e lê o que a página recebe, por assunto. Chat, amigos e bloqueios nunca, e nomes de jogadores nunca vão a disco.</p><p>Por sua conta e risco. Veja o README (Modo assistente).</p></div>';
+  h += miInfoRow('usage', MIC.dia, 'Enviar contagem anônima de uso', 'Conta 1 vez por dia que o deck foi aberto, com um número aleatório e a versão; nunca nome, conta ou caçada.', { sw: 1, on: S.usage !== false, tid: 'contador-chave' }, 'usage');
+  h += miInfoRow('medicao', MIC.dia, 'Ajudar a calibrar o simulador', (S.medicao ? 'Ligado: 1 vez por dia manda números arredondados das suas caçadas (sem nome, conta nem pokémon) e baixa a média dos jogadores.' : 'Desligado. Se ligar, 1 vez por dia manda números arredondados das suas caçadas (sem nome, conta nem pokémon) e baixa a média dos jogadores.'), { sw: 1, on: !!S.medicao, tid: 'medicao-chave' }, 'medicao');
+  const ra = !!ui.sec.rara;
   h += `<button type="button" class="gt-btn" data-act="secToggle" data-sec="rara" data-k2="sec-rara" aria-expanded="${ra}"${ra ? ' aria-controls="mm-suporte"' : ''}>Suporte e versão${ICON.chevD}</button>`;
   if (ra) {
     h += '<div id="mm-suporte" role="group" aria-label="Suporte e versão">';
     h += miItem('more:import', MIC.imp, 'Importar do PokeMulti', 'Copia uma conta para um espaço livre.');
     h += miItem('more:diag', MIC.dia, 'Diagnóstico', 'Gera um arquivo para enviar se o jogo não carregar.');
     h += miItem('more:relato', MIC.sob, 'Reportar bug / sugestão', 'Abre uma janela; nada sai sem você apertar Enviar.', { tid: 'reportar' });
-    h += miItem('usage', MIC.dia, 'Enviar contagem anônima de uso', 'Conta 1 vez por dia que o deck foi aberto, com um número aleatório e a versão; nunca nome, conta ou caçada.', { sw: 1, on: S.usage !== false, tid: 'contador-chave' });
-    h += miItem('medicao', MIC.dia, 'Ajudar a calibrar o simulador', (S.medicao ? 'Ligado: 1 vez por dia manda números arredondados das suas caçadas (sem nome, conta nem pokémon) e baixa a média dos jogadores.' : 'Desligado. Se ligar, 1 vez por dia manda números arredondados das suas caçadas (sem nome, conta nem pokémon) e baixa a média dos jogadores.'), { sw: 1, on: !!S.medicao, tid: 'medicao-chave' });
-    h += miItem('more:medprev', MIC.lei, 'Ver o que seria enviado', 'Mostra o texto exato do próximo envio. Não envia nada.', { cls: 'sec', tid: 'medicao-previa' });
     h += `<div class="vers" role="group" aria-label="Versão" data-testid="versao-linha">Versão <strong data-testid="versao-atual">${esc(v.atual || '')}</strong>${v.anterior ? ' · guardada: ' + esc(v.anterior) : ' · sem versão guardada'}</div>`;
     h += miItem('verBack', MIC.volt, 'Voltar para a versão anterior', 'Use se a versão nova ficar instável.', { cls: 'sec', dis: !(v.anterior && !v.busy), tid: 'versao-voltar' });
-    h += miItem('more:about', MIC.sob, 'Sobre o PokeDeck', 'Créditos e licença.');
     h += '</div>';
   }
+  h += miItem('more:about', MIC.sob, 'Sobre o PokeDeck', 'Créditos e licença.', { tid: 'sobre' });
   $('#menu-more').innerHTML = h;
 }
 /* Setas, Home e End andam entre os itens do menu Configurações (Enter e Espaço ativam o botão em foco). */
@@ -1120,10 +1348,25 @@ $('#menu-more').addEventListener('keydown', e => {
 
 /* ================= RESUMO DA NOITE ================= */
 function renderNoite() {
-  const n = S.noite || { lines: [] };
-  const lines = n.lines.map((l, i) => i === 0 ? `<div class="m-hint">${esc(l)}</div>` : `<div class="${l.startsWith('  ') ? 'sub' : 'lbl'}" style="${l.startsWith('  ') ? 'padding-left:12px' : 'padding:2px 0'}">${esc(l.trim())}</div>`).join('');
-  $('#menu-noite').innerHTML = `<div class="m-title">Resumo da noite</div>${lines}
-   <div class="m-sep"></div><div class="row"><div class="grow"></div><button type="button" class="u-btn" data-act="noiteSeen">Marcar como visto</button><button type="button" class="u-btn" data-act="noiteClose">Fechar</button></div>`;
+  const n = S.noite || { lines: [] }, r = n.night;
+  const botoes = `<div class="m-sep"></div><div class="row"><div class="grow"></div><button type="button" class="u-btn" data-act="noiteSeen">Marcar como visto</button><button type="button" class="u-btn" data-act="noiteClose">Fechar</button></div>`;
+  if (!r) {
+    $('#menu-noite').innerHTML = `<div class="m-title">Resumo da noite</div>
+     <div class="m-hint">Ainda não houve uma noite para resumir. A noite começa depois que ninguém mexe no deck por um tempo, à noite, e o resumo aparece quando você volta (se ela durou pelo menos 2 h).</div>${botoes}`;
+    return;
+  }
+  const big = (v, l) => `<div class="rc-stat"><div class="n">${v}</div><div class="l">${l}</div></div>`;
+  let rows = '';
+  rows += `<div class="lbl" style="padding:2px 0">${r.bonus ? `Bônus resgatados: ${r.bonus} (${esc(r.plataformas)})` : 'Bônus resgatados: nenhum'}</div>`;
+  if (r.bonusHoras && r.bonusHoras.length)
+    rows += `<details class="nt-det"><summary>Por hora</summary>${r.bonusHoras.map(h => `<div class="sub" style="padding-left:12px">${esc(h.hora)}: ${h.n}${h.canais.length ? ' · ' + esc(h.canais.join(', ')) : ''}</div>`).join('')}</details>`;
+  rows += r.pausas.length ? r.pausas.map(p => `<div class="lbl" style="padding:2px 0">${esc(p)}</div>`).join('') : '<div class="lbl" style="padding:2px 0">AutoHunt: sem pausas</div>';
+  rows += `<div class="lbl" style="padding:2px 0">${r.pico ? 'Pico de RAM: ' + esc(r.pico) : 'Pico de RAM: sem medição'}</div>`;
+  if (r.tomadas > 0) rows += `<div class="lbl" style="padding:2px 0">Conta aberta em outro lugar: ${r.tomadas} ${r.tomadas === 1 ? 'vez' : 'vezes'}</div>`;
+  $('#menu-noite').innerHTML = `<div class="m-title">Resumo da noite</div>
+   <div class="m-hint">De ${esc(r.de)} até ${esc(r.ate)} (${esc(r.duracao)} sem ninguém mexer)</div>
+   <div class="rc-big nt-big">${big(esc(r.farm), 'farmando')}${big(r.pontos, 'pontos das lives')}${big(r.bonus, 'bônus')}${big(r.baus, 'baús')}</div>
+   <div style="padding:6px 0 2px">${rows}</div>${botoes}`;
 }
 /* O gráfico de RAM das últimas 2 h (opção A aprovada): 3 números grandes (agora, máximo, mínimo), uma linha fina roxa e os
    acontecimentos (baú, Nova sessão, conta aberta, renovação) como bolinhas; o texto de cada um só aparece ao passar o mouse,
@@ -1232,6 +1475,7 @@ document.addEventListener('click', e => {
   const act = t.dataset.act, i = +t.dataset.i, k = +t.dataset.k, acc = S.accounts;
   switch (act) {
     case 'cafeClose': closeMenu(); break;
+    case 'privClose': S.avisoPrivacidade = false; post({ a: 'privClose' }); renderHud(); break;
     case 'verCheck': case 'verUpdate': case 'verBack': case 'verSeen': post({ a: act }); break;
     case 'cafeCopy': post({ a: 'copyPix', w: t.dataset.w }); break;
     case 'select': post({ a: 'select', i }); S.current = i; ui.liveAcct = i; renderHud(); rerender(); break;
@@ -1301,16 +1545,19 @@ document.addEventListener('click', e => {
     case 'zoomv': { const tg = targets('eco'), v = +t.dataset.v; tg.forEach(n => acc[n].zoom = v); post({ a: 'eco', k: 'zoom', t: tg, v }); renderHud(); rerender(); break; }
     case 'advToggle': ui.advOpen = !ui.advOpen; rerender(); break;
     case 'memLeve': case 'memRenovar': { S.memoria = S.memoria || {}; const k = act === 'memLeve' ? 'leve' : 'renovar'; S.memoria[k] = !S.memoria[k]; post({ a: 'mem', k, on: S.memoria[k] }); rerender(); break; }
+    case 'tema': { pref.tema = t.dataset.v === 'vinho' ? 'vinho' : 'roxo'; prefAplicar(); prefSalvar(); rerender(); const f = document.querySelector('#menu-more [data-k2="tema-' + pref.tema + '"]'); if (f) f.focus(); break; }
+    case 'enfeites': { pref.enfeites = !pref.enfeites; prefAplicar(); prefSalvar(); rerender(); const f = document.querySelector('#menu-more [data-k2="enfeites"]'); if (f) f.focus(); break; }
     case 'echo': S.echo = !S.echo; post({ a: 'echo', on: S.echo }); rerender(); break;
     case 'more:askclose': { S.noite.tray = ''; post({ a: 'more:askclose' }); toast('Vou perguntar de novo ao fechar.'); rerender(); const eco = document.querySelector('#menu-more [data-k2="echo"]'); if (eco) eco.focus(); break; }
     case 'secToggle': { const k = t.dataset.sec; ui.sec[k] = !ui.sec[k]; rerender(); break; }
     case 'noiteSeen': post({ a: 'noiteSeen' }); closeMenu(true); break;
-    case 'noiteClose': closeMenu(true); break;
+    case 'noiteClose': post({ a: 'noiteSeen' }); closeMenu(true); break;
     case 'assist': S.assist = !S.assist; post({ a: 'assist', on: S.assist }); rerender(); break;
     case 'medicao': S.medicao = !S.medicao; post({ a: 'medicao', on: S.medicao }); rerender(); break;
     case 'usage': S.usage = !(S.usage !== false); post({ a: 'usage', on: S.usage }); rerender(); break;
     default:
       if (act.startsWith('more:')) { post({ a: act }); closeMenu(true); }
+      else if (act.startsWith('info:')) post({ a: act });
   }
 });
 /* A conta marcada passa a usar a configuração mostrada (a da aba do topo): copia e avisa o deck. */

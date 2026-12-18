@@ -1,0 +1,43 @@
+/* componentes.css (marco 0.7, variante B): peças comuns da HUD e da janela do simulador. Só usa tokens.css.
+   Entra na HUD pelo hud/montar.cjs e na janela do simulador como simulador/componentes.css.
+   Aviso: só em janela (padrão de design), nada fixo no topo. Estados: vazio, carregando e erro. */
+
+/* foco visível nos dois temas e nos dois lugares */
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+button:focus-visible,select:focus-visible,input:focus-visible,[role=tab]:focus-visible,[role=switch]:focus-visible{box-shadow:0 0 0 6px var(--focus-halo)}
+
+/* selo de estado: cor + ícone + texto, nunca só cor */
+.selo{display:inline-flex;align-items:center;gap:var(--sp-1);padding:2px var(--sp-3);border-radius:var(--r-pill);font-size:var(--fs-sm);font-weight:var(--fw-semi);border:1px solid;min-height:24px}
+.selo svg{width:14px;height:14px;flex:none}
+.selo.ok{background:var(--ok-bg);border-color:var(--ok-line);color:var(--ok-text)}
+.selo.atencao{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn-text)}
+.selo.erro{background:var(--bad-bg);border-color:var(--bad-line);color:var(--bad-text)}
+
+/* estados vazio / carregando / erro */
+.estado{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--sp-3);padding:var(--sp-5) var(--sp-4);border-radius:var(--r-lg);border:1px dashed var(--muted);background:var(--glass)}
+.estado .ico{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--glass-btn);border:1px solid var(--glass-line)}
+.estado .ico svg{width:22px;height:22px}
+.estado h1,.estado h3{font-size:var(--fs-lg);margin:0}
+.estado p{color:var(--soft);max-width:30ch;margin:0}
+.estado.erro{border-style:solid;border-color:var(--bad-line);background:var(--bad-bg)}
+.estado.erro h1,.estado.erro h3,.estado.erro .ico,.estado.erro p{color:var(--bad-text)}
+.esqueleto{display:flex;flex-direction:column;gap:var(--sp-3)}
+.esqueleto i{display:block;height:16px;border-radius:var(--r-sm);background:linear-gradient(90deg,var(--glass-btn) 0,var(--glass-btn-hover) 50%,var(--glass-btn) 100%);background-size:200% 100%;animation:ds-brilho 1.4s linear infinite}
+.esqueleto i:nth-child(1){width:60%;height:24px}.esqueleto i:nth-child(3){width:80%}
+.giro{width:20px;height:20px;border-radius:50%;border:3px solid var(--glass-line);border-top-color:var(--focus);animation:ds-gira .9s linear infinite}
+@keyframes ds-brilho{to{background-position:-200% 0}}
+@keyframes ds-gira{to{transform:rotate(360deg)}}
+
+/* medidor: barra + número ao lado (a barra nunca é a única informação) */
+.medidor{height:8px;border-radius:var(--r-pill);background:var(--glass-btn);border:1px solid var(--glass-line);overflow:hidden}
+.medidor i{display:block;height:100%;background:linear-gradient(90deg,var(--btn-bot),var(--btn-top));border-radius:inherit}
+.medidor i.w{background:var(--warn-text)}.medidor i.g{background:var(--ok-text)}.medidor i.r{background:var(--bad-text)}
+
+/* aviso: só em janela, com botão de fechar */
+dialog.aviso{border:1px solid var(--glass-line);border-radius:var(--r-lg);background:var(--painel-solid);color:var(--text);padding:var(--sp-5);max-width:min(24rem,92vw);box-shadow:var(--sh-3)}
+dialog.aviso::backdrop{background:rgba(8,4,24,.6)}
+
+/* movimento reduzido: pelo aparelho (e, na HUD/janela, pelo tema do Windows) */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

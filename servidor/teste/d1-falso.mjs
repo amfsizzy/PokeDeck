@@ -26,6 +26,6 @@ export function d1Falso() {
     async batch(sts) { const out = []; for (const s of sts) out.push(await s.run()); return out; },
     // só para os testes olharem o que ficou no disco
     linhas(tabela) { return db.prepare(`SELECT * FROM ${tabela}`).all(); },
-    tudo() { return JSON.stringify(['pings', 'relatos_dia', 'fila'].map(t => db.prepare(`SELECT * FROM ${t}`).all())); },
+    tudo() { return JSON.stringify(['pings', 'relatos_dia', 'fila', 'slugs_descartados'].map(t => db.prepare(`SELECT * FROM ${t}`).all())); },
   };
 }

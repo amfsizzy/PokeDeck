@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
@@ -36,16 +37,51 @@ internal static class MedicaoEnvio
         }
     }
 
-    /// <summary>Desligar: esquece o id, o dia do último envio, o que já foi enviado e apaga o agregado baixado. Nada fica para trás.</summary>
+    // ------------------------------------------------------------------ desligar x operação em curso
+    /// <summary>
+    /// Estado por configuração: a trava serializa "gravar o resultado de um envio/download" com "desligar tudo", e a geração muda a cada desligar.
+    /// Assim, desligar no meio de um envio ou download cancela a operação e, se ela já tinha a resposta na mão, ela descarta o resultado:
+    /// nada é regravado depois da limpeza (e, se a gravação veio antes, a limpeza apaga o que ela gravou).
+    /// </summary>
+    private sealed class Estado
+    {
+        public readonly object Trava = new();
+        public int Geracao;
+        public CancellationTokenSource Cts = new();
+    }
+
+    private static readonly ConditionalWeakTable<DeckConfig, Estado> Estados = new();
+    private static Estado EstadoDe(DeckConfig config) => Estados.GetValue(config, _ => new Estado());
+
+    /// <summary>Só para teste: roda logo antes de gravar o resultado de um envio/download (para simular o desligar nesse instante exato).</summary>
+    internal static Action? AntesDeGravar;
+
+    /// <summary>Desligar: esquece o id, o dia do último envio, o que já foi enviado e apaga o agregado baixado. Cancela o envio/download em curso. Nada fica para trás.</summary>
     public static void Desligar(DeckConfig config, string pasta)
     {
-        config.MedicaoEnvio = false;
-        config.IdMedicao = null;
-        config.MesIdMedicao = null;
-        config.UltimoEnvioMedicao = null;
-        config.UltimoDownloadAgregado = null;
-        config.MedicaoEnviados.Clear();
-        try { File.Delete(Path.Combine(pasta, "agregado.json")); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        var est = EstadoDe(config);
+        lock (est.Trava)
+        {
+            est.Geracao++;
+            try { est.Cts.Cancel(); } catch (AggregateException) { }
+            est.Cts = new CancellationTokenSource();
+            config.MedicaoEnvio = false;
+            config.IdMedicao = null;
+            config.MesIdMedicao = null;
+            config.UltimoEnvioMedicao = null;
+            config.UltimoDownloadAgregado = null;
+            config.MedicaoEnviados.Clear();
+            try { File.Delete(Path.Combine(pasta, "agregado.json")); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+            try { File.Delete(Path.Combine(pasta, "agregado.json.tmp")); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
+    /// <summary>Começa uma operação: devolve a geração atual e uma ficha de cancelamento que o Desligar aciona.</summary>
+    private static (Estado Est, int Geracao, CancellationTokenSource Cts) Iniciar(DeckConfig config, CancellationToken externo)
+    {
+        var est = EstadoDe(config);
+        lock (est.Trava)
+            return (est, est.Geracao, CancellationTokenSource.CreateLinkedTokenSource(est.Cts.Token, externo));
     }
 
     // ------------------------------------------------------------------ montar o lote
@@ -156,7 +192,115 @@ internal static class MedicaoEnvio
         sb.AppendLine(corpo is null ? "(nenhuma medição nova para enviar agora: o simulador ainda não fechou um trecho confiável de 5 minutos ou tudo já foi enviado)" : PrettyJson(corpo));
         sb.AppendLine();
         sb.AppendLine("Não vai: nome, nick, número da conta, ficha ou id do pokémon, itens, horário (só a data), o id do contador. O número 'idm' é aleatório e muda todo mês.");
+        sb.AppendLine("O servidor guarda cada medição por 37 dias (só com um hash do número 'idm', nunca o número). Desligar a opção apaga aqui o número, o histórico de envios e o agregado baixado. Texto completo: docs/PRIVACIDADE-MEDICAO.md.");
         return sb.ToString();
+    }
+
+    /// <summary>A prévia em duas partes: o texto que qualquer pessoa entende (em cima) e o JSON exato do envio (num bloco recolhível).</summary>
+    internal readonly record struct PreviaDupla(string Legivel, string Tecnico);
+
+    public static string TextoSobreEnvio(DeckConfig config) =>
+        config.MedicaoEnvio ? "A opção está LIGADA. O próximo envio (no máximo 1 por dia) leva exatamente isto:" : "A opção está DESLIGADA: nada é enviado nem montado. Se você ligar, o envio levaria isto:";
+
+    /// <summary>Mesmos dados da <see cref="Previa"/> (o corpo vem de MontarCorpo, o mesmo que o envio manda), mas em duas partes: texto simples e dados técnicos.</summary>
+    internal static PreviaDupla PreviaLegivel(DeckConfig config, string pasta)
+    {
+        string id = config.MedicaoEnvio && !string.IsNullOrEmpty(config.IdMedicao) ? config.IdMedicao! : new string('0', 32);
+        string? corpo = MontarCorpo(id, pasta, new HashSet<string>(config.MedicaoEnviados));
+        var sb = new StringBuilder();
+        sb.AppendLine(TextoSobreEnvio(config));
+        sb.AppendLine();
+        if (corpo is null)
+            sb.AppendLine("Nenhuma medição nova para enviar agora: o simulador ainda não fechou um trecho confiável de 5 minutos ou tudo já foi enviado.");
+        else
+        {
+            sb.AppendLine("O que vai:");
+            foreach (string linha in TraduzirCorpo(corpo))
+                sb.AppendLine("• " + linha);
+        }
+        sb.AppendLine();
+        sb.AppendLine("Também baixa, 1 vez por dia, a média dos outros jogadores (só recebe; nenhum dado seu vai junto, além do que todo site vê: endereço de internet, hora do pedido e nome/versão do programa).");
+        sb.AppendLine();
+        sb.AppendLine("O que NÃO vai: senha, nome, nick, número da conta, quantas contas você tem abertas, conversas do chat, amigos, bloqueios, ficha ou id do pokémon, itens e o código do contador de uso. O envio não leva horário, só a data. Como em qualquer site, nosso servidor vê o endereço de internet e a hora em que o envio chegou, e o nome/versão do programa; fora isso, nada seu vai junto.");
+        sb.AppendLine();
+        sb.AppendLine("O servidor guarda cada medição por 37 dias (só com uma marca do código anônimo, nunca o código). Desligar a opção apaga aqui o código, o histórico de envios e o agregado baixado. Texto completo: docs/PRIVACIDADE-MEDICAO.md.");
+        return new PreviaDupla(sb.ToString().TrimEnd(), corpo is null ? "(nenhum dado para enviar agora)" : PrettyJson(corpo));
+    }
+
+    private static readonly Dictionary<string, string> NomesTopo = new()
+    {
+        ["v"] = "formato do envio (um número de controle)",
+        ["idm"] = "um código anônimo e aleatório (não é o do computador nem o da conta; muda todo mês)",
+        ["versao"] = "a versão do programa",
+        ["dia"] = "a data do envio (só o dia, sem hora)",
+        ["trechos"] = "as medições da caçada",
+    };
+
+    private static readonly Dictionary<string, string> NomesTrecho = new()
+    {
+        ["slug"] = "a caçada (a rota pública do jogo)",
+        ["nivelMin"] = "o nível mais baixo dos selvagens",
+        ["nivelMax"] = "o nível mais alto dos selvagens",
+        ["tempoSeg"] = "o tempo caçando",
+        ["abates"] = "quantos selvagens foram derrotados",
+        ["xpMin"] = "o XP ganho por minuto",
+        ["ouroMin"] = "o ouro ganho por minuto",
+        ["abatesMin"] = "os abates por minuto",
+        ["dropsMin"] = "os drops por minuto",
+    };
+
+    internal static string Valor(JsonNode? n) => n switch
+    {
+        null => "vazio",
+        JsonValue v when v.TryGetValue<string>(out var s) => s,
+        _ => n.ToJsonString(),
+    };
+
+    /// <summary>Traduz o corpo do envio para frases simples, uma por campo, a partir do próprio JSON (sem texto fixo com valores). Campo sem tradução vira "outro dado técnico", nunca some.</summary>
+    internal static List<string> TraduzirCorpo(string json) => TraduzirCorpo(json, NomesTopo, NomesTrecho);
+
+    /// <summary>Igual, com os nomes dos campos de outro envio (o contador usa o mesmo tradutor, com os campos dele).</summary>
+    internal static List<string> TraduzirCorpo(string json, IReadOnlyDictionary<string, string> nomesTopo, IReadOnlyDictionary<string, string> nomesTrecho)
+    {
+        var saida = new List<string>();
+        if (JsonNode.Parse(json) is not JsonObject raiz)
+            return new List<string> { "outro dado técnico: " + json };
+        foreach (var (chave, valor) in raiz)
+        {
+            if (chave == "trechos" && valor is JsonArray arr)
+            {
+                saida.Add($"{nomesTopo["trechos"]}: {arr.Count} {(arr.Count == 1 ? "linha" : "linhas")}, uma por caçada e faixa de nível");
+                int i = 0;
+                foreach (var t in arr)
+                {
+                    i++;
+                    if (t is not JsonObject o)
+                    {
+                        saida.Add($"  linha {i}: outro dado técnico: {Valor(t)}");
+                        continue;
+                    }
+                    foreach (var (c, v) in o)
+                        saida.Add($"  linha {i}: " + TraduzirCampoTrecho(c, v, nomesTrecho));
+                }
+            }
+            else if (nomesTopo.TryGetValue(chave, out var nome) && chave != "trechos")
+                saida.Add($"{nome}: {Valor(valor)}");
+            else
+                saida.Add($"outro dado técnico ({chave}): {Valor(valor)}");
+        }
+        return saida;
+    }
+
+    private static string TraduzirCampoTrecho(string c, JsonNode? v, IReadOnlyDictionary<string, string> nomesTrecho)
+    {
+        if (!nomesTrecho.TryGetValue(c, out var nome))
+            return $"outro dado técnico ({c}): {Valor(v)}";
+        string s = Valor(v);
+        if (c == "tempoSeg" && v is JsonValue tv && tv.TryGetValue<double>(out var seg))
+            s = $"{Math.Round(seg / 60).ToString("0.##", CultureInfo.InvariantCulture)} min";
+        else if (v is JsonValue nv && nv.TryGetValue<double>(out var d))
+            s = d.ToString("0.###", CultureInfo.InvariantCulture);
+        return $"{nome}: {s}";
     }
 
     private static string PrettyJson(string json) => JsonNode.Parse(json)!.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
@@ -172,20 +316,36 @@ internal static class MedicaoEnvio
             string hoje = Hoje();
             if (config.UltimoEnvioMedicao == hoje)
                 return false;
-            GarantirId(config);
+            var (est, geracao, cts) = Iniciar(config, cancel);
+            using var ficha = cts;
+            string idm;
+            lock (est.Trava)
+            {
+                if (!config.MedicaoEnvio)
+                    return false;
+                GarantirId(config);
+                idm = config.IdMedicao!;
+            }
             var chaves = new List<string>();
-            string? corpo = MontarCorpo(config.IdMedicao!, pasta, new HashSet<string>(config.MedicaoEnviados), chaves);
+            string? corpo = MontarCorpo(idm, pasta, new HashSet<string>(config.MedicaoEnviados), chaves);
             if (corpo is null)
                 return false;
             using var content = new StringContent(corpo, Encoding.UTF8, "application/json");
-            using var response = await Servidor.Http.PostAsync(Servidor.Url + "/medicao", content, cancel);
+            using var response = await Servidor.Http.PostAsync(Servidor.Url + "/medicao", content, cts.Token);
             if (!response.IsSuccessStatusCode)
                 return false;
-            config.UltimoEnvioMedicao = hoje;
-            config.MedicaoEnviados.AddRange(chaves);
-            if (config.MedicaoEnviados.Count > 500)
-                config.MedicaoEnviados.RemoveRange(0, config.MedicaoEnviados.Count - 500);
-            save();
+            AntesDeGravar?.Invoke();
+            lock (est.Trava)
+            {
+                // Desligou durante o envio: não grava nada (o desligar já limpou; religar começa do zero).
+                if (!config.MedicaoEnvio || est.Geracao != geracao)
+                    return false;
+                config.UltimoEnvioMedicao = hoje;
+                config.MedicaoEnviados.AddRange(chaves);
+                if (config.MedicaoEnviados.Count > 500)
+                    config.MedicaoEnviados.RemoveRange(0, config.MedicaoEnviados.Count - 500);
+                save();
+            }
             return true;
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or OperationCanceledException or InvalidOperationException)
@@ -208,8 +368,11 @@ internal static class MedicaoEnvio
                 if (item is not JsonObject c || c["slug"] is not JsonValue sv || !sv.TryGetValue<string>(out var slug) || !SlugOk.IsMatch(slug))
                     return null;
                 double? nmin = Num(c["nivelMin"]), nmax = Num(c["nivelMax"]), n = Num(c["n"]);
-                if (nmin is null || nmax is null || n is null || nmin < 1 || nmax > 10000 || nmin > nmax || n < 5 || n > 1e7)
+                if (nmin is null || nmax is null || n is null || nmin < 1 || nmax > 10000 || nmin > nmax || n < 0 || n > 1e7)
                     return null;
+                // k: célula com menos de 5 instalações nunca entra (o Worker já não publica; aqui é a segunda barreira, e o arquivo continua válido).
+                if (n < 5)
+                    continue;
                 var o = new JsonObject { ["slug"] = slug, ["nivelMin"] = nmin, ["nivelMax"] = nmax, ["n"] = n };
                 foreach (string campo in new[] { "xpMin", "ouroMin", "abatesMin", "dropsMin" })
                 {
@@ -239,6 +402,9 @@ internal static class MedicaoEnvio
             string hoje = Hoje();
             if (config.UltimoDownloadAgregado == hoje)
                 return false;
+            var (est, geracao, cts) = Iniciar(config, cancel);
+            using var ficha = cts;
+            cancel = cts.Token;
             using var response = await Servidor.Http.GetAsync(Servidor.Url + "/agregado", HttpCompletionOption.ResponseHeadersRead, cancel);
             if (!response.IsSuccessStatusCode || response.Content.Headers.ContentLength > MaxAgregado)
                 return false;
@@ -255,12 +421,19 @@ internal static class MedicaoEnvio
             var ok = ValidarAgregado(Encoding.UTF8.GetString(ms.ToArray()));
             if (ok is null)
                 return false;
-            Directory.CreateDirectory(pasta);
-            string arq = Path.Combine(pasta, "agregado.json"), tmp = arq + ".tmp";
-            File.WriteAllText(tmp, ok.ToJsonString());
-            File.Move(tmp, arq, true);
-            config.UltimoDownloadAgregado = hoje;
-            save();
+            AntesDeGravar?.Invoke();
+            lock (est.Trava)
+            {
+                // Desligou durante o download: não grava o arquivo nem o dia.
+                if (!config.MedicaoEnvio || est.Geracao != geracao)
+                    return false;
+                Directory.CreateDirectory(pasta);
+                string arq = Path.Combine(pasta, "agregado.json"), tmp = arq + ".tmp";
+                File.WriteAllText(tmp, ok.ToJsonString());
+                File.Move(tmp, arq, true);
+                config.UltimoDownloadAgregado = hoje;
+                save();
+            }
             return true;
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or OperationCanceledException or InvalidOperationException or IOException or UnauthorizedAccessException)

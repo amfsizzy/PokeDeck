@@ -35,7 +35,7 @@ const POTIONS = [[0, 'Melhor custo-benefício'], [200, 'Small Potion'], [201, 'G
 const REVIVES = [[0, 'Mais barato (automático)'], [205, 'Revive'], [206, 'Max Revive']];
 const ITEMS = [['balls', IC.balls, 'Pokébola'], ['revives', IC.revives, 'Revive'], ['potions', IC.potions, 'Poção']];
 const ZOOMS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5];
-const COLORS = ['#b79cff', '#6fb7ff', '#f0b45a', '#6fd6a0'];
+const COLORS = ['var(--acc-0)', 'var(--acc-1)', 'var(--acc-2)', 'var(--acc-3)']; // cores por conta: tokens.css, uma versão por tema (contraste AA)
 const REWARDS = [['xp', 'XP'], ['cap', 'Cap.'], ['shiny', 'Shiny']];
 
 /* ================= estado ================= */
@@ -195,6 +195,7 @@ function renderFooter() {
     $('#ram-stack').innerHTML = `<i class="seg-game" style="width:${f.game / f.total * 100}%"></i><i class="seg-lives" style="width:${f.lives / f.total * 100}%"></i><i class="seg-web" style="width:${f.web / f.total * 100}%"></i>`;
   }
   $('#lives-n').textContent = 'Lives ' + f.liveCount;
+  $('#priv-alert').hidden = !S.avisoPrivacidade;
   { const nv = S.versao && S.versao.aviso && S.versao.nova; $('#ver-alert').hidden = !nv; if (nv) $('#ver-txt').textContent = 'Versão nova disponível: ' + S.versao.nova; }
   $('#btn-lives').title = $('#btn-lives').ariaLabel = 'Lives · ' + f.liveCount + ' no ar agora';
 }
@@ -474,6 +475,7 @@ const MIC = {
   eco: MI('<circle cx="12" cy="12" r="1.6"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9 9 0 0 0 0 13M18.5 5.5a9 9 0 0 1 0 13"/>'),
   full: MI('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
   can: MI('<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>'),
+  natal: MI('<path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>'),
   noite: MI('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'),
   ass: MI('<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15v4M17 17h4"/>'),
   imp: MI('<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>'),
@@ -487,6 +489,18 @@ function miItem(act, ic, lb, sb, extra) {
   const sw = x.sw ? ` role="switch" aria-checked="${!!x.on}"` : '';
   return `<button type="button" class="mi${x.cls ? ' ' + x.cls : ''}" data-act="${act}" data-k2="${act}"${x.tid ? ` data-testid="${x.tid}"` : ''}${sw}${x.dis ? ' disabled' : ''}${x.exp != null ? ` aria-expanded="${x.exp}"` : ''}>${ic ? `<span class="ic" aria-hidden="true">${ic}</span>` : ''}<span class="tx"><span class="lb">${lb}</span>${sb ? `<span class="sb"${x.sbtid ? ` data-testid="${x.sbtid}"` : ''}>${sb}</span>` : ''}</span>${x.sw ? '<span class="sw" aria-hidden="true"></span>' : ''}</button>`;
 }
+/* Linha com o interruptor e, à direita, o botão "i" (alvo de 44 px) que abre a janela com o que a opção envia. */
+function miInfoRow(act, ic, lb, sb, extra, info) {
+  return `<div class="mi-row">${miItem(act, ic, lb, sb, extra)}<button type="button" class="mi-info" data-act="info:${info}" data-k2="info-${info}" data-testid="info-${info}" aria-label="O que ${esc(lb)} envia" title="O que envia"><span aria-hidden="true">i</span></button></div>`;
+}
+/* Aparência (1.10): tema Roxo (padrão) ou Natal vinho, e as luzinhas ligadas ou desligadas. Só visual: fica salvo neste computador (localStorage da HUD) e nada vai ao deck nem ao jogo.
+   O tema vira <html data-tema="vinho"> (tokens.css troca as cores); sem escolha, nenhum atributo e o roxo de sempre. As luzinhas vão em <html data-enfeites="off"> quando desligadas. */
+const TEMAS = [['roxo', 'Roxo'], ['vinho', 'Natal vinho']];
+const pref = { tema: 'roxo', enfeites: true };
+function prefLer() { try { const t = localStorage.getItem('pokedeck.tema'), e = localStorage.getItem('pokedeck.enfeites'); if (t === 'vinho') pref.tema = 'vinho'; if (e === 'off') pref.enfeites = false; } catch (e) { /* sem armazenamento: fica no padrão */ } }
+function prefAplicar() { const r = document.documentElement; if (pref.tema === 'vinho') r.setAttribute('data-tema', 'vinho'); else if (r.getAttribute('data-tema') === 'vinho') r.removeAttribute('data-tema'); if (pref.enfeites) r.removeAttribute('data-enfeites'); else r.setAttribute('data-enfeites', 'off'); }
+function prefSalvar() { try { localStorage.setItem('pokedeck.tema', pref.tema); localStorage.setItem('pokedeck.enfeites', pref.enfeites ? 'on' : 'off'); } catch (e) { /* idem */ } }
+prefLer(); prefAplicar();
 function renderMore() {
   const v = S.versao || {}, tray = (S.noite && S.noite.tray) || '', ass = !!S.assist;
   let h = '<div class="gt">Mais usados</div>';
@@ -499,25 +513,28 @@ function renderMore() {
   h += miItem('more:channels', MIC.can, 'Canais das lives', 'Canais, vagas e resgates.');
   h += miItem('more:noite', MIC.noite, 'Resumo da noite', 'O que rendeu enquanto você não mexia.');
   if (tray === 'tray' || tray === 'exit') h += miItem('more:askclose', MIC.volt, 'Voltar a perguntar ao fechar', 'Hoje o X faz sempre: ' + (tray === 'tray' ? 'continuar na bandeja' : 'sair') + '.', { cls: 'disc', tid: 'voltar-perguntar' });
+  h += '<div class="gt">Aparência</div>';
+  h += `<div class="tema-seg" role="radiogroup" aria-label="Tema">${TEMAS.map(([v, l]) => `<button type="button" role="radio" class="tema-op" data-act="tema" data-v="${v}" data-k2="tema-${v}" data-testid="tema-${v}" aria-checked="${pref.tema === v}">${l}</button>`).join('')}</div>`;
+  h += miItem('enfeites', MIC.natal, 'Enfeites de Natal', 'Luzinhas vermelhas e verdes na barra do topo, nos dois temas.', { sw: 1, on: pref.enfeites, tid: 'enfeites-chave' });
   h += '<div class="gt">Assistente de IA</div>';
-  h += miItem('assist', MIC.ass, 'Modo assistente', 'Uma IA lê status, drops, menus e batalha; chat, amigos e bloqueios nunca. O simulador liga este modo.', { sw: 1, on: ass, tid: 'assistente-chave' });
-  const sa = !!ui.sec.saiba, ra = !!ui.sec.rara;
+  h += miInfoRow('assist', MIC.ass, 'Modo assistente', 'Uma IA lê status, drops, menus e batalha; chat, amigos e bloqueios nunca. O simulador liga este modo.', { sw: 1, on: ass, tid: 'assistente-chave' }, 'assist');
+  const sa = !!ui.sec.saiba;
   h += `<button type="button" class="saiba-btn" data-act="secToggle" data-sec="saiba" data-k2="sec-saiba" aria-expanded="${sa}"${sa ? ' aria-controls="mm-saiba"' : ''}>Saiba mais${ICON.chevD}</button>`;
   if (sa) h += '<div class="saiba" id="mm-saiba"><p>Opcional, para quem é avançado.</p><p>A IA não compra, vende nem move pokémon. Ela só lê arquivos e faz consultas.</p><p>Ligado, ele também abre telas do jogo só para olhar e lê o que a página recebe, por assunto. Chat, amigos e bloqueios nunca, e nomes de jogadores nunca vão a disco.</p><p>Por sua conta e risco. Veja o README (Modo assistente).</p></div>';
+  h += miInfoRow('usage', MIC.dia, 'Enviar contagem anônima de uso', 'Conta 1 vez por dia que o deck foi aberto, com um número aleatório e a versão; nunca nome, conta ou caçada.', { sw: 1, on: S.usage !== false, tid: 'contador-chave' }, 'usage');
+  h += miInfoRow('medicao', MIC.dia, 'Ajudar a calibrar o simulador', (S.medicao ? 'Ligado: 1 vez por dia manda números arredondados das suas caçadas (sem nome, conta nem pokémon) e baixa a média dos jogadores.' : 'Desligado. Se ligar, 1 vez por dia manda números arredondados das suas caçadas (sem nome, conta nem pokémon) e baixa a média dos jogadores.'), { sw: 1, on: !!S.medicao, tid: 'medicao-chave' }, 'medicao');
+  const ra = !!ui.sec.rara;
   h += `<button type="button" class="gt-btn" data-act="secToggle" data-sec="rara" data-k2="sec-rara" aria-expanded="${ra}"${ra ? ' aria-controls="mm-suporte"' : ''}>Suporte e versão${ICON.chevD}</button>`;
   if (ra) {
     h += '<div id="mm-suporte" role="group" aria-label="Suporte e versão">';
     h += miItem('more:import', MIC.imp, 'Importar do PokeMulti', 'Copia uma conta para um espaço livre.');
     h += miItem('more:diag', MIC.dia, 'Diagnóstico', 'Gera um arquivo para enviar se o jogo não carregar.');
     h += miItem('more:relato', MIC.sob, 'Reportar bug / sugestão', 'Abre uma janela; nada sai sem você apertar Enviar.', { tid: 'reportar' });
-    h += miItem('usage', MIC.dia, 'Enviar contagem anônima de uso', 'Conta 1 vez por dia que o deck foi aberto, com um número aleatório e a versão; nunca nome, conta ou caçada.', { sw: 1, on: S.usage !== false, tid: 'contador-chave' });
-    h += miItem('medicao', MIC.dia, 'Ajudar a calibrar o simulador', (S.medicao ? 'Ligado: 1 vez por dia manda números arredondados das suas caçadas (sem nome, conta nem pokémon) e baixa a média dos jogadores.' : 'Desligado. Se ligar, 1 vez por dia manda números arredondados das suas caçadas (sem nome, conta nem pokémon) e baixa a média dos jogadores.'), { sw: 1, on: !!S.medicao, tid: 'medicao-chave' });
-    h += miItem('more:medprev', MIC.lei, 'Ver o que seria enviado', 'Mostra o texto exato do próximo envio. Não envia nada.', { cls: 'sec', tid: 'medicao-previa' });
     h += `<div class="vers" role="group" aria-label="Versão" data-testid="versao-linha">Versão <strong data-testid="versao-atual">${esc(v.atual || '')}</strong>${v.anterior ? ' · guardada: ' + esc(v.anterior) : ' · sem versão guardada'}</div>`;
     h += miItem('verBack', MIC.volt, 'Voltar para a versão anterior', 'Use se a versão nova ficar instável.', { cls: 'sec', dis: !(v.anterior && !v.busy), tid: 'versao-voltar' });
-    h += miItem('more:about', MIC.sob, 'Sobre o PokeDeck', 'Créditos e licença.');
     h += '</div>';
   }
+  h += miItem('more:about', MIC.sob, 'Sobre o PokeDeck', 'Créditos e licença.', { tid: 'sobre' });
   $('#menu-more').innerHTML = h;
 }
 /* Setas, Home e End andam entre os itens do menu Configurações (Enter e Espaço ativam o botão em foco). */
@@ -532,10 +549,25 @@ $('#menu-more').addEventListener('keydown', e => {
 
 /* ================= RESUMO DA NOITE ================= */
 function renderNoite() {
-  const n = S.noite || { lines: [] };
-  const lines = n.lines.map((l, i) => i === 0 ? `<div class="m-hint">${esc(l)}</div>` : `<div class="${l.startsWith('  ') ? 'sub' : 'lbl'}" style="${l.startsWith('  ') ? 'padding-left:12px' : 'padding:2px 0'}">${esc(l.trim())}</div>`).join('');
-  $('#menu-noite').innerHTML = `<div class="m-title">Resumo da noite</div>${lines}
-   <div class="m-sep"></div><div class="row"><div class="grow"></div><button type="button" class="u-btn" data-act="noiteSeen">Marcar como visto</button><button type="button" class="u-btn" data-act="noiteClose">Fechar</button></div>`;
+  const n = S.noite || { lines: [] }, r = n.night;
+  const botoes = `<div class="m-sep"></div><div class="row"><div class="grow"></div><button type="button" class="u-btn" data-act="noiteSeen">Marcar como visto</button><button type="button" class="u-btn" data-act="noiteClose">Fechar</button></div>`;
+  if (!r) {
+    $('#menu-noite').innerHTML = `<div class="m-title">Resumo da noite</div>
+     <div class="m-hint">Ainda não houve uma noite para resumir. A noite começa depois que ninguém mexe no deck por um tempo, à noite, e o resumo aparece quando você volta (se ela durou pelo menos 2 h).</div>${botoes}`;
+    return;
+  }
+  const big = (v, l) => `<div class="rc-stat"><div class="n">${v}</div><div class="l">${l}</div></div>`;
+  let rows = '';
+  rows += `<div class="lbl" style="padding:2px 0">${r.bonus ? `Bônus resgatados: ${r.bonus} (${esc(r.plataformas)})` : 'Bônus resgatados: nenhum'}</div>`;
+  if (r.bonusHoras && r.bonusHoras.length)
+    rows += `<details class="nt-det"><summary>Por hora</summary>${r.bonusHoras.map(h => `<div class="sub" style="padding-left:12px">${esc(h.hora)}: ${h.n}${h.canais.length ? ' · ' + esc(h.canais.join(', ')) : ''}</div>`).join('')}</details>`;
+  rows += r.pausas.length ? r.pausas.map(p => `<div class="lbl" style="padding:2px 0">${esc(p)}</div>`).join('') : '<div class="lbl" style="padding:2px 0">AutoHunt: sem pausas</div>';
+  rows += `<div class="lbl" style="padding:2px 0">${r.pico ? 'Pico de RAM: ' + esc(r.pico) : 'Pico de RAM: sem medição'}</div>`;
+  if (r.tomadas > 0) rows += `<div class="lbl" style="padding:2px 0">Conta aberta em outro lugar: ${r.tomadas} ${r.tomadas === 1 ? 'vez' : 'vezes'}</div>`;
+  $('#menu-noite').innerHTML = `<div class="m-title">Resumo da noite</div>
+   <div class="m-hint">De ${esc(r.de)} até ${esc(r.ate)} (${esc(r.duracao)} sem ninguém mexer)</div>
+   <div class="rc-big nt-big">${big(esc(r.farm), 'farmando')}${big(r.pontos, 'pontos das lives')}${big(r.bonus, 'bônus')}${big(r.baus, 'baús')}</div>
+   <div style="padding:6px 0 2px">${rows}</div>${botoes}`;
 }
 /* O gráfico de RAM das últimas 2 h (opção A aprovada): 3 números grandes (agora, máximo, mínimo), uma linha fina roxa e os
    acontecimentos (baú, Nova sessão, conta aberta, renovação) como bolinhas; o texto de cada um só aparece ao passar o mouse,
@@ -644,6 +676,7 @@ document.addEventListener('click', e => {
   const act = t.dataset.act, i = +t.dataset.i, k = +t.dataset.k, acc = S.accounts;
   switch (act) {
     case 'cafeClose': closeMenu(); break;
+    case 'privClose': S.avisoPrivacidade = false; post({ a: 'privClose' }); renderHud(); break;
     case 'verCheck': case 'verUpdate': case 'verBack': case 'verSeen': post({ a: act }); break;
     case 'cafeCopy': post({ a: 'copyPix', w: t.dataset.w }); break;
     case 'select': post({ a: 'select', i }); S.current = i; ui.liveAcct = i; renderHud(); rerender(); break;
@@ -713,16 +746,19 @@ document.addEventListener('click', e => {
     case 'zoomv': { const tg = targets('eco'), v = +t.dataset.v; tg.forEach(n => acc[n].zoom = v); post({ a: 'eco', k: 'zoom', t: tg, v }); renderHud(); rerender(); break; }
     case 'advToggle': ui.advOpen = !ui.advOpen; rerender(); break;
     case 'memLeve': case 'memRenovar': { S.memoria = S.memoria || {}; const k = act === 'memLeve' ? 'leve' : 'renovar'; S.memoria[k] = !S.memoria[k]; post({ a: 'mem', k, on: S.memoria[k] }); rerender(); break; }
+    case 'tema': { pref.tema = t.dataset.v === 'vinho' ? 'vinho' : 'roxo'; prefAplicar(); prefSalvar(); rerender(); const f = document.querySelector('#menu-more [data-k2="tema-' + pref.tema + '"]'); if (f) f.focus(); break; }
+    case 'enfeites': { pref.enfeites = !pref.enfeites; prefAplicar(); prefSalvar(); rerender(); const f = document.querySelector('#menu-more [data-k2="enfeites"]'); if (f) f.focus(); break; }
     case 'echo': S.echo = !S.echo; post({ a: 'echo', on: S.echo }); rerender(); break;
     case 'more:askclose': { S.noite.tray = ''; post({ a: 'more:askclose' }); toast('Vou perguntar de novo ao fechar.'); rerender(); const eco = document.querySelector('#menu-more [data-k2="echo"]'); if (eco) eco.focus(); break; }
     case 'secToggle': { const k = t.dataset.sec; ui.sec[k] = !ui.sec[k]; rerender(); break; }
     case 'noiteSeen': post({ a: 'noiteSeen' }); closeMenu(true); break;
-    case 'noiteClose': closeMenu(true); break;
+    case 'noiteClose': post({ a: 'noiteSeen' }); closeMenu(true); break;
     case 'assist': S.assist = !S.assist; post({ a: 'assist', on: S.assist }); rerender(); break;
     case 'medicao': S.medicao = !S.medicao; post({ a: 'medicao', on: S.medicao }); rerender(); break;
     case 'usage': S.usage = !(S.usage !== false); post({ a: 'usage', on: S.usage }); rerender(); break;
     default:
       if (act.startsWith('more:')) { post({ a: act }); closeMenu(true); }
+      else if (act.startsWith('info:')) post({ a: act });
   }
 });
 /* A conta marcada passa a usar a configuração mostrada (a da aba do topo): copia e avisa o deck. */

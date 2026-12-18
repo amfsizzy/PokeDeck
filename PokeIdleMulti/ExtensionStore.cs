@@ -206,10 +206,10 @@ internal sealed class ExtensionStore
             throw new InvalidOperationException("Não achei o ID da extensão nesse link (são 32 letras de a até p, no fim do endereço).");
         var id = match.Value;
 
-        using var http = new HttpClient();
+        using var http = new HttpClient { Timeout = LimitesExtensao.Timeout };
         http.DefaultRequestHeaders.UserAgent.ParseAdd(
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
-        var crx = await http.GetByteArrayAsync(
+        var crx = await LimitesExtensao.BaixarAsync(http,
             $"https://clients2.google.com/service/update2/crx?response=redirect&prodversion=131.0.0.0" +
             $"&acceptformat=crx2,crx3&x=id%3D{id}%26installsource%3Dondemand%26uc");
         var (zipStart, publicKey) = ParseCrx(crx, id);
@@ -217,8 +217,16 @@ internal sealed class ExtensionStore
         var temp = Path.Combine(_root, "_baixando_" + id);
         if (Directory.Exists(temp))
             Directory.Delete(temp, recursive: true);
-        using (var zip = new ZipArchive(new MemoryStream(crx, zipStart, crx.Length - zipStart)))
-            zip.ExtractToDirectory(temp);
+        try
+        {
+            using var zip = new ZipArchive(new MemoryStream(crx, zipStart, crx.Length - zipStart));
+            LimitesExtensao.Extrair(zip, temp);
+        }
+        catch
+        {
+            try { if (Directory.Exists(temp)) Directory.Delete(temp, recursive: true); } catch { }
+            throw;
+        }
         RemoveMetadata(temp);
 
         var manifestPath = Path.Combine(temp, "manifest.json");
